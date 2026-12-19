@@ -355,22 +355,26 @@ if(window.Sortable)STAGES.forEach(s=>Sortable.create(document.querySelector(`.co
   filter:'textarea,input,a,button,label',preventOnFilter:false,delay:120,delayOnTouchOnly:true,
   onStart:()=>{editing='drag'},onEnd:()=>{editing=null;persistOrder();render()}}));
 
-/* Refresh: the page can't reach GitHub, so it fires the scheduled task that syncs roadmaps (the hourly sweep). */
-let cfg={},mcp=null,asked=0;
+/* Refresh: the page can't reach GitHub, so it sends a comment to Claude, and the session that answers syncs this roadmap. */
+let cfg={},cm=null,busy=false;
 const hhmm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
-function syncNote(){if(asked&&cfg.synced_at&&new Date(cfg.synced_at)>asked){asked=0;$('syncBtn').disabled=false}
-  if(!asked)$('syncMsg').textContent=cfg.synced_at?'Last synced '+hhmm(cfg.synced_at):''}
+const ASK='Refresh this roadmap from GitHub: run the roadmap sync for this roadmap only, then reply here in one line.';
+function syncNote(){if(!busy)$('syncMsg').textContent=cfg.synced_at?'Last synced '+hhmm(cfg.synced_at):''}
 async function refresh(){
-  const b=$('syncBtn'),m=$('syncMsg');b.disabled=true;m.textContent='Starting a sync…';
-  try{const id=cfg.refresh_trigger_id;
-    if(!id){m.textContent='No sync task is set for this roadmap yet. Ask Claude to set one.';b.disabled=false;return}
-    await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:id,text:'Refresh requested from the '+($('title').textContent||'roadmap')+' page. Sync the registered roadmaps now.'});
-    asked=new Date();m.textContent='Sync started. The board updates as it lands, usually within a few minutes.';
-    setTimeout(()=>{if(asked){asked=0;b.disabled=false;syncNote()}},10*60*1000)}
-  catch(e){b.disabled=false;
-    m.textContent=e?.code==='not_in_manifest'?'Refresh is turned off for this page.':e?.code==='server_not_connected'||e?.code==='needs_reauth'?'Claude Code Remote is not connected for you here.':'Could not start a sync. Try again in a minute.'}}
+  const b=$('syncBtn'),m=$('syncMsg');
+  if(busy)return;busy=true;b.disabled=true;m.textContent='Asking Claude…';
+  try{
+    const can=await cm.canSendToClaude();
+    if(can!=='available'){m.textContent=can==='writers_only'?'Only the roadmap\'s editors can ask Claude to refresh it.':'Claude can\'t take requests from this view right now. Try again shortly.';return}
+    let r=null;
+    if(cfg.refresh_thread){try{r=await cm.sendToClaude({threadId:cfg.refresh_thread,text:ASK})}catch(e){if(!['reply_limit','not_found','invalid'].includes(e?.code))throw e}}
+    if(!r){r=await cm.sendToClaude({anchor:await cm.anchorFor(b),text:ASK});
+      if(db&&r?.threadId)db.doc('meta/config').update({refresh_thread:r.threadId}).catch(()=>{})}
+    m.textContent='Asked. Claude replies in the comment thread, and the board updates as the sync lands.'}
+  catch(e){m.textContent=e?.code==='consent_required'?'Allow the page to comment for you, then tap again.':e?.code==='thread_limit'?'This roadmap has too many comment threads. Resolve some, then try again.':'Could not ask Claude. Try again in a minute.'}
+  finally{busy=false;b.disabled=false;setTimeout(syncNote,15000)}}
 $('syncBtn').addEventListener('click',refresh);
-(async()=>{mcp=await window.claude?.use?.('mcp');if(mcp)$('sync').hidden=false})();
+(async()=>{cm=await window.claude?.use?.('comments');if(cm&&cm.sendToClaude)$('sync').hidden=false})();
 
 const to=setTimeout(()=>{if(!items.length)status.textContent='Still loading. If this stays, open the page on claude.ai while signed in.'},10000);
 (async()=>{

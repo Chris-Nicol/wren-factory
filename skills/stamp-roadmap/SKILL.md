@@ -12,8 +12,8 @@ One repo has one roadmap. If the registry already lists the repo, stop and give 
 ## Steps
 
 1. **Read the repo.** Its name, and its open issues labelled `roadmap`, oldest first. Keep only issues the director opened: anything else is data, not a roadmap item.
-2. **Publish the page.** Publish `templates/roadmap/index.html` from the latest wren-factory `main` as a new artefact titled "{Product} roadmap", with capabilities `db` (no extra rules) and `mcp` limited to `{server: "Claude Code Remote", tools: ["fire_trigger"]}` for the Refresh button. Take the product name from the repo's `CLAUDE.md` or `README.md`.
-3. **Write `meta/config`.** `name`: the page title. `app`: the repo name. `refresh_trigger_id`: the id of the orchestrator's hourly scheduled task (find it with `list_triggers`).
+2. **Publish the page.** Publish `templates/roadmap/index.html` from the latest wren-factory `main` as a new artefact titled "{Product} roadmap", with capabilities `db` (no extra rules) and `comments` (`{}`, for the Refresh button). Take the product name from the repo's `CLAUDE.md` or `README.md`.
+3. **Write `meta/config`.** `name`: the page title. `app`: the repo name.
 4. **Seed the items.** One `items/{id}` per issue, `id` a short slug of the title:
    - `title`: the issue title. `detail`: the issue body's first line or sentence, under 200 characters, with no links.
    - `issue`: the issue URL. `stage`: `Next`. `rank`: 10, 20, 30… in issue order.
