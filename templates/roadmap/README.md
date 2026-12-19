@@ -1,0 +1,17 @@
+# Roadmap template
+
+The standard roadmap artefact. Each app keeps one in its own Claude project; the director comments on it in Claude, and agents update it through its database.
+
+- **Board.** Now, Next and Later columns. A ticket's position is its priority; drag within or across columns.
+- **Suggested.** New findings (from a signal agent) land in an inbox with their evidence. The director adds them to a column or dismisses them.
+- **Tickets.** A name, a short description and the issue link, all edited in place with autosave. Details open a panel with the context and evidence.
+- **Status.** A read-only mirror of the issue's stage label, with a Needs you flag for `needs-chris`. Shipped tickets fold into a dated Shipped list.
+- **Look.** The Chris Nicol Coaching design system: Source Sans 3, light glass, slate strips, teal for Now. It follows light and dark mode.
+
+## Starting a roadmap for an app
+
+1. In the app's Claude project, create an artefact from `index.html` and declare the `db` capability.
+2. Write `meta/config` with `name` (the page title) and `app` (the repo name).
+3. Add items as `items/{id}` documents. `SCHEMA.md` lists every field and who writes it.
+
+Agents never edit the HTML to change the roadmap; they write to the database. To change how every roadmap looks or works, change `index.html` here and republish each roadmap from it.
