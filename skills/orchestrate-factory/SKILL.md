@@ -25,7 +25,7 @@ Keep the state file, `factory/state.json` in the project's shared files (`/mnt/p
 | Ping from breakdown-feature ("queued: repo #n after #a in next, #b released") | Record #n as queued with its blockers in the state file. Nothing to tell the director. |
 | Check-in after a ready | Look for a PR that closes #n, `needs-chris` on #n, or a failed Build run. A PR: subscribe to it and cancel the later check-ins. Nothing by 60 minutes: escalate as stuck. |
 | PR event | Handle CI, review, comment or merge as below. |
-| Hourly sweep | Compare every repo with the state file. Subscribe to any PR you aren't watching. Escalate what changed. Stay silent when nothing did. Then sync every registered roadmap (see Roadmaps). Also start any queued issue whose blockers are met (an `in next` blocker's PR is merged into `next`; a `released` blocker has `stage: shipped`): swap `stage: defining` for `stage: ready` and treat it as a ready ping. If the state file has lost a queue, rebuild it from the `Depends on:` lines on `roadmap` children. |
+| Hourly sweep | Compare every repo with the state file. Subscribe to any PR you aren't watching. Escalate what changed. Stay silent when nothing did. Then sync every registered roadmap (see Roadmaps). Also start any queued issue whose blockers are met (an `in next` blocker's PR is merged into `next`; a `released` blocker has `stage: shipped`): swap `stage: defining` for `stage: ready`, treat it as a ready ping, and give it one line in the sweep's message ("Started #n: #a is in `next`."), with nothing to tap. If the state file has lost a queue, rebuild it from the `Depends on:` lines on `roadmap` children. A blocker that is closed or parked without shipping strands its queued children: escalate them (see Escalations) and leave them queued. |
 | The director's answer or tap | Do the step they chose, then update the state file. |
 
 ## Roadmaps
@@ -46,7 +46,9 @@ One card or message per item, with the action on it, so the director can act fro
 - **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
 - **PR ready.** CI is green and the PR isn't `small`. Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash).
 - **`big` PR.** Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges.
-- **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park.
+- **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
+- **Stuck.** A ready issue with no PR by 60 minutes. If queued children wait on it, add the same "Holding" line.
+- **Stranded children.** A blocker was closed or parked without shipping. One card names the children it held and offers park them, or start them anyway. Nothing moves until the director taps.
 - **Release due.** A product's `next` is ahead of `main`, and nothing else for it is in review. Say what goes out (`git log main..next`) and whether it holds migrations under `supabase/migrations`. A tap dispatches the Release workflow. Propose at most once a day per product.
 - **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers.
 
