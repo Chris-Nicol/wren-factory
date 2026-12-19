@@ -137,6 +137,8 @@ jobs:
 
 Release ships the commit `release-check.yml` fixed, never a later one, and stops if `main` moved while it ran. It never closes a `roadmap` parent; the director does.
 
+`release-ship.yml` moves `main` with the run's own token, and GitHub never starts workflows from a push made with that token. A host that watches the repo itself, such as Netlify, still deploys. An app whose deploy is a workflow on push to `main` calls that workflow as a job after `ship` instead.
+
 ## Changing the kit
 
 - A change to the kit is a PR here, and the director reviews it: these are the crew's rules.
