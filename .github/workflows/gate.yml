@@ -86,13 +86,13 @@ jobs:
         run: .wren-kit/kit/gate.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: verdict
         env:
-          SMALL: ${{ steps.size.outputs.small }}
+          MEASURED_SMALL: ${{ steps.size.outputs.small }}
           SIZE_REASON: ${{ steps.size.outputs.reason }}
           TRUSTED: ${{ steps.trust.outputs.ok }}
           TRUST_REASON: ${{ steps.trust.outputs.reason }}
           NEW: ${{ steps.config.outputs.new }}
         run: |
-          small=$SMALL
+          small=$MEASURED_SMALL
           reason=$SIZE_REASON
           if [ "$NEW" = "true" ]; then small=false; reason="adds the kit settings; $reason"; fi
           if [ "$TRUSTED" != "true" ]; then small=false; reason="$TRUST_REASON; $reason"; fi
