@@ -1,0 +1,35 @@
+# Tags each kit version once it reaches main. A kit PR that changes the kit
+# raises kit/VERSION; when it merges, this publishes the release vX.Y.Z that
+# apps pin. Only merges to main run it, and only the director merges here.
+name: Tag
+
+on:
+  push:
+    branches: [main]
+    paths: [kit/VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish the release if this version has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '[:space:]' < kit/VERSION)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "kit/VERSION must be X.Y.Z, not '$version'."
+            exit 1
+          fi
+          tag="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag already exists. Raise kit/VERSION to publish a new one."
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          echo "Published $tag at $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
