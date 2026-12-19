@@ -28,7 +28,7 @@ Each app keeps one settings file. Its `CLAUDE.md` describes the same rules in pr
 ```yaml
 app: My App                 # how the build loop names the app
 director: your-login          # GitHub login; defaults to the repo owner
-needs_label: needs-director   # the label that asks the director (default needs-chris)
+needs_label: needs-director   # the label that asks the director (default needs-director)
 bots: ["claude[bot]"]         # PR authors the gate trusts besides the director
 
 gate:

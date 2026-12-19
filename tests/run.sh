@@ -52,7 +52,7 @@ out=$(GITHUB_REPOSITORY_OWNER=owner "$KIT/config.sh" "$WORK/bare.yml")
 check "config director defaults to owner" "director=owner" "$out"
 check "config default bots" "bots=claude[bot]" "$out"
 check "config default limits" $'max_files=5\nmax_lines=300' "$out"
-check "config default needs label" "needs_label=needs-chris" "$out"
+check "config default needs label" "needs_label=needs-director" "$out"
 check "config default skip" "skip_labels=roadmap" "$out"
 check "config default tools" "tools=Bash(npm:*),Bash(npx:*)" "$out"
 check "config no protected" $'protected=\n' "$out"
