@@ -1,0 +1,132 @@
+# The build loop, shared by every factory app. An app calls it from its own
+# workflow on `issues: labeled`. Labelling an issue `stage: ready` means the
+# director has agreed the spec: Claude Code builds it on a branch from next,
+# writes the tests first, and opens a PR. The app's CI and the gate take it
+# from there.
+#
+# Settings come from the app's .github/factory.yml on its default branch.
+# The loop only builds issues the director opened and labelled.
+name: Build loop
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+
+jobs:
+  check:
+    if: "github.event_name == 'issues' && github.event.label.name == 'stage: ready'"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      ok: ${{ steps.verdict.outputs.ok }}
+      node: ${{ steps.config.outputs.node }}
+      node_dir: ${{ steps.config.outputs.node_dir }}
+      deno: ${{ steps.config.outputs.deno }}
+      setup: ${{ steps.config.outputs.setup }}
+      tools: ${{ steps.prompt.outputs.tools }}
+      prompt: ${{ steps.prompt.outputs.prompt }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Fetch the kit at the version this app calls
+        # The OIDC token names the reusable workflow and the commit it runs from,
+        # so the scripts always match the workflow the app pinned.
+        id: kit
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wren-factory-kit" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr "_-" "/+")
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          ref=$(jq -r .job_workflow_ref <<<"$claims")
+          echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - id: config
+        run: .wren-kit/kit/config.sh
+      - id: trust
+        env:
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          BOTS: ${{ steps.config.outputs.bots }}
+        run: .wren-kit/kit/trust.sh build
+      - id: verdict
+        env:
+          TRUSTED: ${{ steps.trust.outputs.ok }}
+          REASON: ${{ steps.trust.outputs.reason }}
+          SKIP: ${{ steps.config.outputs.skip_labels }}
+          LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+        run: |
+          ok=$TRUSTED
+          IFS=',' read -ra skip <<<"$SKIP"
+          for label in "${skip[@]}"; do
+            if [[ ",$LABELS," == *",$label,"* ]]; then ok=false; REASON="has the $label label, so it is split into build issues, not built"; fi
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          if [ "$ok" != "true" ]; then
+            echo "### Not built: $REASON" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - id: prompt
+        if: steps.verdict.outputs.ok == 'true'
+        env:
+          APP: ${{ steps.config.outputs.app }}
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          NEEDS: ${{ steps.config.outputs.needs_label }}
+          CHECK: ${{ steps.config.outputs.check }}
+          RULES: ${{ steps.config.outputs.rules }}
+          TOOLS: ${{ steps.config.outputs.tools }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+        run: .wren-kit/kit/prompt.sh
+
+  build:
+    needs: check
+    if: needs.check.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: next
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        if: needs.check.outputs.node != ''
+        with:
+          node-version: ${{ needs.check.outputs.node }}
+          cache: npm
+          cache-dependency-path: ${{ needs.check.outputs.node_dir }}/package-lock.json
+      - uses: denoland/setup-deno@v2
+        if: needs.check.outputs.deno == 'true'
+        with:
+          deno-version: v2.x
+      - name: Install dependencies so tests can run
+        if: needs.check.outputs.setup != ''
+        env:
+          SETUP: ${{ needs.check.outputs.setup }}
+        run: bash -c "$SETUP"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          base_branch: next
+          branch_prefix: feat/
+          label_trigger: "stage: ready"
+          track_progress: true
+          prompt: ${{ needs.check.outputs.prompt }}
+          claude_args: |
+            --max-turns 80
+            --allowedTools "${{ needs.check.outputs.tools }}"
