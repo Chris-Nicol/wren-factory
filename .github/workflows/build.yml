@@ -63,11 +63,11 @@ jobs:
         env:
           TRUSTED: ${{ steps.trust.outputs.ok }}
           REASON: ${{ steps.trust.outputs.reason }}
-          SKIP: ${{ steps.config.outputs.skip_labels }}
+          SKIP_LABELS: ${{ steps.config.outputs.skip_labels }}
           LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
         run: |
           ok=$TRUSTED
-          IFS=',' read -ra skip <<<"$SKIP"
+          IFS=',' read -ra skip <<<"$SKIP_LABELS"
           for label in "${skip[@]}"; do
             if [[ ",$LABELS," == *",$label,"* ]]; then ok=false; REASON="has the $label label, so it is split into build issues, not built"; fi
           done
