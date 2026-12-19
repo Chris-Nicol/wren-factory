@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wren factory roadmap</title>
-<meta name="claude:search" content="A Now, Next, Later roadmap board in a light glass style: three columns of tickets ranked by priority, a Suggested inbox of findings to promote or dismiss, and a fold-away list of what shipped. Drag tickets between and within columns, click any text to edit it in place with autosave, and tick a ticket when it ships. Similar to a product roadmap board or a kanban backlog.">
+<meta name="claude:search" content="A Now, Next, Later roadmap board in a light glass style: three columns of tickets ranked by priority, a Suggested inbox of findings to promote or dismiss, and a fold-away list of what shipped. Drag tickets between and within columns, click any text to edit it in place with autosave, and tick a ticket when it ships. A refresh button pulls the latest status from GitHub. Similar to a product roadmap board or a kanban backlog.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200;300;400;600&display=swap" rel="stylesheet">
 <style>
@@ -146,6 +146,11 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
 .ship a{color:var(--ink)}
 
 .status{margin:8px 0 0;font-size:14px;color:var(--ink-muted);min-height:22px}
+.sync{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0 0}
+.sync button{min-height:44px;padding:0 18px;border:1px solid var(--line-strong);background:var(--surface-raised);font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;transition:background var(--duration-hover) var(--ease-out)}
+.sync button:hover:not(:disabled){background:var(--teal-soft)}
+.sync button:disabled{cursor:default;opacity:.6}
+.sync span{font-size:14px;color:var(--ink-muted)}
 .ghostdrag{opacity:.35}
 .dragging{box-shadow:var(--shadow-float);transform:rotate(1deg)}
 
@@ -166,6 +171,7 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
   <p class="caps" style="margin:0;color:var(--ink-2)">Now · Next · Later</p>
   <h1 id="title">Wren factory roadmap</h1>
   <p class="status" id="status" role="status">Loading the roadmap…</p>
+  <div class="sync" id="sync" hidden><button type="button" id="syncBtn">Refresh from GitHub</button><span id="syncMsg" role="status"></span></div>
 </header>
 
 <div class="stats" id="stats"></div>
@@ -349,11 +355,28 @@ if(window.Sortable)STAGES.forEach(s=>Sortable.create(document.querySelector(`.co
   filter:'textarea,input,a,button,label',preventOnFilter:false,delay:120,delayOnTouchOnly:true,
   onStart:()=>{editing='drag'},onEnd:()=>{editing=null;persistOrder();render()}}));
 
+/* Refresh: the page can't reach GitHub, so it fires the scheduled task that syncs roadmaps (the hourly sweep). */
+let cfg={},mcp=null,asked=0;
+const hhmm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
+function syncNote(){if(asked&&cfg.synced_at&&new Date(cfg.synced_at)>asked){asked=0;$('syncBtn').disabled=false}
+  if(!asked)$('syncMsg').textContent=cfg.synced_at?'Last synced '+hhmm(cfg.synced_at):''}
+async function refresh(){
+  const b=$('syncBtn'),m=$('syncMsg');b.disabled=true;m.textContent='Starting a sync…';
+  try{const id=cfg.refresh_trigger_id;
+    if(!id){m.textContent='No sync task is set for this roadmap yet. Ask Claude to set one.';b.disabled=false;return}
+    await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:id,text:'Refresh requested from the '+($('title').textContent||'roadmap')+' page. Sync the registered roadmaps now.'});
+    asked=new Date();m.textContent='Sync started. The board updates as it lands, usually within a few minutes.';
+    setTimeout(()=>{if(asked){asked=0;b.disabled=false;syncNote()}},10*60*1000)}
+  catch(e){b.disabled=false;
+    m.textContent=e?.code==='not_in_manifest'?'Refresh is turned off for this page.':e?.code==='server_not_connected'||e?.code==='needs_reauth'?'Claude Code Remote is not connected for you here.':'Could not start a sync. Try again in a minute.'}}
+$('syncBtn').addEventListener('click',refresh);
+(async()=>{mcp=await window.claude?.use?.('mcp');if(mcp)$('sync').hidden=false})();
+
 const to=setTimeout(()=>{if(!items.length)status.textContent='Still loading. If this stays, open the page on claude.ai while signed in.'},10000);
 (async()=>{
   db=await window.claude?.use?.('db');
   if(!db){status.textContent='Saved data is not available in this view. Open the page on claude.ai while signed in.';return}
-  db.doc('meta/config').onSnapshot(s=>{const d=s.exists&&s.data();if(d?.name){$('title').textContent=d.name;document.title=d.name}if(d?.app)$('appName').textContent=d.app.replace(/-/g,' ')},()=>{});
+  db.doc('meta/config').onSnapshot(s=>{const d=s.exists&&s.data();cfg=d||{};if(d?.name){$('title').textContent=d.name;document.title=d.name}if(d?.app)$('appName').textContent=d.app.replace(/-/g,' ');syncNote()},()=>{});
   db.collection('items').onSnapshot(snap=>{clearTimeout(to);
     const incoming=snap.docs.map(d=>({...d.data(),id:d.id}));
     /* keep local values for a ticket being edited, so a snapshot never overwrites what is being typed */
