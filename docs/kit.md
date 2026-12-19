@@ -140,5 +140,6 @@ Release ships the commit `release-check.yml` fixed, never a later one, and stops
 ## Changing the kit
 
 - A change to the kit is a PR here, and the director reviews it: these are the crew's rules.
-- Once merged, the change gets a new tag. Wren moves one app to it first, checks that app's next build and CI run green, then moves the rest. Each move is a PR in the app that changes only the tag.
+- A kit PR raises `kit/VERSION` (patch for a fix, minor for a new setting or rule, major when apps must change their callers). When it merges, the Tag workflow publishes that version as a release, such as `v1.1.0`.
+- After the new tag is out, Wren moves one app to it first, checks that app's next build and CI run green, then moves the rest. Each move is a PR in the app that changes only the tag.
 - `tests/run.sh` tests the scripts; CI here also runs shellcheck and actionlint.
