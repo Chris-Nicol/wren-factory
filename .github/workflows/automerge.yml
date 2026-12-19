@@ -1,0 +1,68 @@
+# Squash-merges a small PR into next, shared by every factory app. The app's CI
+# calls it last, once its own checks have passed, passing the gate's verdict.
+# It checks again that the PR is labelled small, isn't a draft, and comes from
+# the director or the build loop, and merges only the commit the checks saw.
+name: Automerge
+
+on:
+  workflow_call:
+    inputs:
+      small:
+        description: "The gate's small output"
+        type: string
+        required: true
+
+jobs:
+  merge:
+    if: >-
+      github.event_name == 'pull_request'
+      && inputs.small == 'true'
+      && github.event.pull_request.base.ref == 'next'
+      && !github.event.pull_request.draft
+      && contains(github.event.pull_request.labels.*.name, 'small')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the kit at the version this app calls
+        # The OIDC token names the reusable workflow and the commit it runs from,
+        # so the scripts always match the workflow the app pinned.
+        id: kit
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wren-factory-kit" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr "_-" "/+")
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          ref=$(jq -r .job_workflow_ref <<<"$claims")
+          echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - name: Read the settings from the base branch
+        id: config
+        run: |
+          git show "origin/next:.github/factory.yml" > "$RUNNER_TEMP/factory.yml"
+          .wren-kit/kit/config.sh "$RUNNER_TEMP/factory.yml"
+      - id: trust
+        env:
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          BOTS: ${{ steps.config.outputs.bots }}
+        run: .wren-kit/kit/trust.sh merge
+      - name: Squash-merge into next
+        if: steps.trust.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"

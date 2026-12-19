@@ -1,0 +1,118 @@
+# The small-change gate, shared by every factory app. An app's CI calls it on
+# every pull request. It measures the change against the app's limits and
+# protected paths, and checks the PR comes from the director or the build loop
+# on a branch in this repo. A PR labelled small that isn't loses the label and
+# waits for the director.
+#
+# Settings come from .github/factory.yml on the PR's base branch, so a PR
+# can't loosen the gate that judges it.
+name: Small-change gate
+
+on:
+  workflow_call:
+    outputs:
+      small:
+        description: "true when the PR may merge itself once the app's checks pass"
+        value: ${{ jobs.gate.outputs.small }}
+      reason:
+        value: ${{ jobs.gate.outputs.reason }}
+      files:
+        value: ${{ jobs.gate.outputs.files }}
+      lines:
+        value: ${{ jobs.gate.outputs.lines }}
+
+jobs:
+  gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    outputs:
+      small: ${{ steps.verdict.outputs.small }}
+      reason: ${{ steps.verdict.outputs.reason }}
+      files: ${{ steps.size.outputs.files }}
+      lines: ${{ steps.size.outputs.lines }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the kit at the version this app calls
+        # The OIDC token names the reusable workflow and the commit it runs from,
+        # so the scripts always match the workflow the app pinned.
+        id: kit
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wren-factory-kit" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr "_-" "/+")
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          ref=$(jq -r .job_workflow_ref <<<"$claims")
+          echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - name: Read the settings from the base branch
+        id: config
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if git show "origin/$BASE_REF:.github/factory.yml" > "$RUNNER_TEMP/factory.yml" 2>/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            # The PR that adds the settings can't be judged by them.
+            cp .github/factory.yml "$RUNNER_TEMP/factory.yml"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          .wren-kit/kit/config.sh "$RUNNER_TEMP/factory.yml"
+      - id: trust
+        env:
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          BOTS: ${{ steps.config.outputs.bots }}
+        run: .wren-kit/kit/trust.sh merge
+      - id: size
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAX_FILES: ${{ steps.config.outputs.max_files }}
+          MAX_LINES: ${{ steps.config.outputs.max_lines }}
+          PROTECTED: ${{ steps.config.outputs.protected }}
+        run: .wren-kit/kit/gate.sh "origin/$BASE_REF" "$HEAD_SHA"
+      - id: verdict
+        env:
+          MEASURED_SMALL: ${{ steps.size.outputs.small }}
+          SIZE_REASON: ${{ steps.size.outputs.reason }}
+          TRUSTED: ${{ steps.trust.outputs.ok }}
+          TRUST_REASON: ${{ steps.trust.outputs.reason }}
+          NEW: ${{ steps.config.outputs.new }}
+        run: |
+          small=$MEASURED_SMALL
+          reason=$SIZE_REASON
+          if [ "$NEW" = "true" ]; then small=false; reason="adds the kit settings; $reason"; fi
+          if [ "$TRUSTED" != "true" ]; then small=false; reason="$TRUST_REASON; $reason"; fi
+          echo "small=$small" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Small-change gate"
+            echo "small: **$small** ($reason)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Send a labelled PR that isn't small to the director
+        if: >-
+          steps.verdict.outputs.small == 'false'
+          && steps.trust.outputs.ok == 'true'
+          && contains(github.event.pull_request.labels.*.name, 'small')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REASON: ${{ steps.verdict.outputs.reason }}
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          NEEDS: ${{ steps.config.outputs.needs_label }}
+        run: |
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label small --add-label "$NEEDS"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Not small, so this waits for $DIRECTOR: $REASON"

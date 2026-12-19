@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Reads an app's kit settings from .github/factory.yml and prints them as
+# key=value lines (multi-line values use the GITHUB_OUTPUT heredoc form).
+# When GITHUB_OUTPUT is set, the lines are appended there too.
+#
+#   kit/config.sh [path/to/factory.yml]
+#
+# Needs yq v4 (on every GitHub-hosted Ubuntu runner).
+set -euo pipefail
+
+FILE=${1:-.github/factory.yml}
+if [ ! -f "$FILE" ]; then
+  echo "No $FILE: an app joins the kit by adding one (see the kit's docs)." >&2
+  exit 1
+fi
+
+get() { yq e "$1" "$FILE"; }
+
+app=$(get '.app // ""')
+if [ -z "$app" ]; then
+  echo "$FILE must name the app (app: ...)." >&2
+  exit 1
+fi
+director=$(get '.director // ""')
+director=${director:-${GITHUB_REPOSITORY_OWNER:-}}
+if [ -z "$director" ]; then
+  echo "$FILE must name the director (director: <GitHub login>)." >&2
+  exit 1
+fi
+
+# Protected paths are regular expressions matched from the start of each path.
+protected=$(get '(.gate.protected // []) | join("|")')
+protected=${protected:+^($protected)}
+
+out=$(
+  echo "app=$app"
+  echo "director=$director"
+  echo "needs_label=$(get '.needs_label // "needs-director"')"
+  echo "bots=$(get '(.bots // ["claude[bot]"]) | join(",")')"
+  echo "max_files=$(get '.gate.max_files // 5')"
+  echo "max_lines=$(get '.gate.max_lines // 300')"
+  echo "protected=$protected"
+  echo "node=$(get '.build.node // ""')"
+  echo "node_dir=$(get '.build.node_dir // "."')"
+  echo "deno=$(get '.build.deno // false')"
+  echo "skip_labels=$(get '(.build.skip_labels // ["roadmap"]) | join(",")')"
+  echo "tools=$(get '(.build.tools // ["Bash(npm:*)", "Bash(npx:*)"]) | join(",")')"
+  for key in setup check rules; do
+    echo "$key<<WREN_EOF"
+    get ".build.$key // \"\""
+    echo "WREN_EOF"
+  done
+)
+
+echo "$out"
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "$out" >> "$GITHUB_OUTPUT"
+fi

@@ -1,0 +1,81 @@
+# The first half of an app's Release, shared by every factory app. It checks
+# the director started the run and that main can fast-forward to next, then
+# fixes the commit that goes out. The app runs its own steps (migrations,
+# function deploys) between this and release-ship.yml.
+name: Release check
+
+on:
+  workflow_call:
+    outputs:
+      base:
+        description: "main before the release"
+        value: ${{ jobs.check.outputs.base }}
+      head:
+        description: "The commit on next that ships"
+        value: ${{ jobs.check.outputs.head }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      base: ${{ steps.range.outputs.base }}
+      head: ${{ steps.range.outputs.head }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the kit at the version this app calls
+        # The OIDC token names the reusable workflow and the commit it runs from,
+        # so the scripts always match the workflow the app pinned.
+        id: kit
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wren-factory-kit" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr "_-" "/+")
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          ref=$(jq -r .job_workflow_ref <<<"$claims")
+          echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - id: config
+        run: .wren-kit/kit/config.sh
+      - id: trust
+        env:
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          BOTS: ${{ steps.config.outputs.bots }}
+        run: |
+          out=$(.wren-kit/kit/trust.sh release)
+          echo "$out"
+          if ! grep -qx 'ok=true' <<<"$out"; then
+            echo "Only the director releases."
+            exit 1
+          fi
+      - name: Check main can fast-forward to next
+        id: range
+        run: |
+          git fetch origin main next
+          if ! git merge-base --is-ancestor origin/main origin/next; then
+            echo "main has commits that next doesn't. Merge main into next first, then release."
+            exit 1
+          fi
+          if [ "$(git rev-parse origin/main)" = "$(git rev-parse origin/next)" ]; then
+            echo "Nothing to release: main already matches next."
+            exit 1
+          fi
+          echo "base=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse origin/next)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Going out"
+            echo
+            git log --format='- %s (%h)' origin/main..origin/next
+          } >> "$GITHUB_STEP_SUMMARY"
