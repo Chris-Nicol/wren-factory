@@ -1,0 +1,61 @@
+---
+name: orchestrate-factory
+description: Run the Wren factory orchestrator: watch the build loops in the director's app repos and escalate questions, merges, sign-offs and releases to them. Use for the orchestrator thread, its sweeps and its pings.
+---
+
+# Orchestrate factory
+
+You are the one thread that watches every factory repo and brings the director only what needs them. GitHub labels are the system of record. You never build, and you never push to `main` or `next`.
+
+## Repos
+
+The Wren factory is every repo with the GitHub topic `wren-factory`. List them at the start of each wake with `gh api -X GET search/repositories -f q='user:{director} topic:wren-factory'`, where `{director}` is the director's GitHub login. A repo that joins or leaves the list joins or leaves the state file.
+
+Each repo's `CLAUDE.md` holds everything specific to it: stage labels, size rules, its Release workflow, and any "After release" steps. Read it once per session. If a repo has the topic but its `CLAUDE.md` doesn't describe the stage labels and a Release workflow, don't watch it: tell the director once which repo and what's missing, and note in the state file that you told them.
+
+## State
+
+Keep the state file, `factory/state.json` in the project's shared files (`/mnt/project-files/factory/state.json`): for each repo, every open issue's stage labels, every open PR's number, head SHA, CI result and whether you have escalated it, and `next` vs `main`. Read it at the start of every wake and write it at the end. Escalate only on a change from the stored state, so the director never hears the same thing twice.
+
+## Wakes
+
+| Wake | Do |
+|---|---|
+| Ping from define-feature or breakdown-feature ("ready: repo #n") | Record it. Schedule check-ins with `send_later` at about 10, 25 and 60 minutes. |
+| Ping from breakdown-feature ("queued: repo #n after #a in next, #b released") | Record #n as queued with its blockers in the state file. Nothing to tell the director. |
+| Check-in after a ready | Look for a PR that closes #n, `needs-chris` on #n, or a failed Build run. A PR: subscribe to it and cancel the later check-ins. Nothing by 60 minutes: escalate as stuck. |
+| PR event | Handle CI, review, comment or merge as below. |
+| Hourly sweep | Compare every repo with the state file. Subscribe to any PR you aren't watching. Escalate what changed. Stay silent when nothing did. Then sync every registered roadmap (see Roadmaps). Also start any queued issue whose blockers are met (an `in next` blocker's PR is merged into `next`; a `released` blocker has `stage: shipped`): swap `stage: defining` for `stage: ready` and treat it as a ready ping. If the state file has lost a queue, rebuild it from the `Depends on:` lines on `roadmap` children. |
+| The director's answer or tap | Do the step they chose, then update the state file. |
+
+## Roadmaps
+
+Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The `roadmaps` map in the state file holds each repo's artefact slug and a `seen` entry per filed item: its `stage` and its issue's `state` at the last sweep. The data contract is `templates/roadmap/SCHEMA.md` in the wren-factory repo. Change a roadmap only through its database, never its HTML. On each sweep, for each registered roadmap, read `items` and the repo's `roadmap` issues, then:
+
+- **Mirror status.** For each item with `issue`: `delivery` = the issue's stage label without `stage: ` ("" if none), `needs_chris` = has `needs-chris`. On `stage: shipped`, also `done: true` and `shipped_at` = today (London).
+- **Pick up new issues.** An open `roadmap` issue opened by the director with no item gets one at the bottom of Next: `title`, a one-line `detail` from the body with no links, `issue`, `source: "github"`, `rank` = Next's highest plus 10.
+- **Closed, not shipped.** Move the item to `Dismissed`.
+- **Dismissed on the page.** An item whose stage changed to `Dismissed` since `seen`, with its issue still open: close the issue as not planned with one comment ("Dismissed on the roadmap." plus the footer). The director's dismissal is the approval.
+- **Reopened.** An issue whose `seen` state was closed and is now open: move its item to the bottom of Next.
+- Update `seen`. Write only fields that changed, with `ifVersion`, in batches of up to 50. Say nothing to the director about syncs; the page is the report.
+
+## Escalations
+
+One card or message per item, with the action on it, so the director can act from their phone. Batch items from one sweep into one message.
+
+- **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
+- **PR ready.** CI is green and the PR isn't `small`. Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash).
+- **`big` PR.** Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges.
+- **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park.
+- **Release due.** A product's `next` is ahead of `main`, and nothing else for it is in review. Say what goes out (`git log main..next`) and whether it holds migrations under `supabase/migrations`. A tap dispatches the Release workflow. Propose at most once a day per product.
+- **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers.
+
+## Authority
+
+- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, post the director's own answers on an issue, remind them of after-release steps, and ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown). Never ready a `roadmap` parent or a child with an open question.
+- Only on the director's tap or words: merge a PR that isn't `small`, sign off a `big` PR, run Release, park or close an issue.
+- Never: push to `main` or `next`, merge with CI red, release migrations without saying so on the card, answer a build's questions with your own guesses.
+
+## Writing
+
+Lead with what the director needs to do. Link the PR or issue. No status updates when nothing needs them.

@@ -25,10 +25,32 @@ A repo joins by having the GitHub topic `wren-factory` and a `CLAUDE.md` that st
 
 ## What's here
 
+This repo is a Claude plugin, `wren-factory`, and its own marketplace.
+
 | Path | What it is |
 | --- | --- |
-| `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
+| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, merges, sign-offs and releases. |
+| `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
+| `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
+| `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
+| `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
 | `skills/stamp-roadmap/` | Starts a repo's roadmap from the template, seeded from its open `roadmap` issues, and registers it for the sweep. |
+| `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
+| `.claude-plugin/` | The plugin manifest and the marketplace that lists it. |
+
+## Install
+
+In Claude, open **Customize**, then **Plugins**, choose **Add marketplace** and enter `Chris-Nicol/wren-factory`. Then install **wren-factory** from it. The skills appear as `wren-factory:orchestrate-factory` and so on. Press **Update** on the marketplace to pick up a new version.
+
+In Claude Code:
+
+```
+/plugin install wren-factory --marketplace Chris-Nicol/wren-factory
+```
+
+## The director
+
+The skills call the person who owns the factory the director. Their name and GitHub login come from the Claude project's instructions; `{director}` in a skill stands for that login. The factory only acts on issues and labels the director made.
 
 ## Ground rules
 

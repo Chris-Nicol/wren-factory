@@ -1,0 +1,15 @@
+{
+  "name": "wren-factory",
+  "description": "The Wren factory plugin.",
+  "owner": {
+    "name": "Chris Nicol",
+    "url": "https://github.com/Chris-Nicol"
+  },
+  "plugins": [
+    {
+      "name": "wren-factory",
+      "source": "./",
+      "description": "Skills for the Wren factory: define, break down, design, build and orchestrate features from issue to shipped release."
+    }
+  ]
+}
