@@ -5,7 +5,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 ## `meta/config`
 - `name`: page title, e.g. "Coaching Hub roadmap"
 - `app`: repo name, e.g. "coaching-hub-app"
-- `refresh_trigger_id`: the scheduled task the page's Refresh button fires (the sweep). Set by the stamping skill; private, so it lives only in the db
+- `refresh_thread`: the comment thread the Refresh button reuses. Set by the page
 - `synced_at`: ISO time of the sweep's last sync of this roadmap, shown as "Last synced"
 
 ## `items/{id}` (one doc per item)
@@ -37,7 +37,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
   - An item the director moved to `Dismissed` whose issue is still open: the sweep closes the issue as not planned, with a one-line comment.
   - An issue reopened since the last sweep moves its item back to the bottom of Next.
   - Every sync ends by setting `meta/config.synced_at`.
-- Refresh button: fires `refresh_trigger_id` through the viewer's Claude Code Remote connector (`fire_trigger` only), so a sync runs now instead of on the hour.
+- Refresh button: sends a comment to Claude on the page ("Refresh this roadmap from GitHub…"). The session that answers runs the sweep's roadmap sync for this roadmap only and replies in one line.
 - A comment sent to Claude on the artefact wakes the app's project, which edits items here.
 
 ## Registry
