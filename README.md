@@ -28,6 +28,7 @@ A repo joins by having the GitHub topic `wren-factory` and a `CLAUDE.md` that st
 | Path | What it is |
 | --- | --- |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
+| `skills/stamp-roadmap/` | Starts a repo's roadmap from the template, seeded from its open `roadmap` issues, and registers it for the sweep. |
 
 ## Ground rules
 

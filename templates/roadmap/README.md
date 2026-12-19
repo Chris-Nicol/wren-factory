@@ -10,8 +10,6 @@ The standard roadmap artefact. Each app keeps one in its own Claude project; the
 
 ## Starting a roadmap for an app
 
-1. In the app's Claude project, create an artefact from `index.html` and declare the `db` capability.
-2. Write `meta/config` with `name` (the page title) and `app` (the repo name).
-3. Add items as `items/{id}` documents. `SCHEMA.md` lists every field and who writes it.
+Run the `stamp-roadmap` skill (`skills/stamp-roadmap/`). It publishes the page with `db`, writes `meta/config`, seeds the repo's open `roadmap` issues into Next and registers the roadmap for the hourly sweep. Then add the artefact to the app's Claude project. `SCHEMA.md` lists every field and who writes it.
 
 Agents never edit the HTML to change the roadmap; they write to the database. To change how every roadmap looks or works, change `index.html` here and republish each roadmap from it.
