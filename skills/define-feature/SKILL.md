@@ -1,0 +1,54 @@
+---
+name: define-feature
+description: Define a new feature for one of the director's factory apps and hand the spec to the build loop. Use for 'I have a new idea for…', 'let's build a feature for…', or any new app feature idea.
+---
+
+# Define feature
+
+The director describes an idea, usually by voice and loosely. This skill turns it into an agreed spec in the app's repo and starts the build loop. They never write the GitHub issue; you create it at the end.
+
+## Which repo
+
+The Wren factory is every repo with the GitHub topic `wren-factory`. Find them with `gh api -X GET search/repositories -f q='user:{director} topic:wren-factory'` (`{director}` is the director's GitHub login) and match the idea to one by its README. Ask only if two fit or none does.
+
+The repo's `CLAUDE.md` holds everything specific to it: stage labels, size rules and the spec path. Its "Design system" section names the design system to mock from. If it has none, ask the director which, if any.
+
+## 1. Understand
+
+- Attach and read the repo first: its `CLAUDE.md` (the workflow, labels and size rules) and `README.md` (what exists today, the ground rules). Look at the code the idea touches. Read the live data if a connector allows, to see what's really there.
+- Restate the idea in two sentences: the problem and the outcome. Problem first, never the solution. If the problem isn't clear, that's the first question.
+
+## 2. Pick a track
+
+Propose one in a single line with the reason. The director can override.
+
+- **Quick**: no screen changes, and at most two open decisions. Settle it in the chat.
+- **Full**: a screen changes, new data, or more than two open decisions. Build a Doc, and a mock if a screen changes.
+
+## 3. Grill
+
+Run the **grill-me** skill. Cover, as they apply: who it's for and when it bites, the edge cases (empty, missing data, other statuses), what's out of scope, data and permissions, and how it's tested. Find facts yourself.
+
+## 4. Full track: the Doc and the mock
+
+- Create a **Docs** artifact named after the feature, laid out like the repo's spec template (`docs/specs/_template.md`): problem, outcome, mock or intent, acceptance criteria, out of scope, data and security, test plan, decisions, open questions. Put open questions as comments where they apply.
+- If a screen changes, run the **design-feature** skill and link the mock at the top of the Doc.
+- The director comments on the Doc and mentions Claude. Answer in the thread, update the Doc, and record every decision in its Decisions table. Keep the Doc to about a page; don't specify how to build it.
+- An @Claude comment may reach a session without GitHub access. Then answer in the Doc, and do the hand-off when the director says "ready" in a chat.
+
+## 5. Ready
+
+When the director says "ready" (in the chat or as a Doc comment), and not before:
+
+1. Choose the size from the repo's `CLAUDE.md` rules: `small`, none for medium, or `big`. Say which and why in one line.
+2. Create the GitHub issue: a plain title, a two-line summary, links to the Doc and mock, the size label.
+3. Write the spec to `docs/specs/{issue}-{slug}.md` from the template, on a branch `spec/{issue}-{slug}` from `next`. Open a PR into `next` labelled `small` (a spec-only PR is always small). It merges itself.
+4. Once it has merged, add `stage: ready` to the issue. That starts the build loop. Then ping the orchestrator: find the scheduled task named "Factory orchestrator" with `list_triggers` (`all_in_account: true`) and fire it with the text `ready: {repo} #{issue}`. If it isn't there, say so in your reply; the orchestrator's hourly sweep picks the issue up anyway.
+5. Full track: add a line at the top of the Doc: "Frozen. The spec is in the repo: {link}. Changes go on issue #{n}."
+6. Tell the director in two lines: the issue link, and that the orchestrator will tell them when the build needs them.
+
+## Rules
+
+- Never push to `main` or `next`, and never build the feature yourself. The build loop does that.
+- One feature per spec. If the idea is really two, say so and split it.
+- The spec describes how things will be, with no history.
