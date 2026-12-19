@@ -24,10 +24,10 @@ jobs:
       base: ${{ steps.range.outputs.base }}
       head: ${{ steps.range.outputs.head }}
     steps:
+      # Keeps the read-only token so the fast-forward check can fetch a private repo.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          persist-credentials: false
       - name: Fetch the kit at the version this app calls
         # The OIDC token names the reusable workflow and the commit it runs from,
         # so the scripts always match the workflow the app pinned.
