@@ -37,7 +37,8 @@ Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The 
 - **Closed, not shipped.** Move the item to `Dismissed`.
 - **Dismissed on the page.** An item whose stage changed to `Dismissed` since `seen`, with its issue still open: close the issue as not planned with one comment ("Dismissed on the roadmap." plus the footer). The director's dismissal is the approval.
 - **Reopened.** An issue whose `seen` state was closed and is now open: move its item to the bottom of Next.
-- Update `seen`. Write only fields that changed, with `ifVersion`, in batches of up to 50. Say nothing to the director about syncs; the page is the report.
+- Update `seen`. Write only fields that changed, with `ifVersion`, in batches of up to 50. Then set `meta/config.synced_at` to now (ISO), which the page shows as "Last synced". Say nothing to the director about syncs; the page is the report.
+- **Refresh.** A roadmap's Refresh button fires this sweep early, with fire text naming the page. Run the whole sweep as usual; it only reports changes, so an early run is safe.
 
 ## Escalations
 
