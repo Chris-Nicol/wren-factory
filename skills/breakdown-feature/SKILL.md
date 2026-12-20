@@ -73,14 +73,14 @@ Use `gh api` throughout. In dependency order, blockers first:
 3. **Parent checklist.** Add or update a "Build issues:" list on the parent: `- [ ] #{n} {title} ({size}, after #{m} is in `next` | released)`, then "This issue closes when the last child ships." and any manual steps.
 4. **Specs.** For each build issue, write `docs/specs/{issue}-{slug}.md` from the template with its acceptance criteria, out of scope, data and security, test plan and the Decisions table filled from the grill. Put them all on one branch `spec/{parent}-{slug}` from `next` and open one PR into `next` whose body says `Refs #{issue}` for each (never `Closes`) and links the parent. Label it `small` if it fits the repo's small rules, and it merges itself. If it doesn't, open one spec PR per build issue instead, each labelled `small`.
 5. **Start the frontier.** For each build issue with nothing blocking it and no open question, once its spec PR has merged, swap `stage: defining` for `stage: ready`. That starts the build loop. Under the review cap (orchestrate-factory, "Review cap"), when three or more things already wait on the director, leave it at `stage: defining` instead and comment `Held: the review cap is full. Wren starts this when the queue drops.` on the issue; the orchestrator starts it when the queue drops.
-6. **Queue the rest.** A blocked build issue stays at `stage: defining`. Its `Depends on:` line is the queue: the orchestrator's hourly sweep reads it and readies the issue when its blockers are met.
+6. **Queue the rest.** A blocked build issue stays at `stage: defining`. Its `Depends on:` line is the queue: the orchestrator's sweep reads it and readies the issue when its blockers are met.
 
-Don't try to fire the orchestrator's scheduled task for any of these: it belongs to the Wren project, and an app's project can't start it. Labels, comments and `Depends on:` lines are the whole hand-off.
+Don't try to fire the orchestrator's scheduled task for any of these: it belongs to the Wren project, and an app's project can't start it. Labels, comments and `Depends on:` lines are the whole hand-off; the app's Wake workflow tells the orchestrator when `stage: ready` lands.
 7. Slices with an open question stay at `stage: defining` and aren't queued. Name them in your reply; they go through define-feature.
 
 ## 6. Tell the director
 
-Three lines at most: the parent link, what started (`#n`, size), and what's queued behind what. End with "Wren picks it up at its next hourly sweep (08:00 to 22:00 London; after 22:00 it waits for the 08:00 call), and tells you when a build needs you." Nothing about scheduled tasks or pings.
+Three lines at most: the parent link, what started (`#n`, size), and what's queued behind what. End with "Wren hears about it straight away, or at its next sweep if the wake doesn't get through, and tells you when a build needs you." Nothing about scheduled tasks or pings.
 
 ## Rules
 

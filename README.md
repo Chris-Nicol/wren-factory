@@ -21,7 +21,7 @@ Each issue also has a lane. `lane: fix` is a small change with no new table or s
 
 The director's review time is the bottleneck, so it has a cap. When three PRs or questions are waiting on the director, no new feature starts until one clears. Fixes keep flowing, and the director can start anything anyway.
 
-An orchestrator (Wren) sweeps every factory repo hourly, chases anything sitting still and brings the director only what needs them: an answer, a merge, a sign-off or a release.
+An orchestrator (Wren) wakes on each app's events, sweeps every factory repo as a backstop, chases anything sitting still and brings the director only what needs them: an answer, a merge, a sign-off or a release.
 
 ## Joining the factory
 

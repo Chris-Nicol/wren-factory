@@ -1,0 +1,82 @@
+# Wakes the Wren orchestrator when something happens in an app, so it doesn't
+# wait for its next sweep. An app calls it on the events below; kit/wake.sh
+# decides which of them matter and builds the wake line, which this posts to
+# the orchestrator's scheduled task through its API trigger. The line holds only
+# the repo, the kind of event and numbers, never text anyone wrote.
+#
+# Needs two secrets in the app: WREN_WAKE_URL (the task's fire URL) and
+# WREN_WAKE_TOKEN (its API token). Without them it does nothing. A failed wake
+# never fails the run: the orchestrator's daily sweep catches what it missed.
+name: Wake Wren
+
+on:
+  workflow_call:
+    secrets:
+      WREN_WAKE_URL:
+        required: false
+      WREN_WAKE_TOKEN:
+        required: false
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: next
+          sparse-checkout: .github/factory.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Fetch the kit at the version this app calls
+        id: kit
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wren-factory-kit" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr "_-" "/+")
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          ref=$(jq -r .job_workflow_ref <<<"$claims")
+          echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - name: Read the settings
+        id: config
+        run: .wren-kit/kit/config.sh .github/factory.yml
+      - name: Decide
+        id: wake
+        env:
+          REPO: ${{ github.repository }}
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          BOTS: ${{ steps.config.outputs.bots }}
+          NEEDS_LABEL: ${{ steps.config.outputs.needs_label }}
+        run: .wren-kit/kit/wake.sh "$GITHUB_EVENT_NAME" "$GITHUB_EVENT_PATH"
+      - name: Wake the orchestrator
+        if: steps.wake.outputs.line != ''
+        env:
+          URL: ${{ secrets.WREN_WAKE_URL }}
+          TOKEN: ${{ secrets.WREN_WAKE_TOKEN }}
+          LINE: ${{ steps.wake.outputs.line }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$TOKEN" ]; then
+            echo "::notice::No WREN_WAKE_URL or WREN_WAKE_TOKEN secret, so Wren hears about this at its next sweep."
+            exit 0
+          fi
+          body=$(jq -n --arg t "wake: $LINE" '{text: $t}')
+          code=$(curl -sS -o "$RUNNER_TEMP/wake.json" -w '%{http_code}' -X POST "$URL" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "anthropic-version: 2026-10-21" \
+            -H "Content-Type: application/json" \
+            -d "$body" || echo 000)
+          if [ "$code" = 200 ]; then
+            echo "Woke Wren: $LINE" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Waking Wren failed (HTTP $code). Its next sweep picks this up."
+          fi
