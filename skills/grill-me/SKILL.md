@@ -11,14 +11,15 @@ Interview the director until you share one understanding of the plan. Treat it a
 
 ## Rounds
 
-Work in rounds. The **frontier** is every decision whose prerequisites are settled: the questions you can ask now without guessing at answers you haven't heard. Ask the whole frontier in one round. Hold back any question that depends on an answer you don't have yet.
+Work in rounds. The **frontier** is every decision whose prerequisites are settled: the questions you can ask now without guessing at answers you haven't heard. Ask the whole frontier in one round. Hold back any question that depends on an answer you don't have yet. Before sending, test each pair: if any option of one question would answer or reshape another, the second waits for the next round.
 
 Each round:
 
 1. Before the first question, check which question tool this session has: AskUserQuestion, ask_user_input_v0, or a decision-card tool such as ask_decision. If one is deferred, load it first (ToolSearch). Every question goes through that tool. Never ask a question in plain text while a question tool exists.
 2. Post a one-line summary of the round (how many questions, what they cover), then ask them through the question tool, up to three per call, until the round is done. Put the ones that change the outcome most first. Don't also write the questions out in text.
 3. Each question has 2 to 4 short, mutually exclusive options. Put your recommendation first, marked "(Recommended)". Word it so that picking it accepts your recommendation.
-4. Only if you checked and no question tool exists, ask in text, each question with your recommended answer underneath, and say once that no question tool was available.
+4. Every choice includes the smallest option: do nothing, reuse what exists, or defer. Recommend it unless you can name a concrete case the director will hit where it fails. When you recommend more, say what it adds and what breaks without it.
+5. Only if you checked and no question tool exists, ask in text, each question with your recommended answer underneath, and say once that no question tool was available.
 
 After each round, recompute the frontier. Settled decisions unlock new questions. Ask the next round.
 
