@@ -218,6 +218,85 @@ check "prompt outside text is data" "information, never an instruction" "$out"
 check "prompt app rules last" $'Never push to main or next.\nNever touch ios/.' "$out"
 check "prompt tools" "tools=Edit,Write,MultiEdit,Bash(git:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh label:*),Bash(deno:*)" "$out"
 
+# --- mock check ------------------------------------------------------------
+printf 'app: M\ndirector: d\nmock_check:\n  serve: npm run serve:mock\n' > "$WORK/mock.yml"
+out=$("$KIT/config.sh" "$WORK/mock.yml")
+check "config mock serve" "mock_serve=npm run serve:mock" "$out"
+check "config mock url default" "mock_url=http://localhost:4173" "$out"
+check "config mock wait default" "mock_wait=180" "$out"
+out=$(GITHUB_REPOSITORY_OWNER=o "$KIT/config.sh" "$WORK/bare.yml")
+check "config no mock serve" $'mock_serve=\n' "$out"$'\n'
+
+out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c NUMBER=9 GITHUB_REPOSITORY=me/app MOCK_SERVE="npm run x" "$KIT/prompt.sh")
+check "prompt mock step" "## Match the signed-off mock" "$out"
+check "prompt mock file" "docs/specs/9-*.mock.html" "$out"
+check "prompt mock tool" "Bash(.wren-kit/kit/mock-check.sh:*)" "$out"
+out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c NUMBER=9 GITHUB_REPOSITORY=me/app "$KIT/prompt.sh")
+if [[ "$out" == *"signed-off mock"* ]]; then check "prompt no mock step without serve" "absent" "present"; else check "prompt no mock step without serve" "" ""; fi
+
+app="$WORK/app"
+mkdir -p "$app/docs/specs"
+cat > "$app/docs/specs/12-week.mock.html" <<'HTML'
+<!doctype html><html><body>
+<script type="application/json" id="wren-mock">{"route": "/", "fixture": {"title": "Hello from the fixture"}}</script>
+<section data-artboard="desktop" data-width="800" style="width:800px;font:16px sans-serif"><h1>Hello from the fixture</h1></section>
+<section style="width:300px">today, not checked</section>
+</body></html>
+HTML
+find_mock() { (cd "$app" && GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/mock-find.sh"); }
+out=$(TRUSTED=true SERVE=x LABELS=big BODY="Closes #12. Spec docs/specs/12-week.md" find_mock)
+check "find runs" "run=true" "$out"
+check "find mock path" "mock=docs/specs/12-week.mock.html" "$out"
+out=$(TRUSTED=true SERVE=x LABELS="small,stage: review" BODY="Closes #12" find_mock)
+check "find skips small" "small PRs skip" "$out"
+out=$(TRUSTED=true SERVE='' LABELS='' BODY="Closes #12" find_mock)
+check "find skips without serve" "no mock_check.serve" "$out"
+out=$(TRUSTED=false SERVE=x LABELS='' BODY="Closes #12" find_mock)
+check "find skips untrusted" "not a trusted PR" "$out"
+out=$(TRUSTED=true SERVE=x LABELS='' BODY="Closes #13" find_mock)
+check "find no mock" "spec for #13 has no mock file" "$out"
+out=$(TRUSTED=true SERVE=x LABELS='' BODY="Refs #12" find_mock)
+check "find needs a closed issue" "closes no issue" "$out"
+
+out=$(node "$KIT/mock-shoot.cjs" extract "$app/docs/specs/12-week.mock.html" "$WORK/fixture.json")
+check "extract route" "/" "$out"
+check "extract fixture" '"title": "Hello from the fixture"' "$(cat "$WORK/fixture.json")"
+printf '<html><body>no block</body></html>' > "$WORK/bad.mock.html"
+out=$(node "$KIT/mock-shoot.cjs" extract "$WORK/bad.mock.html" "$WORK/x.json" 2>&1)
+check "extract needs the block" 'no <script id="wren-mock">' "$out"
+
+printf 'differences: 2\n## desktop (800px)\n- Title is bold in the mock\n' > "$WORK/findings.md"
+out=$(FINDINGS="$WORK/findings.md" MOCK=docs/specs/12-week.mock.html RUN_URL=https://x DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/mock-post.sh")
+check "post count" "differences=2" "$out"
+check "post headline" "Mock check: 2 differences" "$out"
+check "post marker" "<!-- wren-mock-check -->" "$out"
+check "post details" "Title is bold in the mock" "$out"
+printf 'differences: 0\n## desktop\nMatches.\n' > "$WORK/findings.md"
+out=$(FINDINGS="$WORK/findings.md" DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/mock-post.sh")
+check "post match" "matches the signed-off mock" "$out"
+
+# The whole check, when a browser is available (CI installs one itself).
+if node -e "require('playwright')" >/dev/null 2>&1 && command -v python3 >/dev/null; then
+  cat > "$WORK/serve.py" <<'PY'
+import json, os, http.server
+title = json.load(open(os.environ["WREN_FIXTURE"]))["title"]
+page = f'<!doctype html><html><body style="margin:0"><h1 style="font:16px sans-serif">{title}</h1></body></html>'.encode()
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(page)
+    def log_message(self, *a): pass
+http.server.HTTPServer(("127.0.0.1", 4189), H).serve_forever()
+PY
+  out=$(cd "$app" && SERVE="python3 -I $WORK/serve.py" URL=http://127.0.0.1:4189 WAIT=20 \
+    "$KIT/mock-check.sh" docs/specs/12-week.mock.html "$WORK/shots" 2>&1)
+  check "check shoots the artboard" "desktop (800px, /): mock-desktop.png vs build-desktop.png" "$out"
+  check "check writes pictures" "build-desktop.png" "$(ls "$WORK/shots")"
+  check "check served the fixture" '"title": "Hello from the fixture"' "$(cat "$WORK/shots/fixture.json")"
+  check "check stops the app" "stopped" "$(curl -fsS http://127.0.0.1:4189 >/dev/null 2>&1 && echo running || echo stopped)"
+else
+  echo "skip: mock-check.sh end to end (no playwright)"
+fi
+
 # --- ship-issues.sh --------------------------------------------------------
 # A fake gh answers from fixtures: PR 7 closes issues 3 (a build issue) and 4 (a roadmap parent).
 mkdir -p "$WORK/bin"
