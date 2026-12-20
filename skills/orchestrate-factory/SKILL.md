@@ -29,6 +29,7 @@ Keep the state file, `factory/state.json` in the project's shared files (`/mnt/p
 | PR event | Handle CI, review, comment or merge as below. |
 | Sweep (the scheduled task's own run) | Compare every repo with the state file. An issue newly at `stage: ready` is a ready ping: record it and schedule its check-ins. A `lane: feature` issue at `stage: defining` with a `Held: the review cap is full` comment is held: add it to `held` if it isn't there. Subscribe to any PR you aren't watching. Escalate what changed. Stay silent when nothing did. Then sync every registered roadmap (see Roadmaps). Also start any queued issue whose blockers are met (an `in next` blocker's PR is merged into `next`; a `released` blocker has `stage: shipped`): swap `stage: defining` for `stage: ready`, treat it as a ready ping, and give it one line in the sweep's message ("Started #n: #a is in `next`."), with nothing to tap. If the state file has lost a queue, rebuild it from the `Depends on:` lines on `roadmap` children. A blocker that is closed or parked without shipping strands its queued children: escalate them (see Escalations) and leave them queued. |
 | The director's answer or tap | Do the step they chose, then update the state file. |
+| Quick check (your own `send_later`, text `quick check`) | A light sweep (see Tempo). |
 | New kit release (a `vX.Y.Z` release in the wren-factory repo newer than the state file's `kit.latest`) | Record it and start the kit bumps (see Kit bumps). |
 
 ## Event wakes
@@ -45,6 +46,16 @@ Each app's Wake workflow (the kit's `wake.yml`) fires the orchestrator's schedul
 | `wake: release: {repo} run n {result}` | Success: the one ship line and any after-release steps. Anything else: escalate with the failed step. |
 
 Events between 22:00 and 08:00 London are still recorded at once, but their pings wait for the 08:00 call unless something live is broken. Labels the kit adds with a run's own token don't start workflows, so those reach you through PR events or the sweep. The sweep stays the backstop for anything a wake missed.
+
+## Tempo
+
+Check often while the director is working, hourly while they're not, and never at night.
+
+- **Core hours** are 08:00 to 22:00 London. The scheduled task sweeps hourly in them and never outside.
+- **Active** means the director did something in the last 15 minutes: labelled, commented on, opened or merged an issue or PR in a factory repo, ran a Release, or wrote to you. Read it from `gh api "users/{director}/events?per_page=30"` (their own token sees private repos) and your own thread. Keep `tempo.last_active` in the state file.
+- **While active**, end every wake with one `send_later` 5 minutes ahead, text `quick check`, unless one is already pending (`tempo.next_check`). A quick check compares repos with the state file and acts on what changed, like a sweep, but skips roadmap syncs and kit bumps, and stays silent when nothing changed.
+- **Quiet for 20 minutes**, set no further quick check. The hourly sweep carries on.
+- **Never** set a quick check for after 22:00. Anything late waits for the 08:00 call.
 
 ## Roadmaps
 
