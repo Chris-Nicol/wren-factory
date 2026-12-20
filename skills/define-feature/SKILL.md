@@ -18,12 +18,25 @@ The repo's `CLAUDE.md` holds everything specific to it: stage labels, size rules
 - Attach and read the repo first: its `CLAUDE.md` (the workflow, labels and size rules) and `README.md` (what exists today, the ground rules). Look at the code the idea touches. Read the live data if a connector allows, to see what's really there.
 - Restate the idea in two sentences: the problem and the outcome. Problem first, never the solution. If the problem isn't clear, that's the first question.
 
-## 2. Pick a track
+## 2. Pick a lane and a track
 
-Propose one in a single line with the reason. The director can override.
+Say the lane and the track in one line each, with the reason. The director can override either.
+
+**Lane.** Every idea gets a lane label on its issue: `lane: fix` or `lane: feature`. Create the label in the repo if it's missing.
+
+- **Fix**: the size forecast is `small` and the change adds no table and no screen. It takes the fix lane below and readies itself.
+- **Feature**: anything else. It takes the rest of this skill, as now.
+
+If the director relabels the issue, follow the new lane from that point. A fix relabelled `lane: feature` before it ships stops and goes through the grill. A feature relabelled `lane: fix` skips what is left of the grill and the Doc.
+
+**Track** (feature lane only):
 
 - **Quick**: no screen changes, and at most two open decisions. Settle it in the chat.
 - **Full**: a screen changes, new data, or more than two open decisions. Build a Doc, and a mock if a screen changes.
+
+## Fix lane
+
+A fix needs no Doc, mock or sign-off from the director. Settle the problem and the outcome in the chat, and ask a question only if the fix can't be specified without one. Then do Ready (step 5) straight away, without waiting for "ready": create the issue with the `small` and `lane: fix` labels, write a short spec (problem, outcome, acceptance criteria, test plan, out of scope), and add `stage: ready` once the spec has merged. Tell the director in one line that it's started and how to stop it: relabel it `lane: feature`, or remove `stage: ready`. The gate still measures the PR, so a fix that turns out bigger stops for the director like any other PR.
 
 ## 3. Grill
 
@@ -33,15 +46,16 @@ Run the **grill-me** skill. Cover, as they apply: who it's for and when it bites
 
 - Create a **Docs** artifact named after the feature, laid out like the repo's spec template (`docs/specs/_template.md`): problem, outcome, mock or intent, acceptance criteria, out of scope, data and security, test plan, decisions, open questions. Put open questions as comments where they apply.
 - If a screen changes, run the **design-feature** skill and link the mock at the top of the Doc.
+- **Mock cap.** Count each round of the director's changes to the mock. If a third round ends without sign-off, say so plainly and suggest rethinking the scope (a smaller first slice, or a split), with your recommendation. It's a flag, not a stop: carry on if the director says so.
 - The director comments on the Doc and mentions Claude. Answer in the thread, update the Doc, and record every decision in its Decisions table. Keep the Doc to about a page; don't specify how to build it.
 - An @Claude comment may reach a session without GitHub access. Then answer in the Doc, and do the hand-off when the director says "ready" in a chat.
 
 ## 5. Ready
 
-When the director says "ready" (in the chat or as a Doc comment), and not before:
+When the director says "ready" (in the chat or as a Doc comment), and not before. A fix doesn't wait (see Fix lane).
 
 1. Choose the size from the repo's `CLAUDE.md` rules: `small`, none for medium, or `big`. Say which and why in one line. The size is a forecast: the gate measures every PR and its `size:` label decides how the PR is handled.
-2. Create the GitHub issue: a plain title, a two-line summary, links to the Doc and mock, the size label.
+2. Create the GitHub issue: a plain title, a two-line summary, links to the Doc and mock, the size label and the lane label.
 3. Write the spec to `docs/specs/{issue}-{slug}.md` from the template, on a branch `spec/{issue}-{slug}` from `next`. If there's a mock, add its mock file `docs/specs/{issue}-{slug}.mock.html` (design-feature, "Save the mock file") in the same commit, list any "New data" in the spec, and add the mock's must-match points (design-feature, "Iterate") to its acceptance criteria, each marked "(mock)". Five to eight, agreed with the director. In the test plan, name the highest place the feature can be tested from (an existing page, function or query test before a new one), so the build loop writes its tests there. Before opening the PR, check the spec in a fresh context (below). Open a PR into `next` labelled `small` (a spec-only PR is always small). It merges itself.
 4. Once it has merged, add `stage: ready` to the issue. That starts the build loop. Then ping the orchestrator: find the scheduled task named "Factory orchestrator" with `list_triggers` (`all_in_account: true`) and fire it with the text `ready: {repo} #{issue}`. If it isn't there, say so in your reply; the orchestrator's hourly sweep picks the issue up anyway.
 5. Full track: add a line at the top of the Doc: "Frozen. The spec is in the repo: {link}. Changes go on issue #{n}."
