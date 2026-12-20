@@ -1,6 +1,6 @@
 {
   "name": "wren-factory",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Skills for the Wren factory: define, break down, design, build and orchestrate features from issue to shipped release, with a human director making the calls.",
   "author": {
     "name": "Chris Nicol",
