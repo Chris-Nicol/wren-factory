@@ -56,9 +56,13 @@ section{margin-top:40px}
 .linkbtn:hover{color:var(--ink);text-decoration-color:var(--pink)}
 .empty{margin:4px 0 0;padding:16px 20px;background:var(--surface-raised);color:var(--ink-muted);font-size:15px}
 
-.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:start;margin-top:12px}
-.col{display:flex;flex-direction:column;gap:4px}
-.col ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;min-height:72px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch;margin-top:12px}
+.col{display:flex;flex-direction:column;gap:4px;outline:2px solid transparent;outline-offset:2px;transition:outline-color var(--duration-hover) var(--ease-out),background var(--duration-hover) var(--ease-out)}
+.col > .strip{position:sticky;top:0;z-index:3}
+.col ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;min-height:72px;flex:1}
+.col.drop{outline-color:var(--teal);background:var(--teal-soft)}
+.col.drop > .strip{box-shadow:inset 0 -3px 0 var(--teal-deep)}
+body.dnd{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tk{background:var(--surface-raised);display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:14px 18px 12px;cursor:grab;transition:box-shadow var(--duration-hover) var(--ease-out),transform var(--duration-hover) var(--ease-out);touch-action:manipulation}
 .tk:hover{box-shadow:var(--shadow-float)}
 .tk .rk{font-weight:200;font-size:36px;line-height:36px;letter-spacing:-.02em;color:var(--ink-muted);grid-row:span 5}
@@ -353,7 +357,11 @@ dlg.addEventListener('close',()=>{dlgId=null});
 if(window.Sortable)STAGES.forEach(s=>Sortable.create(document.querySelector(`.col[data-stage=${s}] ol`),{
   group:'board',animation:200,easing:'cubic-bezier(0.22,1,0.36,1)',ghostClass:'ghostdrag',dragClass:'dragging',
   filter:'textarea,input,a,button,label',preventOnFilter:false,delay:120,delayOnTouchOnly:true,
-  onStart:()=>{editing='drag'},onEnd:()=>{editing=null;persistOrder();render()}}));
+  /* pointer-driven drag so the page scrolls near the edges and every column takes a drop at any scroll depth */
+  forceFallback:true,fallbackOnBody:true,scroll:true,bubbleScroll:true,scrollSensitivity:90,scrollSpeed:14,emptyInsertThreshold:40,
+  onStart:e=>{editing='drag';dropOn(e.from)},onMove:e=>{dropOn(e.to)},onChange:e=>{dropOn(e.to)},
+  onEnd:()=>{dropOn(null);editing=null;persistOrder();render()}}));
+function dropOn(list){document.body.classList.toggle('dnd',!!list);if(list)getSelection()?.removeAllRanges();document.querySelectorAll('.col.drop').forEach(c=>c.classList.remove('drop'));list?.closest('.col')?.classList.add('drop')}
 
 /* Refresh: the page can't reach GitHub, so it sends a comment to Claude, and the session that answers syncs this roadmap. */
 let cfg={},cm=null,busy=false;
