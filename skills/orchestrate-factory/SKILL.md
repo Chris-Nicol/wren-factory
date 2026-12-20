@@ -23,6 +23,7 @@ Keep the state file, `factory/state.json` in the project's shared files (`/mnt/p
 |---|---|
 | Ping from define-feature or breakdown-feature ("ready: repo #n") | Record it. Schedule check-ins with `send_later` at about 10, 25 and 60 minutes. |
 | Ping from breakdown-feature ("queued: repo #n after #a in next, #b released") | Record #n as queued with its blockers in the state file. Nothing to tell the director. |
+| Ping from define-feature or breakdown-feature ("held: repo #n") | Record #n as held for the review cap (see Review cap). Nothing to tell the director. |
 | Check-in after a ready | Look for a PR that closes #n, `needs-chris` on #n, or a failed Build run. A PR: subscribe to it and cancel the later check-ins. Nothing by 60 minutes: escalate as stuck. |
 | PR event | Handle CI, review, comment or merge as below. |
 | Hourly sweep | Compare every repo with the state file. Subscribe to any PR you aren't watching. Escalate what changed. Stay silent when nothing did. Then sync every registered roadmap (see Roadmaps). Also start any queued issue whose blockers are met (an `in next` blocker's PR is merged into `next`; a `released` blocker has `stage: shipped`): swap `stage: defining` for `stage: ready`, treat it as a ready ping, and give it one line in the sweep's message ("Started #n: #a is in `next`."), with nothing to tap. If the state file has lost a queue, rebuild it from the `Depends on:` lines on `roadmap` children. A blocker that is closed or parked without shipping strands its queued children: escalate them (see Escalations) and leave them queued. |
@@ -52,6 +53,17 @@ Every factory app pins the shared kit to a tag in its `.github/workflows/`. The 
 - **A major release** changes callers, so its bumps aren't pin-only. Open them the same way, with the caller changes, and escalate each as PR ready.
 - Never escalate a kit bump as PR ready while its CI is still running.
 
+## Review cap
+
+The director's review time is the factory's bottleneck. **Waiting on the director** counts, across every factory repo: open PRs that need their merge or sign-off (green, not `small`, not a kit bump), plus issues and PRs labelled `needs-chris`. Count it on every wake and keep it in the state file (`waiting`).
+
+- **At three or more, feature work holds.** Nothing in `lane: feature` gets `stage: ready`, whether from a ready ping, a queued child whose blockers are met, or a define-feature hand-off. Record each held issue in the state file (`held`, oldest first) and leave it at `stage: defining`. Fixes (`lane: fix`) keep flowing.
+- **Below three, release one held issue per sweep**, oldest first: swap `stage: defining` for `stage: ready` and treat it as a ready ping. Give it one line in the next scored message ("Started #n: the queue dropped to 2.").
+- **Saying so.** The first time a sweep holds work, add one line to its message: what's held, the count, and the one-tap "start anyway". Don't repeat it while the count stays at three or more.
+- **Start anyway.** The director's tap or words ready that issue at once, over the cap.
+
+The score line's "waiting on you" is this count.
+
 ## Lanes
 
 Issues carry `lane: fix` or `lane: feature`, set by define-feature. A fix readies itself, so its ready ping comes with no tap from the director: treat it like any other ready. Its PR is `small` and merges itself if the gate agrees; if the gate measures it bigger, escalate it as PR ready and say it was a fix that grew. If the director relabels a ready or building fix as `lane: feature`, remove `stage: ready` (or `stage: building`), add `stage: defining`, and tell the director in one line that it now waits for define-feature.
@@ -71,7 +83,7 @@ One card or message per item, with the action on it, so the director can act fro
 
 ## Authority
 
-- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, open kit bump PRs, post the director's own answers on an issue, remind them of after-release steps, and ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown). Never ready a `roadmap` parent or a child with an open question.
+- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, open kit bump PRs, post the director's own answers on an issue, remind them of after-release steps, ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown), and hold or release feature work under the review cap. Never ready a `roadmap` parent or a child with an open question.
 - Only on the director's tap or words: merge a PR that isn't `small`, sign off a PR that measures `size: big`, run Release, park or close an issue.
 - Never: push to `main` or `next`, merge with CI red, release migrations without saying so on the card, answer a build's questions with your own guesses.
 
