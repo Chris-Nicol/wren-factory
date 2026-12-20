@@ -1,8 +1,10 @@
 # The small-change gate, shared by every factory app. An app's CI calls it on
 # every pull request. It measures the change against the app's limits and
-# protected paths, and checks the PR comes from the director or the build loop
-# on a branch in this repo. A PR labelled small that isn't loses the label and
-# waits for the director.
+# protected paths, checks the PR comes from the director or the build loop on a
+# branch in this repo, and labels its measured size (size: small, medium or
+# big) on every push. A PR that measures bigger than the size its spec agreed
+# gets a comment and the director's label; a small label it no longer earns
+# comes off.
 #
 # Settings come from .github/factory.yml on the PR's base branch, so a PR
 # can't loosen the gate that judges it.
@@ -20,6 +22,9 @@ on:
         value: ${{ jobs.gate.outputs.files }}
       lines:
         value: ${{ jobs.gate.outputs.lines }}
+      size:
+        description: "small, medium or big, as measured"
+        value: ${{ jobs.gate.outputs.size }}
 
 jobs:
   gate:
@@ -34,6 +39,7 @@ jobs:
       reason: ${{ steps.verdict.outputs.reason }}
       files: ${{ steps.size.outputs.files }}
       lines: ${{ steps.size.outputs.lines }}
+      size: ${{ steps.size.outputs.size }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -83,6 +89,8 @@ jobs:
           MAX_FILES: ${{ steps.config.outputs.max_files }}
           MAX_LINES: ${{ steps.config.outputs.max_lines }}
           PROTECTED: ${{ steps.config.outputs.protected }}
+          BIG_FILES: ${{ steps.config.outputs.big_files }}
+          BIG_LINES: ${{ steps.config.outputs.big_lines }}
         run: .wren-kit/kit/gate.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: verdict
         env:
@@ -102,17 +110,38 @@ jobs:
             echo "### Small-change gate"
             echo "small: **$small** ($reason)"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Send a labelled PR that isn't small to the director
-        if: >-
-          steps.verdict.outputs.small == 'false'
-          && steps.trust.outputs.ok == 'true'
-          && contains(github.event.pull_request.labels.*.name, 'small')
+      - name: Label the measured size
+        id: measure
+        if: steps.trust.outputs.ok == 'true'
+        env:
+          SIZE: ${{ steps.size.outputs.size }}
+          SIZE_REASON: ${{ steps.size.outputs.size_reason }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          DIRECTOR: ${{ steps.config.outputs.director }}
+        run: .wren-kit/kit/size.sh
+      - name: Apply the size labels and tell the director
+        if: steps.trust.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          REASON: ${{ steps.verdict.outputs.reason }}
-          DIRECTOR: ${{ steps.config.outputs.director }}
+          LABEL: ${{ steps.measure.outputs.label }}
+          STALE: ${{ steps.measure.outputs.stale }}
+          OVER: ${{ steps.measure.outputs.over }}
+          DROP_SMALL: ${{ steps.measure.outputs.drop_small }}
+          COMMENT: ${{ steps.measure.outputs.comment }}
           NEEDS: ${{ steps.config.outputs.needs_label }}
         run: |
-          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label small --add-label "$NEEDS"
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Not small, so this waits for $DIRECTOR: $REASON"
+          # Make the size labels on first use; an existing label is left as it is.
+          for name in "size: small" "size: medium" "size: big"; do
+            gh label create "$name" --repo "$GITHUB_REPOSITORY" --color ededed \
+              --description "Measured by the factory gate" >/dev/null 2>&1 || true
+          done
+          args=(--add-label "$LABEL")
+          if [ -n "$STALE" ]; then args+=(--remove-label "$STALE"); fi
+          if [ "$OVER" = true ]; then args+=(--add-label "$NEEDS"); fi
+          if [ "$DROP_SMALL" = true ]; then args+=(--remove-label small); fi
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" "${args[@]}"
+          if [ -n "$COMMENT" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$COMMENT"
+          fi
+          echo "size: **${LABEL#size: }**" >> "$GITHUB_STEP_SUMMARY"

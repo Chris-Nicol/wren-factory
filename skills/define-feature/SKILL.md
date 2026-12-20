@@ -40,7 +40,7 @@ Run the **grill-me** skill. Cover, as they apply: who it's for and when it bites
 
 When the director says "ready" (in the chat or as a Doc comment), and not before:
 
-1. Choose the size from the repo's `CLAUDE.md` rules: `small`, none for medium, or `big`. Say which and why in one line.
+1. Choose the size from the repo's `CLAUDE.md` rules: `small`, none for medium, or `big`. Say which and why in one line. The size is a forecast: the gate measures every PR and its `size:` label decides how the PR is handled.
 2. Create the GitHub issue: a plain title, a two-line summary, links to the Doc and mock, the size label.
 3. Write the spec to `docs/specs/{issue}-{slug}.md` from the template, on a branch `spec/{issue}-{slug}` from `next`. Open a PR into `next` labelled `small` (a spec-only PR is always small). It merges itself.
 4. Once it has merged, add `stage: ready` to the issue. That starts the build loop. Then ping the orchestrator: find the scheduled task named "Factory orchestrator" with `list_triggers` (`all_in_account: true`) and fire it with the text `ready: {repo} #{issue}`. If it isn't there, say so in your reply; the orchestrator's hourly sweep picks the issue up anyway.
