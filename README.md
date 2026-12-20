@@ -39,6 +39,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
 | `skills/learn-lesson/` | Turns a failed build, a reworked PR, a cap hit or a correction into one fix PR to a skill, the kit or a repo's CLAUDE.md, with a brake on repeats. |
+| `skills/read-signals/` | The weekly signal agent each app runs in its own Claude project: reads its PostHog data, files well-evidenced findings on its roadmap, runs the app's lenses (such as an agent learning from the director's edits) and records the run for Wren's Sunday note. |
 | `skills/stamp-roadmap/` | Starts a repo's roadmap from the template, seeded from its open `roadmap` issues, and registers it for the sweep. |
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |

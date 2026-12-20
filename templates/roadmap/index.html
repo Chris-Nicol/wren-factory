@@ -145,6 +145,12 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
 .ship .nm{flex:1;font-size:16px}
 .ship a{color:var(--ink)}
 
+.ls .tx{flex:1;font-size:16px;line-height:24px}
+.ls .mt{display:inline-block;width:100%;font-size:13px;color:var(--ink-muted)}
+.ls li.off .tx{color:var(--ink-muted);text-decoration:line-through;text-decoration-color:var(--line-strong)}
+.ls button{min-height:36px;padding:0 14px;border:1px solid var(--line-strong);background:transparent;font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase}
+.ls button:hover{background:var(--strip);border-color:var(--strip);color:var(--on-strip)}
+.runline{margin:4px 0 0;padding:12px 20px;background:var(--surface-raised);font-size:14px;color:var(--ink-2)}
 .status{margin:8px 0 0;font-size:14px;color:var(--ink-muted);min-height:22px}
 .sync{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0 0}
 .sync button{min-height:44px;padding:0 18px;border:1px solid var(--line-strong);background:var(--surface-raised);font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;transition:background var(--duration-hover) var(--ease-out)}
@@ -183,6 +189,15 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
 
 <section>
   <div class="board" id="board"></div>
+</section>
+
+<section id="lsWrap" hidden>
+  <details id="lsDet" open>
+    <summary class="strip"><span>Lessons <span class="n" id="lsN">0</span></span></summary>
+    <p class="runline" id="runLine" role="status"></p>
+    <ul class="ship ls" id="ls"></ul>
+    <p class="status" id="lsMsg" role="status" style="padding:0 20px"></p>
+  </details>
 </section>
 
 <section>
@@ -355,6 +370,38 @@ if(window.Sortable)STAGES.forEach(s=>Sortable.create(document.querySelector(`.co
   filter:'textarea,input,a,button,label',preventOnFilter:false,delay:120,delayOnTouchOnly:true,
   onStart:()=>{editing='drag'},onEnd:()=>{editing=null;persistOrder();render()}}));
 
+/* Lessons: what the app's agents learnt from the signal run. Striking one stops it being used; it is never re-added. */
+let lessons=[],runs=[];
+const LENS=s=>String(s||'').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase());
+function renderLessons(){
+  const show=lessons.length>0||runs.length>0;$('lsWrap').hidden=!show;if(!show)return;
+  const on=lessons.filter(l=>!l.struck).sort((a,b)=>(b.added_at||'').localeCompare(a.added_at||'')),off=lessons.filter(l=>l.struck).sort((a,b)=>(b.struck_at||'').localeCompare(a.struck_at||''));
+  $('lsN').textContent=on.length;
+  const r=[...runs].sort((a,b)=>b.id.localeCompare(a.id))[0];
+  $('runLine').textContent=r?`Signals last ran ${fmt(r.id)}: ${r.result==='thin'?'not enough to go on':r.result==='failed'?'it failed':((r.suggested||0)+' suggested, '+((n=>n+(n===1?' new lesson':' new lessons'))((r.lessons_added||[]).length)))}.${r.note?' '+r.note:''}`:'Signals have not run yet.';
+  const li=(l,k)=>{const w=Array.isArray(l.weeks)?l.weeks.length:0;return`<li class="${k?'off':''}" data-id="${esc(l.id)}"><span class="tx">${esc(l.text)}<span class="mt">${[l.lens?LENS(l.lens):'',w?w+' weeks of evidence':'',k&&l.struck_at?'struck '+fmt(l.struck_at):l.added_at?'since '+fmt(l.added_at):''].filter(Boolean).map(esc).join(' · ')}</span></span><button type="button" data-strike="${k?'0':'1'}" aria-label="${k?'Unstrike':'Strike'}: ${esc(l.text)}">${k?'Unstrike':'Strike'}</button></li>`};
+  $('ls').innerHTML=(on.map(l=>li(l,false)).join('')+off.map(l=>li(l,true)).join(''))||'<li><span class="tx" style="color:var(--ink-muted)">No lessons yet. A lesson needs at least two weeks of evidence.</span></li>';
+}
+async function askClaude(text,key,anchorEl){
+  if(!cm?.sendToClaude||await cm.canSendToClaude()!=='available')return false;
+  let r=null;
+  if(cfg[key]){try{r=await cm.sendToClaude({threadId:cfg[key],text})}catch(e){if(!['reply_limit','not_found','invalid'].includes(e?.code))throw e}}
+  if(!r){r=await cm.sendToClaude({anchor:await cm.anchorFor(anchorEl),text});if(db&&r?.threadId)db.doc('meta/config').update({[key]:r.threadId}).catch(()=>{})}
+  return true;
+}
+$('ls').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-strike]');if(!b||!db)return;
+  const l=lessons.find(x=>x.id===b.closest('li').dataset.id);if(!l)return;
+  const strike=b.dataset.strike==='1',m=$('lsMsg');b.disabled=true;
+  try{
+    await db.doc('lessons/'+l.id).update({struck:strike,struck_at:strike?today():''});
+    let asked=false,why='';
+    try{asked=await askClaude(`Lesson ${strike?'struck':'unstruck'}: ${l.id} (${l.lens||'lens'}). Apply it now with the read-signals skill, then reply here in one line.`,'lessons_thread',$('lsDet'))}catch(err){why=err?.code==='consent_required'?' Allow the page to comment for you to apply it at once next time.':''}
+    m.textContent=asked?(strike?'Struck. Claude is taking it out now.':'Back in. Claude is adding it back now.'):(strike?'Struck. It drops out at the next signal run.':'Back in from the next signal run.')+why;
+  }catch{m.textContent='Could not save. Check you are signed in.'}
+  finally{b.disabled=false}
+});
+
 /* Refresh: the page can't reach GitHub, so it sends a comment to Claude, and the session that answers syncs this roadmap. */
 let cfg={},cm=null,busy=false;
 const hhmm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
@@ -381,6 +428,8 @@ const to=setTimeout(()=>{if(!items.length)status.textContent='Still loading. If 
   db=await window.claude?.use?.('db');
   if(!db){status.textContent='Saved data is not available in this view. Open the page on claude.ai while signed in.';return}
   db.doc('meta/config').onSnapshot(s=>{const d=s.exists&&s.data();cfg=d||{};if(d?.name){$('title').textContent=d.name;document.title=d.name}if(d?.app)$('appName').textContent=d.app.replace(/-/g,' ');syncNote()},()=>{});
+  db.collection('lessons').onSnapshot(snap=>{lessons=snap.docs.map(d=>({...d.data(),id:d.id}));renderLessons()},()=>{});
+  db.collection('runs').onSnapshot(snap=>{runs=snap.docs.map(d=>({...d.data(),id:d.id}));renderLessons()},()=>{});
   db.collection('items').onSnapshot(snap=>{clearTimeout(to);
     const incoming=snap.docs.map(d=>({...d.data(),id:d.id}));
     /* keep local values for a ticket being edited, so a snapshot never overwrites what is being typed */
