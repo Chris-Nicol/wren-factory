@@ -32,6 +32,10 @@ On every push the gate labels a trusted PR with its measured size: `size: small`
 
 The measured size decides how a PR is handled, both ways. The spec's size is a forecast. A PR that measures bigger than agreed gets one comment with the reason and the director's label: a `small` PR that isn't loses `small` and waits for a plain merge, and a PR that measures big waits for the director to sign off its deploy preview against the spec's acceptance criteria. A `big` PR that measures medium gets a plain merge ask. The issue's own size label is never changed.
 
+## Changed tests
+
+A build mustn't pass its own checks by rewriting them. On every push the gate looks for tests that were already on the base branch and that the PR edits, renames or deletes. New tests are fine. If it finds any, the PR is never small, gets the `tests changed` label and the director's label, and one comment lists the tests. It waits for the director, who checks each change is intended and merges it. Test paths come from `gate.tests`. The default covers `__tests__/`, `tests/`, `test/`, `e2e/` and `spec/` folders, and `*.test.*`, `*.spec.*` and `*_test.*` files.
+
 ## Settings: `.github/factory.yml`
 
 Each app keeps one settings file. Its `CLAUDE.md` describes the same rules in prose for agents and points here; the workflows read only this file.
@@ -50,6 +54,9 @@ gate:
   protected:                  # regular expressions, matched from the start of each path
     - 'supabase/'
     - 'package\.json$'
+  tests:                      # regular expressions for test paths, matched anywhere (default above)
+    - '(^|/)__tests__/'
+    - '^supabase/tests/'
 
 build:
   node: 22                    # set up Node when given

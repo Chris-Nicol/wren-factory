@@ -31,6 +31,9 @@ fi
 # Protected paths are regular expressions matched from the start of each path.
 protected=$(get '(.gate.protected // []) | join("|")')
 protected=${protected:+^($protected)}
+# Test paths are regular expressions matched anywhere in each path; empty
+# keeps tests.sh's default.
+tests=$(get '(.gate.tests // []) | join("|")')
 
 out=$(
   echo "app=$app"
@@ -40,6 +43,7 @@ out=$(
   echo "max_files=$(get '.gate.max_files // 5')"
   echo "max_lines=$(get '.gate.max_lines // 300')"
   echo "protected=$protected"
+  echo "tests=$tests"
   echo "big_files=$(get '.gate.big_files // 20')"
   echo "big_lines=$(get '.gate.big_lines // 1000')"
   echo "node=$(get '.build.node // ""')"
