@@ -37,6 +37,7 @@ Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The 
 - **Pick up new issues.** An open `roadmap` issue opened by the director with no item gets one at the bottom of Next: `title`, a one-line `detail` from the body with no links, `issue`, `source: "github"`, `rank` = Next's highest plus 10.
 - **Closed, not shipped.** Move the item to `Dismissed`.
 - **Dismissed on the page.** An item whose stage changed to `Dismissed` since `seen`, with its issue still open: close the issue as not planned with one comment ("Dismissed on the roadmap." plus the footer). The director's dismissal is the approval.
+- **Now without an issue.** For each item in Now with no `issue`, keep the date it was first seen there in `seen` under its item id (`now_since`, London date). Drop the entry when the item gets an issue or leaves Now. The 08:00 morning call names every item that has sat in Now for two days or more with no issue, in one line each, with the app whose project should run define-feature on it. Mention each item once a day at most.
 - **Reopened.** An issue whose `seen` state was closed and is now open: move its item to the bottom of Next.
 - Update `seen`. Write only fields that changed, with `ifVersion`, in batches of up to 50. Then set `meta/config.synced_at` to now (ISO), which the page shows as "Last synced". Say nothing to the director about syncs; the page is the report.
 - **Refresh.** A comment sent to Claude on a roadmap asking to refresh it from GitHub: run the steps above for that roadmap only, set `synced_at`, and reply in the comment thread in one line (what changed, or "Up to date"). Any session that the comment wakes does this.
@@ -51,11 +52,15 @@ Every factory app pins the shared kit to a tag in its `.github/workflows/`. The 
 - **A major release** changes callers, so its bumps aren't pin-only. Open them the same way, with the caller changes, and escalate each as PR ready.
 - Never escalate a kit bump as PR ready while its CI is still running.
 
+## Lanes
+
+Issues carry `lane: fix` or `lane: feature`, set by define-feature. A fix readies itself, so its ready ping comes with no tap from the director: treat it like any other ready. Its PR is `small` and merges itself if the gate agrees; if the gate measures it bigger, escalate it as PR ready and say it was a fix that grew. If the director relabels a ready or building fix as `lane: feature`, remove `stage: ready` (or `stage: building`), add `stage: defining`, and tell the director in one line that it now waits for define-feature.
+
 ## Escalations
 
 One card or message per item, with the action on it, so the director can act from their phone. Batch items from one sweep into one message.
 
-- **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
+- **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. Count each round of build questions on an issue in the state file (`issues.{n}.not_ready`). On the second round, add one line to the card: "Second time this build has stopped on the spec. Rethink the scope?", with your recommendation (answer and rerun, split it, or park it). It's a flag, not a stop. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
 - **PR ready.** CI is green, the PR isn't `small` or a kit bump (see Kit bumps), and it measures `size: medium` (or `size: small` without the `small` label). Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash). Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
 - **`big` PR.** The PR measures `size: big`, whatever its spec said. Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges. The spec's `big` is a forecast: a PR labelled `big` that measures medium gets a plain PR ready card.
 - **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
