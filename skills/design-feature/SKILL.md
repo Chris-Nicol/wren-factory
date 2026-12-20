@@ -26,6 +26,7 @@ The app's repo `CLAUDE.md` names its design system and the styles file it is cop
 - Show the screen as it is today, then the proposed version beside it. Add one artboard per state that matters: empty, overdue, missing data, and phone width.
 - Mark what changed with a short caption under each artboard, not with arrows or colour on the design.
 - Follow the design system's own rules, as its README states them.
+- Harden it: wherever the screen shows text or data, include in a state artboard the longest realistic value (it wraps or truncates, never overflows), the loading state, and the error state when its data can't load. Draw these from the design system, not invented.
 
 ## 3. New data
 

@@ -27,7 +27,7 @@ Propose one in a single line with the reason. The director can override.
 
 ## 3. Grill
 
-Run the **grill-me** skill. Cover, as they apply: who it's for and when it bites, the edge cases (empty, missing data, other statuses), what's out of scope, data and permissions, and how it's tested. Find facts yourself.
+Run the **grill-me** skill. Cover, as they apply: who it's for and when it bites, the edge cases (empty, missing data, other statuses), what's out of scope, data and permissions, and how it's tested. Ask one pre-mortem question: a month after it ships, what's the most likely reason it failed or went unused? Find facts yourself.
 
 ## 4. Full track: the Doc and the mock
 
@@ -42,10 +42,14 @@ When the director says "ready" (in the chat or as a Doc comment), and not before
 
 1. Choose the size from the repo's `CLAUDE.md` rules: `small`, none for medium, or `big`. Say which and why in one line. The size is a forecast: the gate measures every PR and its `size:` label decides how the PR is handled.
 2. Create the GitHub issue: a plain title, a two-line summary, links to the Doc and mock, the size label.
-3. Write the spec to `docs/specs/{issue}-{slug}.md` from the template, on a branch `spec/{issue}-{slug}` from `next`. If there's a mock, add its mock file `docs/specs/{issue}-{slug}.mock.html` (design-feature, "Save the mock file") in the same commit, list any "New data" in the spec, and add the mock's must-match points (design-feature, "Iterate") to its acceptance criteria, each marked "(mock)". Five to eight, agreed with the director. Open a PR into `next` labelled `small` (a spec-only PR is always small). It merges itself.
+3. Write the spec to `docs/specs/{issue}-{slug}.md` from the template, on a branch `spec/{issue}-{slug}` from `next`. If there's a mock, add its mock file `docs/specs/{issue}-{slug}.mock.html` (design-feature, "Save the mock file") in the same commit, list any "New data" in the spec, and add the mock's must-match points (design-feature, "Iterate") to its acceptance criteria, each marked "(mock)". Five to eight, agreed with the director. In the test plan, name the highest place the feature can be tested from (an existing page, function or query test before a new one), so the build loop writes its tests there. Before opening the PR, check the spec in a fresh context (below). Open a PR into `next` labelled `small` (a spec-only PR is always small). It merges itself.
 4. Once it has merged, add `stage: ready` to the issue. That starts the build loop. Then ping the orchestrator: find the scheduled task named "Factory orchestrator" with `list_triggers` (`all_in_account: true`) and fire it with the text `ready: {repo} #{issue}`. If it isn't there, say so in your reply; the orchestrator's hourly sweep picks the issue up anyway.
 5. Full track: add a line at the top of the Doc: "Frozen. The spec is in the repo: {link}. Changes go on issue #{n}."
 6. Tell the director in two lines: the issue link, and that the orchestrator will tell them when the build needs them.
+
+## Fresh-context check
+
+The session that wrote the spec shares its blind spots. Before the spec PR, give the draft and repo access to a fresh sub-agent (or, with none, reread it cold as an outsider) with this brief: "Report, quoting the spec line for each: (a) places where the spec contradicts itself or its out of scope; (b) things the current code can't support as written, citing the file; (c) acceptance criteria no test in the test plan covers; (d) anything that contradicts the agreed Decisions table. Under 300 words." Fix findings with one clear fix. A finding that needs a decision goes to the director before the PR, as one question.
 
 ## Rules
 
