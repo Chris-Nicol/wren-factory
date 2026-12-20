@@ -1,7 +1,12 @@
 # Squash-merges a small PR into next, shared by every factory app. The app's CI
 # calls it last, once its own checks have passed, passing the gate's verdict.
-# It checks again that the PR is labelled small, isn't a draft, and comes from
-# the director or the build loop, and merges only the commit the checks saw.
+# It checks again that the PR isn't a draft, comes from the director or the
+# build loop, and is either labelled small or only moves the kit pins to a
+# published kit release (kit/pin.sh), and merges only the commit the checks saw.
+#
+# A kit bump changes workflow files, which GitHub may refuse to merge with the
+# run's own token. An app can pass a MERGE_TOKEN secret (a fine-grained token
+# with contents, pull requests and workflows write on the app's repo) for those.
 name: Automerge
 
 on:
@@ -11,6 +16,10 @@ on:
         description: "The gate's small output"
         type: string
         required: true
+    secrets:
+      MERGE_TOKEN:
+        description: "Optional: merges kit bumps, which change workflow files"
+        required: false
 
 jobs:
   merge:
@@ -19,7 +28,6 @@ jobs:
       && inputs.small == 'true'
       && github.event.pull_request.base.ref == 'next'
       && !github.event.pull_request.draft
-      && contains(github.event.pull_request.labels.*.name, 'small')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,10 +67,29 @@ jobs:
           DIRECTOR: ${{ steps.config.outputs.director }}
           BOTS: ${{ steps.config.outputs.bots }}
         run: .wren-kit/kit/trust.sh merge
-      - name: Squash-merge into next
-        if: steps.trust.outputs.ok == 'true'
+      - name: Check for a kit bump
+        id: pin
+        if: steps.trust.outputs.ok == 'true' && !contains(github.event.pull_request.labels.*.name, 'small')
         env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          KIT_REPO: ${{ steps.kit.outputs.repo }}
+          KIT_SHA: ${{ steps.kit.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
+        run: .wren-kit/kit/pin.sh origin/next "$HEAD_SHA"
+      - name: Squash-merge into next
+        if: >-
+          steps.trust.outputs.ok == 'true'
+          && (contains(github.event.pull_request.labels.*.name, 'small') || steps.pin.outputs.kit_bump == 'true')
+        env:
+          GH_TOKEN: ${{ steps.pin.outputs.kit_bump == 'true' && secrets.MERGE_TOKEN || github.token }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"
+          KIT_BUMP: ${{ steps.pin.outputs.kit_bump }}
+        run: |
+          if gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"; then
+            exit 0
+          fi
+          if [ "$KIT_BUMP" = "true" ]; then
+            echo "::error::GitHub refused to merge this kit bump. It changes workflow files, which needs a token with workflows write: give the app's CI a MERGE_TOKEN secret (see the kit's docs), or merge it by hand."
+          fi
+          exit 1
