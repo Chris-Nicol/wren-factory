@@ -193,6 +193,8 @@ Release ships the commit `release-check.yml` fixed, never a later one, and stops
 
 ## Waking Wren
 
+Parked: an API fire starts a fresh session that can't reach the orchestrator's thread, so every app keeps `wake.yml` disabled. The orchestrator relies on its sweeps.
+
 The orchestrator hears about events as they happen instead of waiting for its sweep. `kit/wake.sh` picks the events that matter, from the director or the app's bots only, and `wake.yml` posts one line (repo, kind, number) to the orchestrator's scheduled task through its API trigger. Without the two secrets it does nothing, and a failed wake never fails the run.
 
 ```yaml
