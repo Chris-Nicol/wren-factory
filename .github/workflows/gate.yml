@@ -4,7 +4,8 @@
 # branch in this repo, and labels its measured size (size: small, medium or
 # big) on every push. A PR that measures bigger than the size its spec agreed
 # gets a comment and the director's label; a small label it no longer earns
-# comes off.
+# comes off. A PR that only moves the app's kit pins up to a published kit
+# release counts as small, protected .github/ paths or not (kit/pin.sh).
 #
 # Settings come from .github/factory.yml on the PR's base branch, so a PR
 # can't loosen the gate that judges it.
@@ -25,6 +26,9 @@ on:
       size:
         description: "small, medium or big, as measured"
         value: ${{ jobs.gate.outputs.size }}
+      kit_bump:
+        description: "true when the PR only moves the kit pins to a published release"
+        value: ${{ jobs.gate.outputs.kit_bump }}
 
 jobs:
   gate:
@@ -40,6 +44,7 @@ jobs:
       files: ${{ steps.size.outputs.files }}
       lines: ${{ steps.size.outputs.lines }}
       size: ${{ steps.size.outputs.size }}
+      kit_bump: ${{ steps.pin.outputs.kit_bump }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -92,6 +97,15 @@ jobs:
           BIG_FILES: ${{ steps.config.outputs.big_files }}
           BIG_LINES: ${{ steps.config.outputs.big_lines }}
         run: .wren-kit/kit/gate.sh "origin/$BASE_REF" "$HEAD_SHA"
+      - name: Check for a kit bump
+        id: pin
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          KIT_REPO: ${{ steps.kit.outputs.repo }}
+          KIT_SHA: ${{ steps.kit.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: .wren-kit/kit/pin.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: verdict
         env:
           MEASURED_SMALL: ${{ steps.size.outputs.small }}
@@ -99,9 +113,12 @@ jobs:
           TRUSTED: ${{ steps.trust.outputs.ok }}
           TRUST_REASON: ${{ steps.trust.outputs.reason }}
           NEW: ${{ steps.config.outputs.new }}
+          KIT_BUMP: ${{ steps.pin.outputs.kit_bump }}
+          KIT_REASON: ${{ steps.pin.outputs.kit_reason }}
         run: |
           small=$MEASURED_SMALL
           reason=$SIZE_REASON
+          if [ "$KIT_BUMP" = "true" ]; then small=true; reason=$KIT_REASON; fi
           if [ "$NEW" = "true" ]; then small=false; reason="adds the kit settings; $reason"; fi
           if [ "$TRUSTED" != "true" ]; then small=false; reason="$TRUST_REASON; $reason"; fi
           echo "small=$small" >> "$GITHUB_OUTPUT"

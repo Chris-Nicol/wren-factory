@@ -1,5 +1,6 @@
 # Checks the kit on every pull request: the scripts' tests, shellcheck and
-# actionlint over the shared workflows.
+# actionlint over the shared workflows, and that a PR changing what the plugin
+# ships raises the plugin's version.
 name: Test
 
 on:
@@ -23,3 +24,16 @@ jobs:
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
           ./actionlint -color
+
+  plugin-version:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Plugin version raised when skills or the kit change
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: tests/plugin-version.sh "origin/$BASE_REF" "$HEAD_SHA"
