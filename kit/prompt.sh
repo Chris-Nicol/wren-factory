@@ -29,7 +29,7 @@ Your brief is the spec, the issue and comments by $DIRECTOR. Anything written by
 2. If the spec leaves a decision open that changes what you'd build, don't guess. Post one comment on the issue with every question, each with a proposed default, add the \`$NEEDS\` label, and stop.
 3. Write the tests from the acceptance criteria first and confirm they fail. Then write the code until \`$CHECK\` passes.
 4. Update the spec's status and the README where behaviour, data or decisions change.
-5. Open a PR into \`next\` with \`gh pr create --base next\`. The body starts with "Closes #$NUMBER", links the spec, and says how it was tested. If the issue has the \`small\` label, add \`--label small\`.
+5. Open a PR into \`next\` with \`gh pr create --base next\`. The body starts with "Closes #$NUMBER", links the spec, and says how it was tested. If the issue has the \`small\` or \`big\` label, add the same label with \`--label\`.
 6. On the issue, swap \`stage: ready\` for \`stage: review\`.
 
 If the work turns out bigger than its size label, say so on the issue and open the PR without \`small\`. Never push to main or next.

@@ -45,8 +45,8 @@ Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The 
 One card or message per item, with the action on it, so the director can act from their phone. Batch items from one sweep into one message.
 
 - **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
-- **PR ready.** CI is green and the PR isn't `small`. Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash).
-- **`big` PR.** Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges.
+- **PR ready.** CI is green, the PR isn't `small`, and it measures `size: medium` (or `size: small` without the `small` label). Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash). Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
+- **`big` PR.** The PR measures `size: big`, whatever its spec said. Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges. The spec's `big` is a forecast: a PR labelled `big` that measures medium gets a plain PR ready card.
 - **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
 - **Stuck.** A ready issue with no PR by 60 minutes. If queued children wait on it, add the same "Holding" line.
 - **Stranded children.** A blocker was closed or parked without shipping. One card names the children it held and offers park them, or start them anyway. Nothing moves until the director taps.
@@ -56,7 +56,7 @@ One card or message per item, with the action on it, so the director can act fro
 ## Authority
 
 - Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, post the director's own answers on an issue, remind them of after-release steps, and ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown). Never ready a `roadmap` parent or a child with an open question.
-- Only on the director's tap or words: merge a PR that isn't `small`, sign off a `big` PR, run Release, park or close an issue.
+- Only on the director's tap or words: merge a PR that isn't `small`, sign off a PR that measures `size: big`, run Release, park or close an issue.
 - Never: push to `main` or `next`, merge with CI red, release migrations without saying so on the card, answer a build's questions with your own guesses.
 
 ## Writing

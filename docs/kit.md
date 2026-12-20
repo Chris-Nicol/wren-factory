@@ -5,7 +5,7 @@ The kit is the part of the factory every app runs the same way: the build loop, 
 | Workflow | What it does | The app calls it from |
 | --- | --- | --- |
 | `build.yml` | Builds an issue labelled `stage: ready` on a `feat/` branch from `next` and opens a PR. | `build.yml`, on `issues: labeled` |
-| `gate.yml` | Measures a PR against the app's limits and protected paths, and checks who opened it. | CI, on every PR |
+| `gate.yml` | Measures a PR against the app's limits and protected paths, checks who opened it, and labels its measured size. | CI, on every PR |
 | `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass. | CI, last |
 | `release-check.yml` | Checks the director started the release and fixes the commit on `next` that ships. | Release, first |
 | `release-ship.yml` | Fast-forwards `main` to that commit and closes the issues it ships. | Release, last |
@@ -21,6 +21,16 @@ The factory acts only on what the director started.
 
 The gate reads its settings from the PR's base branch, so a PR can't loosen the gate that judges it. A PR that adds the settings is never small.
 
+## Measured size
+
+On every push the gate labels a trusted PR with its measured size: `size: small`, `size: medium` or `size: big`. The size agreed in the spec (`small`, none for medium, or `big`, which the build loop copies onto its PR) stays as it is.
+
+- **Small** is the small rules: within the small limits, nothing protected.
+- **Big** is over `big_files` files or `big_lines` lines. Tests count; lockfiles don't.
+- **Medium** is everything between.
+
+The measured size decides how a PR is handled, both ways. The spec's size is a forecast. A PR that measures bigger than agreed gets one comment with the reason and the director's label: a `small` PR that isn't loses `small` and waits for a plain merge, and a PR that measures big waits for the director to sign off its deploy preview against the spec's acceptance criteria. A `big` PR that measures medium gets a plain merge ask. The issue's own size label is never changed.
+
 ## Settings: `.github/factory.yml`
 
 Each app keeps one settings file. Its `CLAUDE.md` describes the same rules in prose for agents and points here; the workflows read only this file.
@@ -34,6 +44,8 @@ bots: ["claude[bot]"]         # PR authors the gate trusts besides the director
 gate:
   max_files: 5                # default 5
   max_lines: 300              # default 300, tests included
+  big_files: 20               # measured big over this many files (default 20)
+  big_lines: 1000             # or this many lines, lockfiles left out (default 1000)
   protected:                  # regular expressions, matched from the start of each path
     - 'supabase/'
     - 'package\.json$'
