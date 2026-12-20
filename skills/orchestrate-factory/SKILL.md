@@ -70,6 +70,16 @@ Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The 
 - Update `seen`. Write only fields that changed, with `ifVersion`, in batches of up to 50. Then set `meta/config.synced_at` to now (ISO), which the page shows as "Last synced". Say nothing to the director about syncs; the page is the report.
 - **Refresh.** A comment sent to Claude on a roadmap asking to refresh it from GitHub: run the steps above for that roadmap only, set `synced_at`, and reply in the comment thread in one line (what changed, or "Up to date"). Any session that the comment wakes does this.
 
+## Signals in the Sunday note
+
+An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill weekly in its own Claude project. You only check it ran and pass on what it learnt. For the Sunday programme note, for each such app with a registered roadmap, read its `runs/` and `lessons/` (see SCHEMA.md):
+
+- **Ran.** One line per app: the run's result, how many suggestions it filed, and the roadmap link. For `thin`, say "not enough to go on yet".
+- **Lessons.** List each lesson added or updated that day, one line each, then: "Strike any on the roadmap's Lessons list." Lessons apply themselves; the note is where the director sees them.
+- **Missed or failed.** No run record dated that Sunday by the time of the note, or `result: failed`: say so with the `note`, and the fix (in that app's project: "run signals for {app}", or "set up signals for {app}" if the task is missing).
+
+Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
+
 ## Kit bumps
 
 Every factory app pins the shared kit to a tag in its `.github/workflows/`. The state file's `kit` entry holds the latest release you have seen, the canary repo (`kit.canary`: the one the director picked, or else the factory repo with the most PRs merged into `next` in the last 30 days) and each repo's pin.
