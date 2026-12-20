@@ -123,6 +123,19 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
 .dlg-prog .tk-wrap{--band:var(--ink-2)}
 .pen{border:0;background:transparent;color:var(--ink-2);width:32px;height:32px;display:inline-grid;place-items:center;border-radius:2px;vertical-align:middle;transition:color var(--duration-hover),background var(--duration-hover)}
 .pen:hover{color:var(--ink);background:var(--surface-sunken)}
+.tk{position:relative}
+.tk .edit{position:absolute;top:6px;right:6px;width:40px;height:40px;opacity:.55}
+.tk:hover .edit,.tk .edit:focus-visible{opacity:1}
+.tk .tt{padding-right:36px;cursor:inherit}.tk .dd{cursor:inherit}
+.tk .tt:hover,.tk .dd:hover{background:none}
+.iss > span{color:var(--ink-subtle)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld .caps{color:var(--ink-2)}
+.in{font:inherit;font-size:16px;line-height:24px;color:var(--ink);background:var(--surface-raised);border:1px solid var(--line-strong);border-radius:2px;padding:9px 12px;width:100%;resize:none;overflow:hidden}
+.in.big{font-size:24px;line-height:32px;font-weight:300}
+.in:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.err{color:var(--pink-text);font-size:14px}
 .iss{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .you{justify-self:start;width:max-content}
 .st{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:1px solid var(--band);color:var(--band);font:600 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
@@ -235,11 +248,11 @@ function stats(){
 function ticket(x,i){
   const u=safeUrl(x.issue),n=u&&issueNo(u);
   return `<li class="tk${peek(x.id,i)}" aria-label="Priority ${i+1}: ${esc(x.title||'Untitled')}" data-id="${esc(x.id)}" data-d="${esc(x.delivery||'')}">
-    <p class="tt${x.title?'':' ph'}" data-f="title" tabindex="0">${esc(x.title||'Untitled')}</p>
-    <p class="dd${x.detail?'':' ph'}" data-f="detail" tabindex="0">${esc(x.detail||'Add a short description')}</p>${x.needs_chris?`<div>${flag(x)}</div>`:''}${meter(x.delivery)}
+    <button type="button" class="pen edit" data-a="edit" aria-label="Edit ${esc(x.title||'ticket')}" title="Edit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5l4 4L8 20H4v-4L16.5 3.5z"/><path d="M14 6l4 4"/></svg></button>
+    <p class="tt${x.title?'':' ph'}">${esc(x.title||'Untitled')}</p>
+    <p class="dd${x.detail?'':' ph'}">${esc(x.detail||'No description yet')}</p>${x.needs_chris?`<div>${flag(x)}</div>`:''}${meter(x.delivery)}
     <div class="ft">
-      <span class="iss">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${n?'Issue #'+esc(n):'Issue'}</a> <button type="button" class="pen" data-a="link" aria-label="Edit issue link" title="Edit issue link"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5l4 4L8 20H4v-4L16.5 3.5z"/><path d="M14 6l4 4"/></svg></button>`:`<button type="button" class="linkbtn" data-a="link">Link issue</button>`}</span>
-      <button type="button" class="linkbtn" data-a="open">Details</button>
+      <span class="iss">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${n?'Issue #'+esc(n):'Issue'}</a>`:'<span>No issue yet</span>'}</span>
       <span class="saved" aria-hidden="true">Saved</span>
       <span class="stw">${chip(x)}</span>
     </div></li>`;
@@ -283,34 +296,14 @@ $('board').innerHTML=STAGES.map(s=>`<div class="col" data-stage="${s}" id="col-$
   <button type="button" class="add" data-add="${s}" aria-label="Add to ${s}" title="Add to ${s}">+</button></div>`).join('');
 
 /* Edit in place: click text, it becomes a field, saves as you type, Enter or click away to finish, Esc to undo. */
-function startEdit(p){
-  const li=p.closest('.tk'),x=get(li.dataset.id),f=p.dataset.f,ta=document.createElement('textarea');
-  editing=x.id;ta.className='ed';ta.value=x[f]||'';ta.rows=1;ta.setAttribute('aria-label',f==='title'?'Name':'Description');
-  ta.style.fontSize=getComputedStyle(p).fontSize;ta.style.fontWeight=f==='title'?'600':'400';ta.style.lineHeight=getComputedStyle(p).lineHeight;
-  const before=x[f]||'',fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
-  p.replaceWith(ta);fit();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
-  ta.addEventListener('input',()=>{fit();clearTimeout(timers[x.id]);timers[x.id]=setTimeout(()=>save(x,{[f]:ta.value.trim()},ta),500)});
-  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(f==='title'||e.metaKey||e.ctrlKey)){e.preventDefault();ta.blur()}if(e.key==='Escape'){ta.value=before;ta.blur()}});
-  ta.addEventListener('blur',()=>{clearTimeout(timers[x.id]);const v=ta.value.trim();editing=null;(v!==(x[f]||'')?save(x,{[f]:v},ta):Promise.resolve());x[f]=v;render()});
-}
-function startLink(btn){
-  const li=btn.closest('.tk'),x=get(li.dataset.id),span=btn.closest('.iss'),inp=document.createElement('input');
-  editing=x.id;inp.className='ed url';inp.type='url';inp.placeholder='https://github.com/…/issues/12';inp.value=x.issue||'';inp.setAttribute('aria-label','Issue link');
-  span.replaceChildren(inp);inp.focus();
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}if(e.key==='Escape'){inp.value=x.issue||'';inp.blur()}});
-  inp.addEventListener('blur',()=>{const v=inp.value.trim();editing=null;if(v===''||safeUrl(v)){if(v!==(x.issue||''))save(x,{issue:v})}else status.textContent='Issue links start with https://';render()});
-}
 $('board').addEventListener('click',e=>{
   const t=e.target;
-  if(t.closest('[data-f]')&&!editing){startEdit(t.closest('[data-f]'));return}
-  if(t.closest('[data-a=open]')){openDlg(t.closest('.tk').dataset.id);return}
-  if(t.closest('[data-a=link]')){startLink(t.closest('[data-a=link]'));return}
+  if(t.closest('[data-a=edit]')){openDlg(t.closest('.tk').dataset.id);return}
   const add=t.closest('[data-add]');
   if(add){const s=add.dataset.add,id='i'+Date.now().toString(36),x={title:'',detail:'',issue:'',stage:s,done:false,shipped_at:'',rank:maxRank(s)+10,source:'chris'};
     items.push({...x,id});render();db?.doc('items/'+id).set(x).catch(()=>{status.textContent='Could not save the new ticket.'});
-    const p=document.querySelector(`.tk[data-id="${id}"] [data-f=title]`);p&&startEdit(p)}
+    openDlg(id)}
 });
-$('board').addEventListener('keydown',e=>{const p=e.target.closest?.('[data-f]');if(p&&(e.key==='Enter'||e.key===' ')&&!editing){e.preventDefault();startEdit(p)}});
 $('sg').addEventListener('click',e=>{const a=e.target.closest('article');if(!a)return;const x=get(a.dataset.id),b=e.target.closest('button');if(!b||b.dataset.a==='open'){openDlg(x.id);return}
   if(b.dataset.promote)save(x,{stage:b.dataset.promote,rank:maxRank(b.dataset.promote)+10});
   if(b.dataset.a==='dismiss')save(x,{stage:'Dismissed'});
@@ -320,17 +313,20 @@ $('stats').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');
 
 /* Details panel: the full context and evidence behind an item. Context edits in place and autosaves. */
 const dlg=$('dlg');let dlgId=null;
-function openDlg(id){dlgId=id;drawDlg();if(!dlg.open)dlg.showModal();dlg.querySelector('.dlg-bar button').focus()}
+function openDlg(id){dlgId=id;drawDlg();if(!dlg.open)dlg.showModal();dlg.querySelectorAll('textarea[data-k]').forEach(fit);const t=dlg.querySelector('[data-k=title]');(get(id)?.title?dlg.querySelector('.dlg-bar button'):t)?.focus()}
 function drawDlg(){
   const x=get(dlgId);if(!x)return dlg.close();
   const sug=x.stage==='Suggested',u=safeUrl(x.issue),n=u&&issueNo(u);
   const srcs=(Array.isArray(x.sources)?x.sources:[]).filter(s=>s&&(s.label||s.url));
   const by={signal:'the signal agent',chris:'you',wren:'Wren'}[x.source]||'';
-  dlg.innerHTML=`<div class="dlg-bar ${sug?'hot':x.stage==='Now'?'now':''}"><span>${sug?'Suggested':x.done?'Shipped':esc(x.stage)}</span><button type="button" data-a="close" aria-label="Close">×</button></div>
+  dlg.innerHTML=`<div class="dlg-bar ${sug?'hot':x.stage==='Now'?'now':''}"><span>${sug?'Suggested':x.done?'Shipped':esc(x.stage)} · Edit</span><button type="button" data-a="close" aria-label="Close">×</button></div>
   <div class="dlg-body">
-    <div><h2 id="dlgTitle">${esc(x.title||'Untitled')}</h2>${x.detail?`<p class="lead" style="margin-top:8px">${esc(x.detail)}</p>`:''}</div>
+    <h2 id="dlgTitle" class="vh">${esc(x.title||'Untitled')}</h2>
+    <label class="fld"><span class="caps">Name</span><input class="in big" data-k="title" value="${esc(x.title||'')}" placeholder="Name this ticket" autocomplete="off"></label>
+    <label class="fld"><span class="caps">Description</span><textarea class="in" data-k="detail" rows="2" placeholder="One or two lines on what it is">${esc(x.detail||'')}</textarea></label>
+    <label class="fld"><span class="caps">Issue link</span><input class="in" data-k="issue" type="url" value="${esc(x.issue||'')}" placeholder="https://github.com/…/issues/12" autocomplete="off"><small class="err" hidden>Issue links start with https://</small></label>
     ${x.delivery||u?`<div class="dlg-prog"><div class="tk" data-d="${esc(x.delivery||'')}" style="display:flex;flex-direction:column;gap:8px;cursor:default;padding:16px 20px"><span class="stw" style="justify-content:flex-start">${chip(x)}${flag(x)}</span>${meter(x.delivery)}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="font-weight:600;text-decoration:none">${n?'Issue #'+esc(n):'Open issue'} ↗</a>`:''}</div></div>`:''}
-    <div class="panel"><p class="caps">Context</p><p class="ctx${x.context?'':' ph'}" data-a="ctx" tabindex="0">${esc(x.context||'Add the background: why it matters, what we know, what is still open.')}</p></div>
+    <label class="fld"><span class="caps">Context</span><textarea class="in" data-k="context" rows="5" placeholder="Add the background: why it matters, what we know, what is still open.">${esc(x.context||'')}</textarea></label>
     ${srcs.length?`<div class="panel"><p class="caps">Evidence</p><ul class="src">${srcs.map(s=>{const su=safeUrl(s.url);return`<li>${su?`<a href="${esc(su)}" target="_blank" rel="noopener">${esc(s.label||su)}</a>`:`<b>${esc(s.label)}</b>`}${s.note?`<span>${esc(s.note)}</span>`:''}</li>`}).join('')}</ul></div>`:''}
     <div class="dlg-meta">${by?`<span>Added by ${esc(by)}</span>`:''}${x.found_at?`<span>Found ${esc(fmt(x.found_at))}</span>`:''}${x.shipped_at?`<span>Shipped ${esc(fmt(x.shipped_at))}</span>`:''}</div>
     ${sug?`<div class="dlg-acts"><span class="seg" role="group" aria-label="Add to">${STAGES.map(s=>`<button type="button" data-promote="${s}" aria-label="Add to ${s}">${s}</button>`).join('')}</span><button type="button" class="linkbtn" data-a="dismiss">Dismiss</button></div>`:''}
@@ -341,18 +337,15 @@ dlg.addEventListener('click',e=>{
   const x=get(dlgId),b=e.target.closest('button');
   if(b?.dataset.promote){save(x,{stage:b.dataset.promote,rank:maxRank(b.dataset.promote)+10});seen.delete(x.id);dlg.close();render();return}
   if(b?.dataset.a==='dismiss'){save(x,{stage:'Dismissed'});dlg.close();render();return}
-  const c=e.target.closest('[data-a=ctx]');if(c)editCtx(c,x);
 });
-dlg.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-a=ctx]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();editCtx(c,get(dlgId))}});
-function editCtx(p,x){
-  const ta=document.createElement('textarea'),before=x.context||'';ta.className='ed';ta.value=before;ta.setAttribute('aria-label','Context');
-  const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(120,ta.scrollHeight)+'px'};
-  p.replaceWith(ta);fit();ta.focus();let t;
-  ta.addEventListener('input',()=>{fit();clearTimeout(t);t=setTimeout(()=>save(x,{context:ta.value.trim()}),500)});
-  ta.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ta.value=before;ta.blur()}});
-  ta.addEventListener('blur',()=>{clearTimeout(t);const v=ta.value.trim();if(v!==(x.context||''))save(x,{context:v});x.context=v;drawDlg()});
-}
-dlg.addEventListener('close',()=>{dlgId=null});
+const fit=ta=>{if(ta.tagName==='TEXTAREA'){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}};
+function commit(el){const x=get(dlgId);if(!x)return;const k=el.dataset.k,v=el.value.trim();
+  if(k==='issue'){const bad=v!==''&&!safeUrl(v);el.parentElement.querySelector('.err').hidden=!bad;if(bad)return}
+  if(v!==(x[k]||'')){x[k]=v;save(x,{[k]:v});if(k==='title')$('dlgTitle').textContent=v||'Untitled';render()}}
+dlg.addEventListener('input',e=>{const el=e.target.closest?.('[data-k]');if(!el)return;fit(el);editing=dlgId;clearTimeout(timers.dlg);timers.dlg=setTimeout(()=>commit(el),500)});
+dlg.addEventListener('change',e=>{const el=e.target.closest?.('[data-k]');if(el){clearTimeout(timers.dlg);commit(el)}});
+dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('input[data-k]')){e.preventDefault();e.target.blur()}});
+dlg.addEventListener('close',()=>{const el=dlg.querySelector('[data-k]:focus');if(el){clearTimeout(timers.dlg);commit(el)}dlgId=null;editing=null;render()});
 
 if(window.Sortable)STAGES.forEach(s=>Sortable.create(document.querySelector(`.col[data-stage=${s}] ol`),{
   group:'board',animation:200,easing:'cubic-bezier(0.22,1,0.36,1)',ghostClass:'ghostdrag',dragClass:'dragging',
