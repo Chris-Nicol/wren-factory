@@ -53,6 +53,10 @@ Every factory app pins the shared kit to a tag in its `.github/workflows/`. The 
 - **A major release** changes callers, so its bumps aren't pin-only. Open them the same way, with the caller changes, and escalate each as PR ready.
 - Never escalate a kit bump as PR ready while its CI is still running.
 
+## Lessons
+
+A failed build after its rerun, a parked build, a PR reworked after the director's review, a cap hit, or the director correcting you is a lesson. Record it and run the **learn-lesson** skill, which drafts one fix PR or flags a repeat. Lesson PRs wait for the director's merge like any other PR and count towards the review cap. Batch the lines about lesson PRs into the next scored message rather than pinging for each.
+
 ## Review cap
 
 The director's review time is the factory's bottleneck. **Waiting on the director** counts, across every factory repo: open PRs that need their merge or sign-off (green, not `small`, not a kit bump), plus issues and PRs labelled `needs-chris`. Count it on every wake and keep it in the state file (`waiting`).
