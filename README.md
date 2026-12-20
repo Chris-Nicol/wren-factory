@@ -19,6 +19,8 @@ Work moves through six stages, each a label on the issue:
 
 Each issue also has a lane. `lane: fix` is a small change with no new table or screen: define-feature writes a short spec and readies it without the director's tap, and the gate still stops it if it grows. `lane: feature` is everything else and goes through the grill, the mock and the director's "ready". The director can relabel either way.
 
+The director's review time is the bottleneck, so it has a cap. When three PRs or questions are waiting on the director, no new feature starts until one clears. Fixes keep flowing, and the director can start anything anyway.
+
 An orchestrator (Wren) sweeps every factory repo hourly, chases anything sitting still and brings the director only what needs them: an answer, a merge, a sign-off or a release.
 
 ## Joining the factory
