@@ -1,0 +1,149 @@
+# The mock check, shared by every factory app. An app's CI calls it on every
+# pull request. When the PR closes an issue whose spec has a signed-off mock
+# (docs/specs/{issue}-{slug}.mock.html) and the PR isn't small, it serves the
+# app from the mock's sample data, photographs each artboard beside the build,
+# and an agent lists every difference in one comment on the PR. It never blocks
+# a merge: the director reads the list when the PR asks them.
+#
+# Settings come from .github/factory.yml on the PR's base branch (mock_check).
+name: Mock check
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+    outputs:
+      differences:
+        description: "How many differences the check found, or empty when it didn't run"
+        value: ${{ jobs.compare.outputs.differences }}
+
+jobs:
+  find:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+      mock: ${{ steps.find.outputs.mock }}
+      kit_repo: ${{ steps.kit.outputs.repo }}
+      kit_sha: ${{ steps.kit.outputs.sha }}
+      node: ${{ steps.config.outputs.node }}
+      node_dir: ${{ steps.config.outputs.node_dir }}
+      setup: ${{ steps.config.outputs.setup }}
+      serve: ${{ steps.config.outputs.mock_serve }}
+      url: ${{ steps.config.outputs.mock_url }}
+      wait: ${{ steps.config.outputs.mock_wait }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the kit at the version this app calls
+        id: kit
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wren-factory-kit" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr "_-" "/+")
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          ref=$(jq -r .job_workflow_ref <<<"$claims")
+          echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - name: Read the settings from the base branch
+        id: config
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git show "origin/$BASE_REF:.github/factory.yml" > "$RUNNER_TEMP/factory.yml" 2>/dev/null \
+            || cp .github/factory.yml "$RUNNER_TEMP/factory.yml"
+          .wren-kit/kit/config.sh "$RUNNER_TEMP/factory.yml"
+      - id: trust
+        env:
+          DIRECTOR: ${{ steps.config.outputs.director }}
+          BOTS: ${{ steps.config.outputs.bots }}
+        run: .wren-kit/kit/trust.sh merge
+      - id: find
+        env:
+          TRUSTED: ${{ steps.trust.outputs.ok }}
+          SERVE: ${{ steps.config.outputs.mock_serve }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: .wren-kit/kit/mock-find.sh
+
+  compare:
+    needs: find
+    if: needs.find.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    outputs:
+      differences: ${{ steps.post.outputs.differences }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ needs.find.outputs.kit_repo }}
+          ref: ${{ needs.find.outputs.kit_sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ needs.find.outputs.node || '22' }}
+          cache: ${{ needs.find.outputs.node != '' && 'npm' || '' }}
+          cache-dependency-path: ${{ needs.find.outputs.node_dir }}/package-lock.json
+      - name: Install dependencies
+        if: needs.find.outputs.setup != ''
+        env:
+          SETUP: ${{ needs.find.outputs.setup }}
+        run: bash -c "$SETUP"
+      - name: Photograph the mock and the build
+        env:
+          SERVE: ${{ needs.find.outputs.serve }}
+          URL: ${{ needs.find.outputs.url }}
+          WAIT: ${{ needs.find.outputs.wait }}
+          MOCK: ${{ needs.find.outputs.mock }}
+        run: .wren-kit/kit/mock-check.sh "$MOCK" .wren-mock
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mock-check
+          path: |
+            .wren-mock/*.png
+            .wren-mock/artboards.json
+            .wren-mock/serve.log
+          if-no-files-found: ignore
+      - name: List the differences
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            You compare a signed-off mock with the app built from it. The director signed off the mock; the build must match it.
+
+            .wren-mock/artboards.json lists each artboard with its mock picture and build picture, both in .wren-mock/. Read every pair. The build was served from the same sample data as the mock, so the same rows and text should appear.
+
+            Write .wren-mock/findings.md and nothing else. Its first line is exactly `differences: N`, where N is how many differences you found in all. Then, for each artboard, a heading with its name and width, and one bullet per visible difference: what the mock shows, what the build shows, and where on the screen. Cover layout, spacing, sizes, fonts, colours, icons, copy, and anything shown or missing. Ignore anti-aliasing and differences of a pixel or two. If an artboard matches, say so in one line. Plain words, British English, no em dashes.
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Read,Write(.wren-mock/findings.md)"
+      - name: Post the list on the PR
+        id: post
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          MOCK: ${{ needs.find.outputs.mock }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .wren-kit/kit/mock-post.sh

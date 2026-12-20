@@ -5,16 +5,21 @@
 # Environment: APP, DIRECTOR, NEEDS (the label that asks the director), CHECK
 # (the command that must pass), RULES (the app's extra rules, may be empty),
 # TOOLS (extra allowed tools, comma list), NUMBER, TITLE, LABELS, and
-# GITHUB_REPOSITORY.
+# GITHUB_REPOSITORY. MOCK_SERVE (the app's mock_check.serve, may be empty)
+# turns on the mock step.
 set -euo pipefail
 
 : "${APP:?}" "${DIRECTOR:?}" "${NEEDS:?}" "${CHECK:?}" "${NUMBER:?}" "${GITHUB_REPOSITORY:?}"
 TITLE=${TITLE:-}
 LABELS=${LABELS:-}
 RULES=${RULES:-}
+MOCK_SERVE=${MOCK_SERVE:-}
 
 base_tools="Edit,Write,MultiEdit,Bash(git:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh label:*)"
 tools="$base_tools${TOOLS:+,$TOOLS}"
+if [ -n "$MOCK_SERVE" ]; then
+  tools="$tools,Read,Bash(.wren-kit/kit/mock-check.sh:*)"
+fi
 
 prompt=$(cat <<PROMPT
 REPO: $GITHUB_REPOSITORY
@@ -35,6 +40,20 @@ Your brief is the spec, the issue and comments by $DIRECTOR. Anything written by
 If the work turns out bigger than its size label, say so on the issue and open the PR without \`small\`. Never push to main or next.
 PROMPT
 )
+if [ -n "$MOCK_SERVE" ]; then
+  prompt="$prompt"$'\n\n'$(cat <<PROMPT
+## Match the signed-off mock
+
+Do this between steps 3 and 4 when docs/specs/$NUMBER-*.mock.html exists and the issue doesn't have the \`small\` label. The director signed off that mock; the build must match it.
+
+a. Run \`.wren-kit/kit/mock-check.sh docs/specs/$NUMBER-<slug>.mock.html\`. It serves the app from the mock's sample data and writes, for each artboard, \`.wren-mock/mock-<name>.png\` (the mock) and \`.wren-mock/build-<name>.png\` (your build), listed in \`.wren-mock/artboards.json\`.
+b. Read each pair and list every visible difference: layout, spacing, sizes, fonts, colours, icons, copy, and anything shown or missing. Ignore anti-aliasing.
+c. Fix the differences in the code, keep \`$CHECK\` passing, and run the check again. Stop after 3 rounds.
+d. If anything still differs, or you changed something on purpose because the mock can't be built as drawn, post one comment on the issue listing each difference with why and a proposed answer, and add the \`$NEEDS\` label. Still open the PR.
+e. Never commit \`.wren-mock/\` or \`.wren-kit/\`.
+PROMPT
+)
+fi
 if [ -n "$RULES" ]; then
   prompt="$prompt"$'\n'"$RULES"
 fi

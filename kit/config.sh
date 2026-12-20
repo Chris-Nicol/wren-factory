@@ -47,6 +47,9 @@ out=$(
   echo "deno=$(get '.build.deno // false')"
   echo "skip_labels=$(get '(.build.skip_labels // ["roadmap"]) | join(",")')"
   echo "tools=$(get '(.build.tools // ["Bash(npm:*)", "Bash(npx:*)"]) | join(",")')"
+  echo "mock_url=$(get '.mock_check.url // "http://localhost:4173"')"
+  echo "mock_wait=$(get '.mock_check.wait // 180')"
+  echo "mock_serve=$(get '.mock_check.serve // ""')"
   for key in setup check rules; do
     echo "$key<<WREN_EOF"
     get ".build.$key // \"\""

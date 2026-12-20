@@ -29,6 +29,11 @@ jobs:
       setup: ${{ steps.config.outputs.setup }}
       tools: ${{ steps.prompt.outputs.tools }}
       prompt: ${{ steps.prompt.outputs.prompt }}
+      kit_repo: ${{ steps.kit.outputs.repo }}
+      kit_sha: ${{ steps.kit.outputs.sha }}
+      mock_serve: ${{ steps.config.outputs.mock_serve }}
+      mock_url: ${{ steps.config.outputs.mock_url }}
+      mock_wait: ${{ steps.config.outputs.mock_wait }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -87,6 +92,7 @@ jobs:
           NUMBER: ${{ github.event.issue.number }}
           TITLE: ${{ github.event.issue.title }}
           LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+          MOCK_SERVE: ${{ steps.config.outputs.mock_serve }}
         run: .wren-kit/kit/prompt.sh
 
   build:
@@ -104,6 +110,16 @@ jobs:
         with:
           ref: next
           fetch-depth: 0
+      - name: Fetch the kit for the mock check
+        if: needs.check.outputs.mock_serve != ''
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ needs.check.outputs.kit_repo }}
+          ref: ${{ needs.check.outputs.kit_sha }}
+          path: .wren-kit
+          persist-credentials: false
+      - name: Keep the kit and the mock pictures out of commits
+        run: printf '.wren-kit/\n.wren-mock/\n' >> .git/info/exclude
       - uses: actions/setup-node@v5
         if: needs.check.outputs.node != ''
         with:
@@ -120,6 +136,10 @@ jobs:
           SETUP: ${{ needs.check.outputs.setup }}
         run: bash -c "$SETUP"
       - uses: anthropics/claude-code-action@v1
+        env:
+          SERVE: ${{ needs.check.outputs.mock_serve }}
+          URL: ${{ needs.check.outputs.mock_url }}
+          WAIT: ${{ needs.check.outputs.mock_wait }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           base_branch: next
