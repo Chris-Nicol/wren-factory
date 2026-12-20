@@ -218,7 +218,7 @@ jobs:
       WREN_WAKE_TOKEN: ${{ secrets.WREN_WAKE_TOKEN }}
 ```
 
-To set it up once, the director opens the orchestrator's scheduled task at claude.ai/code/routines, adds an API trigger, copies its fire URL and generates its token. Each app gets both as repo secrets, `WREN_WAKE_URL` and `WREN_WAKE_TOKEN`. The token can only start that one task. Regenerating it stops the old one, so every app's secret changes with it.
+To set it up once, the director opens the orchestrator's scheduled task at claude.ai/code/routines, adds an API trigger, copies its fire URL and generates its token. Each app gets both as repo secrets, `WREN_WAKE_URL` and `WREN_WAKE_TOKEN`. An API fire always starts a fresh session, so the task's prompt has that session relay the line to the orchestrator's thread and stop. The token can only start that one task. Regenerating it stops the old one, so every app's secret changes with it.
 
 ## Kit bumps
 
