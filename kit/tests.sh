@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Finds tests a pull request changes or deletes that were already on the base
+# branch, so a build can't pass its own checks by rewriting them. New tests are
+# fine; editing, renaming or deleting an existing one needs the director.
+#
+#   kit/tests.sh BASE HEAD
+#
+# Environment: TESTS, a regular expression for test paths (the default covers
+# __tests__/, tests/, test/, e2e/, spec/ folders and *.test.*, *.spec.*,
+# *_test.* files); LABELS, the PR's labels as a comma list; DIRECTOR. Prints,
+# and writes to GITHUB_OUTPUT when set: changed=true|false, tests (comma list),
+# reason, and comment (empty unless the director needs telling, which is once:
+# while the PR has no `tests changed` label). Always exits 0.
+set -euo pipefail
+
+BASE=${1:?base}
+HEAD=${2:?head}
+TESTS=${TESTS:-'(^|/)(__tests__|tests?|e2e|spec)/|\.(test|spec)\.[^/]+$|_test\.[^/]+$'}
+LABELS=${LABELS:-}
+DIRECTOR=${DIRECTOR:-the director}
+
+found=()
+# Every entry but A (added) names a path that was on the base. A rename shows
+# as a delete and an add, since renames are off.
+while IFS=$'\t' read -r status path _; do
+  [ -z "${path:-}" ] && continue
+  case "$status" in A*) continue ;; esac
+  if [[ "$path" =~ $TESTS ]]; then found+=("$path"); fi
+done < <(git diff --name-status --no-renames "$BASE...$HEAD")
+
+changed=false
+tests=""
+reason=""
+comment=""
+if [ ${#found[@]} -gt 0 ]; then
+  changed=true
+  tests=$(IFS=,; echo "${found[*]}")
+  list=$(printf '%s, ' "${found[@]}")
+  list=${list%, }
+  reason="changes existing tests: $list"
+  if [[ ",$LABELS," != *",tests changed,"* ]]; then
+    comment="This PR changes or deletes tests that were already on the base branch: $list. A build mustn't pass its own checks by changing them, so this waits for $DIRECTOR to check each change is intended."
+  fi
+fi
+
+out=$(printf 'changed=%s\ntests=%s\nreason=%s\ncomment=%s\n' "$changed" "$tests" "$reason" "$comment")
+echo "$out"
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "$out" >> "$GITHUB_OUTPUT"
+fi

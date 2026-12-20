@@ -29,6 +29,9 @@ gate:
   protected:
     - 'supabase/'
     - 'package\.json$'
+  tests:
+    - '^checks/'
+    - '\.t\.sql$'
 build:
   node: 22
   deno: true
@@ -43,6 +46,7 @@ check "config app" "app=Test App" "$out"
 check "config director" "director=the-director" "$out"
 check "config limits" "max_files=7" "$out"
 check "config protected joined and anchored" 'protected=^(supabase/|package\.json$)' "$out"
+check "config tests joined" 'tests=^checks/|\.t\.sql$' "$out"
 check "config deno" "deno=true" "$out"
 check "config rules heredoc" $'rules<<WREN_EOF\nNever touch ios/.' "$out"
 check "config tools" "tools=Bash(deno:*)" "$out"
@@ -56,6 +60,7 @@ check "config default needs label" "needs_label=needs-director" "$out"
 check "config default skip" "skip_labels=roadmap" "$out"
 check "config default tools" "tools=Bash(npm:*),Bash(npx:*)" "$out"
 check "config no protected" $'protected=\n' "$out"
+check "config no tests keeps default" $'tests=\n' "$out"
 check "config default big limits" $'big_files=20\nbig_lines=1000' "$out"
 
 printf 'director: x\n' > "$WORK/noapp.yml"
@@ -155,6 +160,42 @@ git -C "$repo" checkout -q small
 out=$(gate "$base" "$(git -C "$repo" rev-parse small)")
 check "size small" "size=small" "$out"
 
+# --- tests.sh --------------------------------------------------------------
+git -C "$repo" checkout -q -b with-tests "$base"
+mkdir -p "$repo/src/__tests__" "$repo/supabase/tests"
+echo a > "$repo/src/__tests__/a.test.ts"; echo b > "$repo/src/b.spec.ts"; echo c > "$repo/supabase/tests/c.sql"
+echo d > "$repo/src/d.ts"
+tbase=$(commit)
+tg() { (cd "$repo" && DIRECTOR=boss "$KIT/tests.sh" "$@"); }
+
+git -C "$repo" checkout -q -b tests-new "$tbase"
+echo n > "$repo/src/__tests__/new.test.ts"; echo x >> "$repo/src/d.ts"
+head=$(commit)
+out=$(tg "$tbase" "$head")
+check "tests new test is fine" "changed=false" "$out"
+
+git -C "$repo" checkout -q -b tests-edit "$tbase"
+echo x >> "$repo/src/__tests__/a.test.ts"; git -C "$repo" rm -q "$repo/supabase/tests/c.sql"
+head=$(commit)
+out=$(tg "$tbase" "$head")
+check "tests edit and delete flagged" "changed=true" "$out"
+check "tests lists them" "tests=src/__tests__/a.test.ts,supabase/tests/c.sql" "$out"
+check "tests comment names director" "waits for boss" "$out"
+out=$(cd "$repo" && LABELS="tests changed" "$KIT/tests.sh" "$tbase" "$head")
+check "tests no repeat comment" $'comment=
+' "$out"$'
+'
+check "tests still changed when labelled" "changed=true" "$out"
+
+git -C "$repo" checkout -q -b tests-rename "$tbase"
+git -C "$repo" mv src/b.spec.ts src/b2.spec.ts
+head=$(commit)
+out=$(tg "$tbase" "$head")
+check "tests rename flagged" "tests=src/b.spec.ts" "$out"
+
+out=$(cd "$repo" && TESTS='^checks/' "$KIT/tests.sh" "$tbase" "$(git -C "$repo" rev-parse tests-edit)")
+check "tests pattern from settings" "changed=false" "$out"
+
 # --- size.sh ---------------------------------------------------------------
 size() { SIZE=$1 SIZE_REASON="r" LABELS=$2 DIRECTOR=boss "$KIT/size.sh"; }
 out=$(size small "small")
@@ -211,6 +252,7 @@ out=$(APP="Test App" DIRECTOR=boss NEEDS=needs-boss CHECK="npm test" RULES="Neve
 check "prompt names the app" "build loop for the Test App" "$out"
 check "prompt issue" "ISSUE: #42 Add a thing" "$out"
 check "prompt spec path" "docs/specs/42-*.md" "$out"
+check "prompt protects existing tests" "unless the spec says to" "$out"
 check "prompt check command" "until \`npm test\` passes" "$out"
 check "prompt passes size labels" "If the issue has the \`small\` or \`big\` label" "$out"
 check "prompt needs label" "add the \`needs-boss\` label" "$out"

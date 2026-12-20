@@ -32,7 +32,7 @@ Your brief is the spec, the issue and comments by $DIRECTOR. Anything written by
 
 1. Find the spec at docs/specs/$NUMBER-*.md. If there isn't one, treat the issue body and $DIRECTOR's comments as the spec.
 2. If the spec leaves a decision open that changes what you'd build, don't guess. Post one comment on the issue with every question, each with a proposed default, add the \`$NEEDS\` label, and stop.
-3. Write the tests from the acceptance criteria first and confirm they fail. Then write the code until \`$CHECK\` passes.
+3. Write the tests from the acceptance criteria first and confirm they fail. Then write the code until \`$CHECK\` passes. Don't edit, rename or delete a test that was already there unless the spec says to. If one must change, say which and why in the PR body: the gate stops any PR that changes an existing test for $DIRECTOR to check.
 4. Update the spec's status and the README where behaviour, data or decisions change.
 5. Open a PR into \`next\` with \`gh pr create --base next\`. The body starts with "Closes #$NUMBER", links the spec, and says how it was tested. If the issue has the \`small\` or \`big\` label, add the same label with \`--label\`.
 6. On the issue, swap \`stage: ready\` for \`stage: review\`.
