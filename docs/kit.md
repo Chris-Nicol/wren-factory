@@ -183,9 +183,33 @@ Release ships the commit `release-check.yml` fixed, never a later one, and stops
 
 `release-ship.yml` moves `main` with the run's own token, and GitHub never starts workflows from a push made with that token. A host that watches the repo itself, such as Netlify, still deploys. An app whose deploy is a workflow on push to `main` calls that workflow as a job after `ship` instead.
 
+## Kit bumps
+
+Moving an app to a new kit release is a PR in the app that changes only the tag. Such a PR merges itself once the app's checks pass, even though it touches `.github/`, because the gate counts it as small when `kit/pin.sh` finds all of this:
+
+- it changes only files under `.github/workflows/`;
+- every line it changes is a `uses: <kit repo>/.github/workflows/<name>.yml@vX.Y.Z` line, and only its tag moves;
+- every tag moves up, to one and the same version;
+- that version is a published release of the kit (not a draft or prerelease), and it is the release judging the PR. On a PR, the app's CI runs the kit at the new tag, so the release being moved to is the one that checks the move.
+
+The PR must still come from the director or the build loop, on a branch in the app's repo, into `next`. Anything else under `.github/`, including a new kit job or a changed input, stays protected and waits for the director. The director approves every kit change once, here, when they merge its PR.
+
+GitHub can refuse to merge a PR that changes workflow files with the run's own token. If it does, the automerge job fails with a note saying so and the PR waits for a plain merge. The fix is one secret per app: a fine-grained token with contents, pull requests and workflows write on that repo, saved as `FACTORY_MERGE_TOKEN` and passed to automerge:
+
+```yaml
+    uses: Chris-Nicol/wren-factory/.github/workflows/automerge.yml@v1.4.0
+    with:
+      small: ${{ needs.gate.outputs.small }}
+    secrets:
+      MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
+```
+
+Automerge uses it for kit bumps only; every other merge uses the run's own token.
+
 ## Changing the kit
 
 - A change to the kit is a PR here, and the director reviews it: these are the crew's rules.
 - A kit PR raises `kit/VERSION` (patch for a fix, minor for a new setting or rule, major when apps must change their callers). When it merges, the Tag workflow publishes that version as a release, such as `v1.1.0`.
-- After the new tag is out, Wren moves one app to it first, checks that app's next build and CI run green, then moves the rest. Each move is a PR in the app that changes only the tag.
+- A PR that changes `skills/`, `kit/`, `templates/` or `.claude-plugin/` also raises `version` in `.claude-plugin/plugin.json`, so the plugin's Update button picks it up. CI fails the PR until it does.
+- After the new tag is out, Wren opens a kit bump in one app first, the canary, and lets it merge itself. Once that app's CI on `next` and its next build run green, Wren opens the bumps in the rest, which merge themselves too. A major version changes callers, so its bumps aren't pin-only and wait for the director.
 - `tests/run.sh` tests the scripts; CI here also runs shellcheck and actionlint.

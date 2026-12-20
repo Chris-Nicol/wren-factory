@@ -321,5 +321,98 @@ check "ship closes build issue" "#3 shipped by #7" "$out"
 check "ship labels shipped" "would run: gh api repos/me/app/issues/3/labels -f labels[]=stage: shipped" "$out"
 check "ship leaves roadmap parent" "#4 is a roadmap parent: left for the director" "$out"
 
+# --- pin.sh ----------------------------------------------------------------
+# A fake release lookup: v1.4.0 is published at commit kit140; v1.5.0-rc is not.
+cat > "$WORK/bin/lookup" <<'LOOKUP'
+#!/usr/bin/env bash
+case "$1" in
+  v1.3.0) echo kit130 ;;
+  v1.4.0) echo kit140 ;;
+  *) ;;
+esac
+LOOKUP
+chmod +x "$WORK/bin/lookup"
+prepo="$WORK/pinrepo"
+git init -q -b next "$prepo"
+mkdir -p "$prepo/.github/workflows" "$prepo/src"
+pins() { # tag for ci.yml, tag for build.yml
+  cat > "$prepo/.github/workflows/ci.yml" <<YML
+jobs:
+  gate:
+    uses: Owner/kit/.github/workflows/gate.yml@$1
+  automerge:
+    uses: Owner/kit/.github/workflows/automerge.yml@$1
+    with:
+      small: x
+YML
+  printf 'jobs:\n  build:\n    uses: Owner/kit/.github/workflows/build.yml@%s\n' "$2" > "$prepo/.github/workflows/build.yml"
+}
+pcommit() { git -C "$prepo" add -A && git -C "$prepo" -c user.email=t@t -c user.name=t commit -q -m change && git -C "$prepo" rev-parse HEAD; }
+pin() { (cd "$prepo" && KIT_REPO=Owner/kit RELEASE_LOOKUP="$WORK/bin/lookup" "$KIT/pin.sh" "$@"); }
+pins v1.3.0 v1.3.0
+echo app > "$prepo/src/app.ts"
+pbase=$(pcommit)
+
+pins v1.4.0 v1.4.0
+phead=$(pcommit)
+out=$(pin "$pbase" "$phead")
+check "pin bump" "kit_bump=true" "$out"
+check "pin bump says versions" "kit bump v1.3.0 to v1.4.0" "$out"
+check "pin bump target" "kit_to=v1.4.0" "$out"
+out=$(cd "$prepo" && KIT_REPO=Owner/kit KIT_SHA=kit140 RELEASE_LOOKUP="$WORK/bin/lookup" "$KIT/pin.sh" "$pbase" "$phead")
+check "pin bump judged by its own release" "kit_bump=true" "$out"
+out=$(cd "$prepo" && KIT_REPO=Owner/kit KIT_SHA=other RELEASE_LOOKUP="$WORK/bin/lookup" "$KIT/pin.sh" "$pbase" "$phead")
+check "pin judged by another kit" "kit_bump=false" "$out"
+check "pin judged by another kit says so" "runs from other" "$out"
+
+git -C "$prepo" checkout -q -b partial "$pbase"
+pins v1.4.0 v1.3.0
+out=$(pin "$pbase" "$(pcommit)")
+check "pin partial bump of one version" "kit_bump=true" "$out"
+
+git -C "$prepo" checkout -q -b unpublished "$pbase"
+pins v1.5.0 v1.5.0
+out=$(pin "$pbase" "$(pcommit)")
+check "pin unpublished" "v1.5.0 is not a published kit release" "$out"
+
+git -C "$prepo" checkout -q -b down "$phead"
+pins v1.3.0 v1.3.0
+out=$(pin "$phead" "$(pcommit)")
+check "pin downgrade" "v1.4.0 to v1.3.0 is not a move up" "$out"
+
+git -C "$prepo" checkout -q -b mixed "$pbase"
+pins v1.4.0 v1.5.0
+out=$(pin "$pbase" "$(pcommit)")
+check "pin two versions" "moves to more than one kit version" "$out"
+
+git -C "$prepo" checkout -q -b extra "$pbase"
+pins v1.4.0 v1.4.0
+echo more >> "$prepo/src/app.ts"
+out=$(pin "$pbase" "$(pcommit)")
+check "pin with app change" "changes src/app.ts" "$out"
+check "pin with app change refused" "kit_bump=false" "$out"
+
+git -C "$prepo" checkout -q -b otherline "$pbase"
+pins v1.4.0 v1.4.0
+sed -i 's/small: x/small: y/' "$prepo/.github/workflows/ci.yml"
+out=$(pin "$pbase" "$(pcommit)")
+check "pin with workflow edit" "kit_bump=false" "$out"
+
+git -C "$prepo" checkout -q -b fork "$pbase"
+sed -i 's#Owner/kit/.github/workflows/gate.yml@v1.3.0#Evil/kit/.github/workflows/gate.yml@v1.4.0#' "$prepo/.github/workflows/ci.yml"
+out=$(pin "$pbase" "$(pcommit)")
+check "pin to another repo" "isn't a kit pin" "$out"
+
+git -C "$prepo" checkout -q -b rename "$pbase"
+sed -i 's#workflows/gate.yml@v1.3.0#workflows/automerge.yml@v1.4.0#' "$prepo/.github/workflows/ci.yml"
+out=$(pin "$pbase" "$(pcommit)")
+check "pin to another kit workflow" "changes more than the tag" "$out"
+
+git -C "$prepo" checkout -q -b added "$pbase"
+pins v1.4.0 v1.4.0
+printf '  mock:\n    uses: Owner/kit/.github/workflows/mock-check.yml@v1.4.0\n' >> "$prepo/.github/workflows/ci.yml"
+out=$(pin "$pbase" "$(pcommit)")
+check "pin adds a kit job" "adds or removes lines" "$out"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

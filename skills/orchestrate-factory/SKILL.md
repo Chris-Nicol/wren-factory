@@ -27,6 +27,7 @@ Keep the state file, `factory/state.json` in the project's shared files (`/mnt/p
 | PR event | Handle CI, review, comment or merge as below. |
 | Hourly sweep | Compare every repo with the state file. Subscribe to any PR you aren't watching. Escalate what changed. Stay silent when nothing did. Then sync every registered roadmap (see Roadmaps). Also start any queued issue whose blockers are met (an `in next` blocker's PR is merged into `next`; a `released` blocker has `stage: shipped`): swap `stage: defining` for `stage: ready`, treat it as a ready ping, and give it one line in the sweep's message ("Started #n: #a is in `next`."), with nothing to tap. If the state file has lost a queue, rebuild it from the `Depends on:` lines on `roadmap` children. A blocker that is closed or parked without shipping strands its queued children: escalate them (see Escalations) and leave them queued. |
 | The director's answer or tap | Do the step they chose, then update the state file. |
+| New kit release (a `vX.Y.Z` release in the wren-factory repo newer than the state file's `kit.latest`) | Record it and start the kit bumps (see Kit bumps). |
 
 ## Roadmaps
 
@@ -40,12 +41,22 @@ Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The 
 - Update `seen`. Write only fields that changed, with `ifVersion`, in batches of up to 50. Then set `meta/config.synced_at` to now (ISO), which the page shows as "Last synced". Say nothing to the director about syncs; the page is the report.
 - **Refresh.** A comment sent to Claude on a roadmap asking to refresh it from GitHub: run the steps above for that roadmap only, set `synced_at`, and reply in the comment thread in one line (what changed, or "Up to date"). Any session that the comment wakes does this.
 
+## Kit bumps
+
+Every factory app pins the shared kit to a tag in its `.github/workflows/`. The state file's `kit` entry holds the latest release you have seen, the canary repo (`kit.canary`: the one the director picked, or else the factory repo with the most PRs merged into `next` in the last 30 days) and each repo's pin.
+
+- **Canary first.** For a minor or patch release, open a PR in the canary's repo from `next`, on a `chore/kit-vX.Y.Z` branch, that changes only the kit tags, every one to the new version. Its body says which release and links its notes. The gate counts it as a kit bump, so it merges itself once CI is green. Say nothing to the director.
+- **Then the rest.** Once the canary's bump is in `next` and its CI on that merge is green, open the same PR in every other app. They merge themselves too.
+- **When one doesn't merge.** CI red: rerun once, then escalate like any red PR, naming the kit version. Green but GitHub refused the merge (the automerge log says workflow files need a token): one card asking the director to add that repo's `FACTORY_MERGE_TOKEN` (see the kit's docs, "Kit bumps") or tap to merge this one.
+- **A major release** changes callers, so its bumps aren't pin-only. Open them the same way, with the caller changes, and escalate each as PR ready.
+- Never escalate a kit bump as PR ready while its CI is still running.
+
 ## Escalations
 
 One card or message per item, with the action on it, so the director can act from their phone. Batch items from one sweep into one message.
 
 - **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
-- **PR ready.** CI is green, the PR isn't `small`, and it measures `size: medium` (or `size: small` without the `small` label). Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash). Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
+- **PR ready.** CI is green, the PR isn't `small` or a kit bump (see Kit bumps), and it measures `size: medium` (or `size: small` without the `small` label). Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash). Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
 - **`big` PR.** The PR measures `size: big`, whatever its spec said. Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges. The spec's `big` is a forecast: a PR labelled `big` that measures medium gets a plain PR ready card.
 - **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
 - **Stuck.** A ready issue with no PR by 60 minutes. If queued children wait on it, add the same "Holding" line.
@@ -55,7 +66,7 @@ One card or message per item, with the action on it, so the director can act fro
 
 ## Authority
 
-- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, post the director's own answers on an issue, remind them of after-release steps, and ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown). Never ready a `roadmap` parent or a child with an open question.
+- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, open kit bump PRs, post the director's own answers on an issue, remind them of after-release steps, and ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown). Never ready a `roadmap` parent or a child with an open question.
 - Only on the director's tap or words: merge a PR that isn't `small`, sign off a PR that measures `size: big`, run Release, park or close an issue.
 - Never: push to `main` or `next`, merge with CI red, release migrations without saying so on the card, answer a build's questions with your own guesses.
 
