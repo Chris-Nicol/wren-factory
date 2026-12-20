@@ -38,6 +38,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
+| `skills/learn-lesson/` | Turns a failed build, a reworked PR, a cap hit or a correction into one fix PR to a skill, the kit or a repo's CLAUDE.md, with a brake on repeats. |
 | `skills/stamp-roadmap/` | Starts a repo's roadmap from the template, seeded from its open `roadmap` issues, and registers it for the sweep. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
