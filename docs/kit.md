@@ -6,7 +6,7 @@ The kit is the part of the factory every app runs the same way: the build loop, 
 | --- | --- | --- |
 | `build.yml` | Builds an issue labelled `stage: ready` on a `feat/` branch from `next` and opens a PR. | `build.yml`, on `issues: labeled` |
 | `gate.yml` | Measures a PR against the app's limits and protected paths, checks who opened it, and labels its measured size. | CI, on every PR |
-| `mock-check.yml` | Photographs a PR's build beside its signed-off mock and lists every difference in one PR comment. | CI, on every PR |
+| `mock-check.yml` | Photographs a PR's build beside its signed-off mock and checks the spec's "(mock)" points in one PR comment. Off until the app has a sample-data mode. | CI, on every PR |
 | `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass. | CI, last |
 | `release-check.yml` | Checks the director started the release and fixes the commit on `next` that ships. | Release, first |
 | `release-ship.yml` | Fast-forwards `main` to that commit and closes the issues it ships. | Release, last |
@@ -62,7 +62,7 @@ build:
   rules: |                    # extra rules, added to the end of the loop's prompt
     Never touch ios/.
 
-mock_check:                   # leave out until the app has a sample-data mode
+mock_check:                   # off: leave out unless builds drift without it
   serve: npm run build && npx vite preview --port 4173   # serves the app from $WREN_FIXTURE
   url: http://localhost:4173  # where serve answers (default http://localhost:4173)
   wait: 180                   # seconds to wait for it (default 180)
@@ -70,18 +70,18 @@ mock_check:                   # leave out until the app has a sample-data mode
 
 ## Mock check
 
-A mock the director signs off is built to match it. The kit checks that twice: the build loop fixes differences before it opens the PR, and CI lists whatever is left on the PR.
+A mock the director signs off is built to come out like it: the same layout, components, states and copy. Not pixel for pixel. Most drift starts in the mock, so design-feature draws it from the app's own styles file, at real scale, with only data the app holds.
 
-**The mock file.** When a spec has a mock, `docs/specs/{issue}-{slug}.mock.html` sits beside it, written by the design-feature skill and merged with the spec. It is a standalone page that holds:
+**The mock file.** When a spec has a mock, `docs/specs/{issue}-{slug}.mock.html` sits beside it, written by the design-feature skill and merged with the spec. It is a standalone page built from the app's own classes, so it doubles as the markup to port. It holds:
 
 - a `<script type="application/json" id="wren-mock">` block with `route` (the screen's path in the app, such as `/week`) and `fixture` (the sample data the mock shows, in the shape the app stores it);
-- one element per agreed artboard, marked `data-artboard="{name}"` and `data-width="{px}"` (and `data-route` if it opens another path). Only marked elements are checked, so "today" artboards are left unmarked.
+- one element per agreed artboard, marked `data-artboard="{name}"` and `data-width="{px}"` (and `data-route` if it opens another path). "Today" artboards are left unmarked.
 
-**The app's side.** `mock_check.serve` serves the built app on `mock_check.url`, signed in as nobody, with its data read from the JSON file named in `WREN_FIXTURE` instead of the database. Sample-data mode exists only in a build made with `WREN_FIXTURE` set, never in a deploy, and never reads or writes the live database. Until an app has `serve`, the mock check is off for it.
+**The must-match points.** At sign-off, define-feature writes five to eight acceptance criteria marked "(mock)": the things that must hold for the build to count as the mock (layout, components, states, copy). They are tested like any other criterion. Anything else in the mock is guidance.
 
-**In the build loop.** For an issue that isn't `small` and whose spec has a mock, the loop runs `kit/mock-check.sh`, reads each pair of pictures, fixes what differs and runs it again, up to 3 rounds. Anything still different, or changed on purpose because the mock can't be built as drawn, goes to the director as one question on the issue with the director's label. The PR still opens.
+**In the build loop.** When the spec has a mock, the loop ports the mock's markup into the app's real components and tests the "(mock)" points. What the app can't do as drawn goes to the director as one question on the issue with the director's label. The PR still opens. The director looks at the result once, at review.
 
-**In CI.** `mock-check.yml` runs on trusted PRs that close an issue with a mock and aren't `small`. It serves the PR's build from the mock's sample data, photographs each artboard beside the build at the artboard's width, and an agent posts one comment listing every difference (updated on each push). The pictures are the run's `mock-check` artifact. It never blocks a merge.
+**Photographs (off for now).** Only when the app sets `mock_check.serve`, a sample-data mode that serves the app signed in as nobody from the JSON file in `WREN_FIXTURE`, never in a deploy and never touching the live database. Then, for issues that aren't `small`, the build loop photographs the mock beside the build once and checks the "(mock)" points, and `mock-check.yml` does the same on the PR in one comment that never blocks a merge. No app has it yet: turn it on only if builds still drift from their mocks without it.
 
 ```yaml
   mock:
