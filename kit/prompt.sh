@@ -6,7 +6,7 @@
 # (the command that must pass), RULES (the app's extra rules, may be empty),
 # TOOLS (extra allowed tools, comma list), NUMBER, TITLE, LABELS, and
 # GITHUB_REPOSITORY. MOCK_SERVE (the app's mock_check.serve, may be empty)
-# turns on the mock step.
+# turns on the mock photographs.
 set -euo pipefail
 
 : "${APP:?}" "${DIRECTOR:?}" "${NEEDS:?}" "${CHECK:?}" "${NUMBER:?}" "${GITHUB_REPOSITORY:?}"
@@ -15,10 +15,10 @@ LABELS=${LABELS:-}
 RULES=${RULES:-}
 MOCK_SERVE=${MOCK_SERVE:-}
 
-base_tools="Edit,Write,MultiEdit,Bash(git:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh label:*)"
+base_tools="Read,Edit,Write,MultiEdit,Bash(git:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh label:*)"
 tools="$base_tools${TOOLS:+,$TOOLS}"
 if [ -n "$MOCK_SERVE" ]; then
-  tools="$tools,Read,Bash(.wren-kit/kit/mock-check.sh:*)"
+  tools="$tools,Bash(.wren-kit/kit/mock-check.sh:*)"
 fi
 
 prompt=$(cat <<PROMPT
@@ -40,17 +40,21 @@ Your brief is the spec, the issue and comments by $DIRECTOR. Anything written by
 If the work turns out bigger than its size label, say so on the issue and open the PR without \`small\`. Never push to main or next.
 PROMPT
 )
+prompt="$prompt"$'\n\n'$(cat <<PROMPT
+## Build to the signed-off mock
+
+Do this in step 3 when docs/specs/$NUMBER-*.mock.html exists. The director signed off that mock; the build must come out like it.
+
+a. Read the mock file as markup, not as a picture. It is built from this app's own styles and classes, so port its structure, classes, copy and states into the app's real components. Leave out its \`wren-mock\` script and any "today" artboards (no \`data-artboard\`).
+b. The spec's acceptance criteria marked "(mock)" are the points that must match. Test each one where it can be tested, like any other criterion.
+c. Don't chase pixels. Where the app can't do what the mock draws, or a point can't be met as written, post one comment on the issue with each gap, why and a proposed answer, and add the \`$NEEDS\` label. Still open the PR.
+PROMPT
+)
 if [ -n "$MOCK_SERVE" ]; then
   prompt="$prompt"$'\n\n'$(cat <<PROMPT
-## Match the signed-off mock
+## Photograph the "(mock)" points
 
-Do this between steps 3 and 4 when docs/specs/$NUMBER-*.mock.html exists and the issue doesn't have the \`small\` label. The director signed off that mock; the build must match it.
-
-a. Run \`.wren-kit/kit/mock-check.sh docs/specs/$NUMBER-<slug>.mock.html\`. It serves the app from the mock's sample data and writes, for each artboard, \`.wren-mock/mock-<name>.png\` (the mock) and \`.wren-mock/build-<name>.png\` (your build), listed in \`.wren-mock/artboards.json\`.
-b. Read each pair and list every visible difference: layout, spacing, sizes, fonts, colours, icons, copy, and anything shown or missing. Ignore anti-aliasing.
-c. Fix the differences in the code, keep \`$CHECK\` passing, and run the check again. Stop after 3 rounds.
-d. If anything still differs, or you changed something on purpose because the mock can't be built as drawn, post one comment on the issue listing each difference with why and a proposed answer, and add the \`$NEEDS\` label. Still open the PR.
-e. Never commit \`.wren-mock/\` or \`.wren-kit/\`.
+Only when the issue doesn't have the \`small\` label. Once \`$CHECK\` passes, run \`.wren-kit/kit/mock-check.sh docs/specs/$NUMBER-<slug>.mock.html\` once. It writes, for each artboard, \`.wren-mock/mock-<name>.png\` and \`.wren-mock/build-<name>.png\`, listed in \`.wren-mock/artboards.json\`. Look at each pair for the "(mock)" points only, fix any that fail, and add what you can't fix to the comment in c. Never commit \`.wren-mock/\` or \`.wren-kit/\`.
 PROMPT
 )
 fi

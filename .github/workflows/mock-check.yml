@@ -2,7 +2,7 @@
 # pull request. When the PR closes an issue whose spec has a signed-off mock
 # (docs/specs/{issue}-{slug}.mock.html) and the PR isn't small, it serves the
 # app from the mock's sample data, photographs each artboard beside the build,
-# and an agent lists every difference in one comment on the PR. It never blocks
+# and an agent checks the spec's "(mock)" points in one comment on the PR. It never blocks
 # a merge: the director reads the list when the PR asks them.
 #
 # Settings come from .github/factory.yml on the PR's base branch (mock_check).
@@ -131,11 +131,11 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            You compare a signed-off mock with the app built from it. The director signed off the mock; the build must match it.
+            You check a build against the points of its signed-off mock that must match. You are not hunting for pixel differences.
 
-            .wren-mock/artboards.json lists each artboard with its mock picture and build picture, both in .wren-mock/. Read every pair. The build was served from the same sample data as the mock, so the same rows and text should appear.
+            The spec sits beside the mock file (${{ needs.find.outputs.mock }}), with the same name ending in `.md` instead of `.mock.html`. Its acceptance criteria marked "(mock)" are the points to check. .wren-mock/artboards.json lists each artboard with its mock picture and build picture, both in .wren-mock/. The build was served from the same sample data as the mock.
 
-            Write .wren-mock/findings.md and nothing else. Its first line is exactly `differences: N`, where N is how many differences you found in all. Then, for each artboard, a heading with its name and width, and one bullet per visible difference: what the mock shows, what the build shows, and where on the screen. Cover layout, spacing, sizes, fonts, colours, icons, copy, and anything shown or missing. Ignore anti-aliasing and differences of a pixel or two. If an artboard matches, say so in one line. Plain words, British English, no em dashes.
+            Write .wren-mock/findings.md and nothing else. Its first line is exactly `differences: N`, where N is how many "(mock)" points fail. Then one bullet per failing point: the point, what the mock shows, what the build shows, and on which artboard. Ignore anything the "(mock)" points don't cover. If every point holds, say so in one line. Plain words, British English, no em dashes.
           claude_args: |
             --max-turns 30
             --allowedTools "Read,Write(.wren-mock/findings.md)"
