@@ -27,7 +27,7 @@ The app's roadmap is the artefact the director added to this project, made by `s
 For "set up signals for {app}", in that app's Claude project:
 
 1. Check the Signals section and the map exist, and that the PostHog connector reaches the map's project.
-2. Create one scheduled task named "{Product} signals" at the section's day and time (`CRON_TZ=Europe/London`), a fresh session per run, with the PostHog connector and any connector a lens names. Its prompt: "Run the wren-factory read-signals skill for {owner}/{repo}."
+2. Create one scheduled task named "{Product} signals" at the section's day and time (`CRON_TZ=Europe/London`), at least an hour before Wren's Sunday programme note, a fresh session per run, with the PostHog connector, plus any connector a lens needs to write its output. Its prompt: "Run the wren-factory read-signals skill for {owner}/{repo}."
 3. If the task stores no connectors, say so plainly with the remedy the tool gives. Don't report it as set up.
 4. Tell the director in one line when it first runs.
 
@@ -36,19 +36,19 @@ For "set up signals for {app}", in that app's Claude project:
 The window is the seven days up to the run, in London time. Pass the map's project id on every PostHog call.
 
 1. **Check the data has arrived.** For each map event and table, confirm it exists with `read-data-schema` and count the window's rows. Note where the map and PostHog disagree.
-2. **Thin data.** Under 20 events in the window, or under 7 days since the data starts: record the run as `thin`, file nothing, run no lens, and write "not enough to go on" with the date the data starts. Stop.
+2. **Thin data.** Under 20 events in the window, or under 7 days since the data starts: record the run as `thin`, file nothing and propose no lessons, and write "not enough to go on" with the date the data starts. Still hand each lens its unstruck lessons (step 4, last point), so strikes made since the last run apply. Then record the run.
 3. **Findings.** Look for what the section's Watch list names, over the last four weeks. A finding is filed only if it shows in at least 2 of those 4 weeks.
    - File it as a Suggested item (`stage: "Suggested"`, `source: "signal"`, `found_at` today), with a one or two line `detail` that gives the numbers and `sources` that link the PostHog query.
    - At most 3 a week, strongest evidence first. Skip anything an open item already covers.
    - Counts and patterns only. Never quote what the director wrote: the edit log and replays hold their own words.
-4. **Lenses.** Run each lens with the window, the map and the lens's existing `lessons/` docs (struck ones included). A lens returns proposed lessons, each with a stable `key`, the `text`, and the weeks and sources behind it. Then for each one:
+4. **Lenses.** Run each lens with the window, the map and the lens's existing `lessons/` docs (struck ones included). A lens returns proposed lessons, each with a `key` that stays the same for the same pattern from week to week (it reuses the key of an existing lesson, struck or not, rather than inventing a new one), the `text`, and the weeks and sources behind it. Then for each one:
    - Drop it if it has evidence from fewer than 2 distinct weeks.
    - Drop it if its key matches a struck lesson. Never re-add or rewrite a struck lesson.
    - Otherwise add or update `lessons/{key}`. A lesson already there keeps its `added_at`; add the new weeks to it.
    - Hand the lens every unstruck lesson of its own, so it rewrites its output from that list.
 5. **Record the run.** Write `runs/{YYYY-MM-DD}` (London date): `ran_at`, `result` (`ok`, `thin` or `failed`), `note` (one line), `suggested` (items filed), `lessons_added` and `lessons_updated` (keys), and per lens a one-line outcome. A failed step still writes the record, with the step and the error in `note`.
 
-The run never messages the director. Wren's Sunday note reports it.
+The run never messages the director, and nothing it learns goes on GitHub. Wren's Sunday note reports it.
 
 ## A struck lesson
 

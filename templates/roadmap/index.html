@@ -395,9 +395,9 @@ $('ls').addEventListener('click',async e=>{
   const strike=b.dataset.strike==='1',m=$('lsMsg');b.disabled=true;
   try{
     await db.doc('lessons/'+l.id).update({struck:strike,struck_at:strike?today():''});
-    let asked=false;
-    try{asked=await askClaude(`Lesson ${strike?'struck':'unstruck'}: ${l.id} (${l.lens||'lens'}). Apply it now with the read-signals skill, then reply here in one line.`,'lessons_thread',$('lsDet'))}catch{}
-    m.textContent=asked?(strike?'Struck. Claude is taking it out now.':'Back in. Claude is adding it back now.'):(strike?'Struck. It drops out at the next signal run.':'Back in from the next signal run.');
+    let asked=false,why='';
+    try{asked=await askClaude(`Lesson ${strike?'struck':'unstruck'}: ${l.id} (${l.lens||'lens'}). Apply it now with the read-signals skill, then reply here in one line.`,'lessons_thread',$('lsDet'))}catch(err){why=err?.code==='consent_required'?' Allow the page to comment for you to apply it at once next time.':''}
+    m.textContent=asked?(strike?'Struck. Claude is taking it out now.':'Back in. Claude is adding it back now.'):(strike?'Struck. It drops out at the next signal run.':'Back in from the next signal run.')+why;
   }catch{m.textContent='Could not save. Check you are signed in.'}
   finally{b.disabled=false}
 });

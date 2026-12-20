@@ -72,10 +72,10 @@ Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The 
 
 ## Signals in the Sunday note
 
-An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill weekly in its own Claude project. You only check it ran and pass on what it learnt. For the Sunday programme note, for each such app with a registered roadmap, read its `runs/` and `lessons/` (see SCHEMA.md):
+An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill weekly in its own Claude project. You only check it ran and pass on what it learnt. For the Sunday programme note (a message in this project, never a GitHub comment), for each such app with a registered roadmap, read its `runs/` and `lessons/` (see SCHEMA.md):
 
 - **Ran.** One line per app: the run's result, how many suggestions it filed, and the roadmap link. For `thin`, say "not enough to go on yet".
-- **Lessons.** List each lesson added or updated that day, one line each, then: "Strike any on the roadmap's Lessons list." Lessons apply themselves; the note is where the director sees them.
+- **Lessons.** List each lesson added that day, one line each, then: "Strike any on the roadmap's Lessons list." Lessons apply themselves; the note is where the director sees them.
 - **Missed or failed.** No run record dated that Sunday by the time of the note, or `result: failed`: say so with the `note`, and the fix (in that app's project: "run signals for {app}", or "set up signals for {app}" if the task is missing).
 
 Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.

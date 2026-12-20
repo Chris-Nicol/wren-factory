@@ -7,6 +7,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 - `app`: repo name, e.g. "coaching-hub-app"
 - `refresh_thread`: the comment thread the Refresh button reuses. Set by the page
 - `synced_at`: ISO time of the sweep's last sync of this roadmap, shown as "Last synced"
+- `lessons_thread`: the comment thread a lesson strike reuses. Set by the page
 
 ## `items/{id}` (one doc per item)
 | field | meaning |
@@ -48,7 +49,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 
 ## Who writes what
 - Signal agent (`skills/read-signals`): adds items with `stage: "Suggested"`, `source: "signal"`, and never moves or reorders other items. Adds and updates unstruck `lessons/`, and writes one `runs/` doc per run.
-- Chris (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
+- The director (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
 - Chris (page): promotes, dismisses, drags, edits text, links issues, adds. Status is never set on the page; change it on GitHub or by commenting to Claude.
 - Agreeing an item: it is filed as a `roadmap` issue and `issue` is set.
 - Stamping skill (`skills/stamp-roadmap`): publishes the page, writes `meta/config`, seeds one item per open `roadmap` issue in Next, and registers the roadmap.
@@ -60,7 +61,6 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
   - An issue reopened since the last sweep moves its item back to the bottom of Next.
   - Every sync ends by setting `meta/config.synced_at`.
 - Wren's Sunday programme note: reads each roadmap's latest `runs/` doc and the lessons added that day. It writes nothing here.
-- `meta/config.lessons_thread`: the comment thread strikes reuse. Set by the page.
 - Refresh button: sends a comment to Claude on the page ("Refresh this roadmap from GitHub…"). The session that answers runs the sweep's roadmap sync for this roadmap only and replies in one line.
 - A comment sent to Claude on the artefact wakes the app's project, which edits items here.
 
