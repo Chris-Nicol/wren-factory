@@ -456,5 +456,38 @@ printf '  mock:\n    uses: Owner/kit/.github/workflows/mock-check.yml@v1.4.0\n' 
 out=$(pin "$pbase" "$(pcommit)")
 check "pin adds a kit job" "adds or removes lines" "$out"
 
+# --- wake.sh ---------------------------------------------------------------
+wake() { # event, json
+  printf '%s' "$2" > "$WORK/event.json"
+  REPO=o/app DIRECTOR=boss BOTS='claude[bot]' NEEDS_LABEL=needs-boss \
+    "$KIT/wake.sh" "$1" "$WORK/event.json" 2>&1
+}
+out=$(wake issues '{"action":"labeled","label":{"name":"stage: ready"},"issue":{"number":7},"sender":{"login":"boss"}}')
+check "wake on ready" "ready: o/app #7" "$out"
+out=$(wake issues '{"action":"labeled","label":{"name":"needs-boss"},"issue":{"number":8},"sender":{"login":"claude[bot]"}}')
+check "wake on needs label from a bot" "needs: o/app #8" "$out"
+out=$(wake issues '{"action":"labeled","label":{"name":"stage: ready"},"issue":{"number":7},"sender":{"login":"stranger"}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL stranger's label woke: $out"; }
+out=$(wake issues '{"action":"labeled","label":{"name":"bug"},"issue":{"number":7},"sender":{"login":"boss"}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL other label woke: $out"; }
+out=$(wake issue_comment '{"action":"created","comment":{"user":{"login":"boss"}},"issue":{"number":9,"labels":[{"name":"needs-boss"}]}}')
+check "wake on the director's answer" "answer: o/app #9" "$out"
+out=$(wake issue_comment '{"action":"created","comment":{"user":{"login":"boss"}},"issue":{"number":9,"labels":[]}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL comment without the label woke: $out"; }
+out=$(wake issue_comment '{"action":"created","comment":{"user":{"login":"stranger"}},"issue":{"number":9,"labels":[{"name":"needs-boss"}]}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL stranger's comment woke: $out"; }
+out=$(wake pull_request '{"action":"opened","pull_request":{"number":12,"user":{"login":"claude[bot]"},"head":{"repo":{"full_name":"o/app"}}}}')
+check "wake on a build PR" "pr: o/app #12" "$out"
+out=$(wake pull_request '{"action":"opened","pull_request":{"number":13,"user":{"login":"boss"},"head":{"repo":{"full_name":"fork/app"}}}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL fork PR woke: $out"; }
+out=$(wake pull_request '{"action":"synchronize","pull_request":{"number":12,"user":{"login":"boss"},"head":{"repo":{"full_name":"o/app"}}}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL push woke: $out"; }
+out=$(wake workflow_run '{"action":"completed","workflow_run":{"name":"Build","conclusion":"failure","id":555}}')
+check "wake on a failed build" "build-failed: o/app run 555" "$out"
+out=$(wake workflow_run '{"action":"completed","workflow_run":{"name":"Build","conclusion":"success","id":556}}')
+[ -z "$out" ] || { fail=$((fail + 1)); echo "FAIL good build woke: $out"; }
+out=$(wake workflow_run '{"action":"completed","workflow_run":{"name":"Release","conclusion":"success","id":557}}')
+check "wake on a release" "release: o/app run 557 success" "$out"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

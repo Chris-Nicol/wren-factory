@@ -10,6 +10,7 @@ The kit is the part of the factory every app runs the same way: the build loop, 
 | `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass. | CI, last |
 | `release-check.yml` | Checks the director started the release and fixes the commit on `next` that ships. | Release, first |
 | `release-ship.yml` | Fast-forwards `main` to that commit and closes the issues it ships. | Release, last |
+| `wake.yml` | Wakes the Wren orchestrator when the director readies or answers something, a trusted PR opens, a Build fails or a Release ends. | `wake.yml`, on those events |
 
 ## Who the kit trusts
 
@@ -189,6 +190,35 @@ jobs:
 Release ships the commit `release-check.yml` fixed, never a later one, and stops if `main` moved while it ran. It never closes a `roadmap` parent; the director does.
 
 `release-ship.yml` moves `main` with the run's own token, and GitHub never starts workflows from a push made with that token. A host that watches the repo itself, such as Netlify, still deploys. An app whose deploy is a workflow on push to `main` calls that workflow as a job after `ship` instead.
+
+## Waking Wren
+
+The orchestrator hears about events as they happen instead of waiting for its sweep. `kit/wake.sh` picks the events that matter, from the director or the app's bots only, and `wake.yml` posts one line (repo, kind, number) to the orchestrator's scheduled task through its API trigger. Without the two secrets it does nothing, and a failed wake never fails the run.
+
+```yaml
+name: Wake Wren
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_run:
+    workflows: [Build, Release]
+    types: [completed]
+jobs:
+  wake:
+    uses: Chris-Nicol/wren-factory/.github/workflows/wake.yml@v1.6.0
+    permissions:
+      contents: read
+      id-token: write
+    secrets:
+      WREN_WAKE_URL: ${{ secrets.WREN_WAKE_URL }}
+      WREN_WAKE_TOKEN: ${{ secrets.WREN_WAKE_TOKEN }}
+```
+
+To set it up once, the director opens the orchestrator's scheduled task at claude.ai/code/routines, adds an API trigger, copies its fire URL and generates its token. Each app gets both as repo secrets, `WREN_WAKE_URL` and `WREN_WAKE_TOKEN`. The token can only start that one task. Regenerating it stops the old one, so every app's secret changes with it.
 
 ## Kit bumps
 
