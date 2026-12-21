@@ -201,6 +201,7 @@ touch "$WORK/list"
 
 mkdir "$WORK/out"
 awk '$3 == "read" { print $1, $2 }' "$WORK/list" > "$WORK/read"
+# shellcheck disable=SC2016
 xargs -r -P 10 -L 1 bash -c '"$0" --one "$2" "$3" "$1" || echo "Not read: $2#$3" >&2' "$0" "$WORK/out" < "$WORK/read"
 
 find "$WORK/out" -maxdepth 1 -name '*.json' -exec cat {} + | jq -s 'add // {}' > "$WORK/new"
