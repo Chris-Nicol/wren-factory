@@ -18,8 +18,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Kit tests
         run: tests/run.sh
+      - name: Cost script tests
+        run: tests/costs.sh
       - name: Shellcheck
-        run: shellcheck kit/*.sh tests/*.sh
+        run: shellcheck kit/*.sh tests/*.sh skills/*/*.sh
       - name: Actionlint
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
