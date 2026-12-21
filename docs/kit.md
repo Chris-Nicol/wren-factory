@@ -7,6 +7,7 @@ The kit is the part of the factory every app runs the same way: the build loop, 
 | `build.yml` | Builds an issue labelled `stage: ready` on a `feat/` branch from `next` and opens a PR. | `build.yml`, on `issues: labeled` |
 | `gate.yml` | Measures a PR against the app's limits and protected paths, checks who opened it, and labels its measured size. | CI, on every PR |
 | `mock-check.yml` | Photographs a PR's build beside its signed-off mock and checks the spec's "(mock)" points in one PR comment. Off until the app has a sample-data mode. | CI, on every PR |
+| `review.yml` | One fresh reviewer checks a medium or big PR before it asks the director: does it work, does it look right, is the code sound. Fixes clear faults and posts one comment with screenshots. | CI, after the gate and the app's checks |
 | `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass. | CI, last |
 | `release-check.yml` | Checks the director started the release and fixes the commit on `next` that ships. | Release, first |
 | `release-ship.yml` | Fast-forwards `main` to that commit and closes the issues it ships. | Release, last |
@@ -70,6 +71,17 @@ build:
   rules: |                    # extra rules, added to the end of the loop's prompt
     Never touch ios/.
 
+review:                       # the pre-ask reviewer; leave out to keep it off
+  serve: npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+  url: http://127.0.0.1:4173  # where serve answers (default http://localhost:4173)
+  wait: 180                   # seconds to wait for it (default 180)
+  stub: http://127.0.0.1:54321  # the dead Supabase address the stubs answer for (default)
+  env:                        # set while serving: point the app's Supabase address at the stub
+    VITE_SUPABASE_URL: http://127.0.0.1:54321
+    VITE_SUPABASE_PUBLISHABLE_KEY: stub
+  types: src/integrations/supabase/types.ts   # generated database types the stubs are shaped from
+  design: docs/design-system/ # the design system copy, if the app has one
+
 mock_check:                   # off: leave out unless builds drift without it
   serve: npm run build && npx vite preview --port 4173   # serves the app from $WREN_FIXTURE
   url: http://localhost:4173  # where serve answers (default http://localhost:4173)
@@ -97,6 +109,41 @@ A mock the director signs off is built to come out like it: the same layout, com
     permissions:
       contents: read
       pull-requests: write
+      id-token: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+```
+
+## Pre-ask reviewer
+
+Before a PR asks the director for a merge, one fresh agent checks it. It is never the builder: it starts from the spec, the issue and the diff, with three hats.
+
+- **Does it work.** Every acceptance criterion, seen on the built app. A criterion passes only on a screenshot or a captured request, never on green tests or a read of the code. What can't be seen without real data is marked for the director's check on the preview.
+- **Does it look right.** On a screen change with no signed-off mock: conformance with `review.design` or, without one, the app's own tokens, components and sibling screens. Missing empty, loading, error and long-text states count. Taste is a note, never applied.
+- **Is the code sound.** The diff against the spec and the app's ground rules: security, every data write, plain bugs.
+
+**Seeing signed-in screens.** `kit/review-serve.sh` builds and serves the app with `review.env`, which points its Supabase address at `review.stub`, a dead local address. `kit/review-shoot.cjs` opens it in a browser that holds a pretend session and answers every Supabase call from the scenario's stubs, shaped from `review.types`. A call no stub answers fails that scenario, and the browser fetches nothing from other hosts but fonts, styles and images. Nothing changes in the app, and the reviewer never touches a deploy preview or the live database. It proves the screen, not the database behind it: that stays with the app's database tests and the director's look at the preview.
+
+**Fixing.** Clear faults (a failing criterion, design conformance, a plain bug) are fixed on the PR's branch, with the app's `build.check` passing, at most two rounds. Its commits end with `Wren-Review: fix`, and a push like that doesn't start another review. It never changes a test already on `next`. What it can't settle goes on the issue as one comment with the director's label.
+
+**The report.** One comment on the PR (replaced on each review), headed ready, ready after fixes, or one question first, with Works, Looks right and Code sections. Screenshots are saved to the app repo's `wren-shots` branch, one folder per PR, and shown inline.
+
+**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs, PRs from anyone else and apps without `review.serve` skip it. The orchestrator asks the director only once the review comment is there.
+
+```yaml
+  review:
+    needs: [app, gate]                     # the app's checks and the gate
+    if: >-
+      !cancelled()
+      && needs.app.result == 'success'
+      && needs.gate.result == 'success'
+    uses: Chris-Nicol/wren-factory/.github/workflows/review.yml@v1.7.0
+    with:
+      size: ${{ needs.gate.outputs.size }}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
       id-token: write
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

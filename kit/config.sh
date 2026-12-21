@@ -54,6 +54,15 @@ out=$(
   echo "mock_url=$(get '.mock_check.url // "http://localhost:4173"')"
   echo "mock_wait=$(get '.mock_check.wait // 180')"
   echo "mock_serve=$(get '.mock_check.serve // ""')"
+  echo "review_serve=$(get '.review.serve // ""')"
+  echo "review_url=$(get '.review.url // "http://localhost:4173"')"
+  echo "review_wait=$(get '.review.wait // 180')"
+  echo "review_stub=$(get '.review.stub // "http://127.0.0.1:54321"')"
+  echo "review_types=$(get '.review.types // ""')"
+  echo "review_design=$(get '.review.design // ""')"
+  echo "review_env<<WREN_EOF"
+  get '(.review.env // {}) | to_entries | .[] | .key + "=" + (.value | tostring)'
+  echo "WREN_EOF"
   for key in setup check rules; do
     echo "$key<<WREN_EOF"
     get ".build.$key // \"\""

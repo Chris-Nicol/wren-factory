@@ -63,7 +63,7 @@ When the director says "ready" (in the chat or as a Doc comment), and not before
 
 ## Fresh-context check
 
-The session that wrote the spec shares its blind spots. Before the spec PR, give the draft and repo access to a fresh sub-agent (or, with none, reread it cold as an outsider) with this brief: "Report, quoting the spec line for each: (a) places where the spec contradicts itself or its out of scope; (b) things the current code can't support as written, citing the file; (c) acceptance criteria no test in the test plan covers; (d) anything that contradicts the agreed Decisions table. Under 300 words." Fix findings with one clear fix. A finding that needs a decision goes to the director before the PR, as one question.
+The session that wrote the spec shares its blind spots. Before the spec PR, give the draft and repo access to a fresh sub-agent (or, with none, reread it cold as an outsider) with this brief: "Report, quoting the spec line for each: (a) places where the spec contradicts itself or its out of scope; (b) things the current code can't support as written, citing the file; (c) acceptance criteria no test in the test plan covers; (d) anything that contradicts the agreed Decisions table; (e) acceptance criteria the pre-ask reviewer couldn't see on the screen or in a request the app sends, with how to reword each. Under 300 words." Fix findings with one clear fix. A finding that needs a decision goes to the director before the PR, as one question.
 
 ## Rules
 
