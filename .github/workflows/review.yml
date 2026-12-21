@@ -179,6 +179,12 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: ${{ needs.find.outputs.prompt }}
+          # The action refuses to run code from a PR whose author it can't
+          # confirm has write access, and the build loop's PRs come from
+          # claude[bot]. This job only runs once the find job's trust check has
+          # passed (a branch in this repo, opened by the director or a listed
+          # bot), so the reviewer may run the app and its checks.
+          restrict_untrusted_prs: "false"
           claude_args: |
             --max-turns 120
             --allowedTools "${{ needs.find.outputs.tools }}"

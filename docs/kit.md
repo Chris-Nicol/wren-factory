@@ -128,16 +128,17 @@ Before a PR asks the director for a merge, one fresh agent checks it. It is neve
 
 **The report.** One comment on the PR (replaced on each review), headed ready, ready after fixes, or one question first, with Works, Looks right and Code sections. Screenshots are saved to the app repo's `wren-shots` branch, one folder per PR, and shown inline.
 
-**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs, PRs from anyone else and apps without `review.serve` skip it. The orchestrator asks the director only once the review comment is there.
+**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs, PRs from anyone else and apps without `review.serve` skip it, and so does a CI run started only by a label. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The orchestrator asks the director only once the review comment is there.
 
 ```yaml
   review:
     needs: [app, gate]                     # the app's checks and the gate
     if: >-
       !cancelled()
+      && github.event.action != 'labeled'
       && needs.app.result == 'success'
       && needs.gate.result == 'success'
-    uses: Chris-Nicol/wren-factory/.github/workflows/review.yml@v1.7.0
+    uses: Chris-Nicol/wren-factory/.github/workflows/review.yml@v1.7.1
     with:
       size: ${{ needs.gate.outputs.size }}
     permissions:
