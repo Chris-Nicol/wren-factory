@@ -403,7 +403,7 @@ rdir="$WORK/rev"
 mkdir -p "$rdir/shots"
 printf 'verdict: fixed\n## Works\n- Seen: the sweep shows. ![sweep](shots/sweep.png)\n' > "$rdir/report.md"
 printf 'png' > "$rdir/shots/sweep.png"
-out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss HEAD_SHA=abcdef123 RUN_URL=https://run DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
+out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss HEAD_SHA=abcdef123 RUN_URL=https://run GITHUB_REPOSITORY=owner/app DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
 check "review post verdict" "verdict=fixed" "$out"
 check "review post marker" "<!-- wren-review -->" "$out"
 check "review post headline" "ready for you, after fixes" "$out"
