@@ -89,7 +89,7 @@ summary{min-height:44px;padding:10px 20px;background:var(--surface-raised);curso
   <section><h2 class="strip"><span>Waiting on you</span><span class="n" id="waitN"></span></h2><ul class="rows" id="wait"></ul><p class="empty" id="waitNone" hidden>Nothing. The crew has everything it needs.</p></section>
   <section><h2 class="strip"><span>Queues</span></h2><div class="repos" id="repos"></div></section>
   <section id="crewWrap" hidden><h2 class="strip"><span>Crew pace</span><span class="n" id="crewN"></span></h2><div class="stats" id="crew" style="margin-top:4px"></div><div class="days" id="phases"></div><p class="note" id="crewNote" hidden></p></section>
-  <section id="costWrap" hidden><h2 class="strip"><span>Builds and releases this month</span></h2><div class="stats" id="costs" style="margin-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="note" id="costFlags" hidden></p></section>
+  <section id="costWrap" hidden><h2 class="strip"><span>Builds and releases</span></h2><div class="stats" id="costs" style="margin-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="note" id="costFlags" hidden></p></section>
   <div class="two">
     <section><h2 class="strip"><span>What Wren costs to run</span><span class="n" id="useN"></span></h2><div class="days" id="days"></div><p class="note" id="useNote"></p></section>
     <section><h2 class="strip"><span>Tokens and keys</span></h2><ul class="rows q" id="secrets"></ul></section>
@@ -145,7 +145,7 @@ function crew(m){
 function costs(c){
   $('costWrap').hidden=!c?.used;if(!c?.used)return;
   $('costs').innerHTML=[['Build minutes','actions_minutes'],['Netlify credits','netlify_credits']].map(([l,k])=>{const u=c.used[k],a=c.allowance?.[k];
-    return `<div class="stat"><span class="caps">${l}</span><span class="num">${typeof u==='number'?Math.round(u).toLocaleString('en-GB'):'–'}</span><small>${typeof a==='number'?'of '+a.toLocaleString('en-GB')+' included':'used so far'}</small></div>`}).join('');
+    return `<div class="stat"><span class="caps">${l}</span><span class="num">${typeof u==='number'?Math.round(u).toLocaleString('en-GB'):'–'}</span><small>${typeof a==='number'?'of '+a.toLocaleString('en-GB')+' included':'used'}${c.since?.[k]?', since '+esc(day(c.since[k]).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):''}</small></div>`}).join('');
   const f=arr(c.flags).map(x=>typeof x==='string'?x:x?.text||'').filter(Boolean);$('costFlags').hidden=!f.length;$('costFlags').textContent=f.join(' ');
 }
 function usage(u){
