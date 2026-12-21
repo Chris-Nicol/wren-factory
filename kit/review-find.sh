@@ -5,7 +5,8 @@
 #
 # Run from the app's checkout. Environment: TRUSTED (from trust.sh merge),
 # SERVE (the app's review.serve), SIZE (the gate's measured size), LABELS
-# (comma list), BODY (the PR body), HEAD_MESSAGE (the head commit's message).
+# (comma list), BODY (the PR body), HEAD_MESSAGE (the head commit's message),
+# HEAD_SHA and REVIEWED (the short commit the reviewer's comment last checked).
 # Always exits 0.
 set -euo pipefail
 
@@ -15,6 +16,8 @@ SIZE=${SIZE:-}
 LABELS=${LABELS:-}
 BODY=${BODY:-}
 HEAD_MESSAGE=${HEAD_MESSAGE:-}
+HEAD_SHA=${HEAD_SHA:-}
+REVIEWED=${REVIEWED:-}
 
 run=false
 spec=""
@@ -31,6 +34,8 @@ elif [ -z "$SIZE" ]; then
   reason="the gate didn't measure the PR"
 elif grep -qiE '^Wren-Review: ' <<<"$HEAD_MESSAGE"; then
   reason="the head commit is the reviewer's own fix"
+elif [ -n "$REVIEWED" ] && [ -n "$HEAD_SHA" ] && [[ "$HEAD_SHA" == "$REVIEWED"* ]]; then
+  reason="already reviewed at ${HEAD_SHA:0:7}"
 elif [ -z "$issue" ]; then
   reason="the PR closes no issue"
 else
