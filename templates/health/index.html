@@ -65,6 +65,8 @@ summary{min-height:44px;padding:10px 20px;background:var(--surface-raised);curso
 .day .tr{height:18px;display:flex;border-left:1px solid var(--line-strong)}
 .day .tr i{display:block;background:var(--teal-text)}
 .day .tr i.idle{background:var(--ink-subtle)}
+.day .tr i.slow{background:var(--pink)}
+.day.ph{grid-template-columns:80px minmax(0,1fr) 72px}
 .day .c{text-align:right;font-variant-numeric:tabular-nums}
 .day small{grid-column:2/-1;font-size:14px;line-height:18px;color:var(--ink-muted)}
 .key{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--teal-text)}.key.idle{background:var(--ink-subtle);margin-left:14px}
@@ -86,7 +88,7 @@ summary{min-height:44px;padding:10px 20px;background:var(--surface-raised);curso
   <section id="stuckWrap" hidden><h2 class="strip"><span>Stuck</span><span class="n" id="stuckN"></span></h2><ul class="rows" id="stuck"></ul></section>
   <section><h2 class="strip"><span>Waiting on you</span><span class="n" id="waitN"></span></h2><ul class="rows" id="wait"></ul><p class="empty" id="waitNone" hidden>Nothing. The crew has everything it needs.</p></section>
   <section><h2 class="strip"><span>Queues</span></h2><div class="repos" id="repos"></div></section>
-  <section id="crewWrap" hidden><h2 class="strip"><span>Crew pace</span><span class="n" id="crewN"></span></h2><div class="stats" id="crew" style="margin-top:4px"></div></section>
+  <section id="crewWrap" hidden><h2 class="strip"><span>Crew pace</span><span class="n" id="crewN"></span></h2><div class="stats" id="crew" style="margin-top:4px"></div><div class="days" id="phases"></div><p class="note" id="crewNote" hidden></p></section>
   <section id="costWrap" hidden><h2 class="strip"><span>Builds and releases this month</span></h2><div class="stats" id="costs" style="margin-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="note" id="costFlags" hidden></p></section>
   <div class="two">
     <section><h2 class="strip"><span>What Wren costs to run</span><span class="n" id="useN"></span></h2><div class="days" id="days"></div><p class="note" id="useNote"></p></section>
@@ -130,11 +132,15 @@ function repoCard(r){
     ${ideas.length?`<details><summary>${plural(ideas.length,'idea')} not started</summary><ul class="rows q">${ideas.map(li).join('')}</ul></details>`:''}</div>`;
 }
 function crew(m){
-  const t=m?.this_week,l=m?.last_week;$('crewWrap').hidden=!t;if(!t)return;
+  const t=m?.this_week,l=m?.last_week||{};$('crewWrap').hidden=!t;if(!t)return;
+  const size=v=>Array.isArray(v)?v.length:typeof v==='number'?v:null,hrs=h=>typeof h!=='number'?'–':h<1?Math.round(h*60)+' min':Math.round(h*10)/10+' h';
   $('crewN').textContent=t.slowest?'Slowest: '+t.slowest:'';
-  const vs=k=>typeof l?.[k]==='number'?`${l[k]} last week`:'this week';
-  $('crew').innerHTML=[['Shipped',t.shipped,vs('shipped')],['Failed builds',t.failed_builds,vs('failed_builds')],['Reworked',t.reworked,vs('reworked')],['In build',t.hours?.building,'median hours']]
-    .map(([a,b,c])=>`<div class="stat"><span class="caps">${a}</span><span class="num">${typeof b==='number'?Math.round(b*10)/10:'–'}</span><small>${esc(c)}</small></div>`).join('');
+  $('crew').innerHTML=[['Shipped','shipped'],['Failed builds','failed_builds'],['Reworked','reworked'],['Stopped to ask','questions']]
+    .map(([a,k])=>{const n=size(t[k]),o=size(l[k]);return `<div class="stat"><span class="caps">${a}</span><span class="num">${n??'–'}</span><small>${o===null?'last seven days':o+' the week before'}</small></div>`}).join('');
+  const tot=t.total_hours||{},med=t.median_hours||{},top=Math.max(1,...Object.values(tot).map(Number));
+  $('phases').innerHTML=Object.keys(tot).map(k=>`<div class="day ph"><span>${esc(cap(k))}</span><span class="tr" aria-hidden="true"><i${k===t.slowest?' class="slow"':''} style="width:${Number(tot[k])/top*100}%"></i></span><span class="c">${hrs(tot[k])}</span>${med[k]?`<small>Typically ${hrs(med[k])} an issue</small>`:''}</div>`).join('');
+  const x=t.longest,[r,n]=String(x?.issue||'').split('#');
+  $('crewNote').hidden=!x;if(x)$('crewNote').innerHTML=`Longest: <a href="https://github.com/${esc(r)}/issues/${esc(n)}" target="_blank" rel="noopener">${esc(short(r))} #${esc(n)}</a>, ${hrs(x.hours)} in ${esc(x.phase)}. Clock hours, nights included.`;
 }
 function costs(c){
   $('costWrap').hidden=!c?.used;if(!c?.used)return;
