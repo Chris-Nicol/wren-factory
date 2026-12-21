@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Tests for skills/orchestrate-factory/health.py, with GitHub stubbed."""
+import datetime as dt
+import importlib.util
+import pathlib
+import unittest
+
+path = pathlib.Path(__file__).parent.parent / "skills/orchestrate-factory/health.py"
+spec = importlib.util.spec_from_file_location("health", path)
+health = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(health)
+
+NOW = dt.datetime(2026, 1, 10, 12, 0, tzinfo=dt.timezone.utc)
+REPO = "owner/app"
+
+
+def issue(n, *labels, user="owner", pr=False):
+    x = {"number": n, "title": f"Item {n}", "html_url": f"https://github.com/{REPO}/issues/{n}",
+         "created_at": "2026-01-01T00:00:00Z", "user": {"login": user},
+         "labels": [{"name": l} for l in labels]}
+    if pr:
+        x["pull_request"] = {}
+    return x
+
+
+def labelled(label, at):
+    return {"event": "labeled", "label": {"name": label}, "created_at": at}
+
+
+def run(rows, events=None, prs=None, checks=None, compare=None):
+    def get(url):
+        url = url.split("?")[0]
+        if url.endswith("/issues"):
+            return rows
+        if url.endswith("/events"):
+            return (events or {}).get(int(url.split("/")[-2]), [])
+        if "/pulls/" in url:
+            n = int(url.split("/")[-1])
+            return {"user": {"login": "claude[bot]"}, "title": "PR", "body": "", "draft": False,
+                    "head": {"sha": "s", "ref": "feat/x", "repo": {"full_name": REPO}},
+                    **(prs or {}).get(n, {})}
+        if "/check-runs" in url:
+            return {"check_runs": checks if checks is not None else [check()]}
+        if "/compare/" in url:
+            if compare is None:
+                raise health.NotFound(url)
+            return compare
+        raise AssertionError(url)
+    return health.repo_rows(REPO, "Owner", "needs-owner", NOW, get)
+
+
+def check(name="ci", id=1, conclusion="success", status="completed", at="2026-01-09T09:00:00Z"):
+    return {"name": name, "id": id, "status": status, "conclusion": conclusion, "completed_at": at}
+
+
+def ahead(*files):
+    return {"ahead_by": 2, "files": [{"filename": f} for f in files],
+            "commits": [{"commit": {"committer": {"date": d}}} for d in ("2026-01-08T00:00:00Z", "2026-01-09T00:00:00Z")]}
+
+
+class Waiting(unittest.TestCase):
+    def test_question_waits_from_the_last_time_the_label_was_added(self):
+        _, waiting, _ = run([issue(1, "stage: building", "needs-owner")],
+                            {1: [labelled("needs-owner", "2026-01-02T00:00:00Z"), labelled("needs-owner", "2026-01-05T00:00:00Z")]})
+        self.assertEqual([(w["why"], w["since"], w["counts"]) for w in waiting],
+                         [("Needs your answer", "2026-01-05T00:00:00Z", True)])
+
+    def test_green_pr_waits_from_its_last_check(self):
+        _, waiting, _ = run([issue(2, "size: big", pr=True)])
+        self.assertEqual((waiting[0]["why"], waiting[0]["since"]), ("Sign off and merge", "2026-01-09T09:00:00Z"))
+
+    def test_prs_that_do_not_wait_on_the_director(self):
+        self.assertEqual(run([issue(2, "small", pr=True)])[1], [])
+        self.assertEqual(run([issue(2, pr=True)], prs={2: {"draft": True}})[1], [])
+        self.assertEqual(run([issue(2, pr=True)], prs={2: {"user": {"login": "stranger"}}})[1], [])
+        self.assertEqual(run([issue(2, pr=True)], checks=[check(status="in_progress", conclusion=None, at=None)])[1], [])
+        bump = {2: {"head": {"sha": "s", "ref": "chore/kit-v1.2.3", "repo": {"full_name": REPO}}}}
+        self.assertEqual(run([issue(2, pr=True)], prs=bump)[1], [])
+
+    def test_small_pr_that_changes_tests_waits(self):
+        self.assertEqual(len(run([issue(2, "small", "tests changed", pr=True)])[1]), 1)
+
+    def test_parent_in_review_waits_outside_the_cap(self):
+        _, waiting, _ = run([issue(3, "roadmap", "stage: review")], {3: [labelled("stage: review", "2026-01-04T00:00:00Z")]})
+        self.assertEqual((waiting[0]["since"], waiting[0]["counts"]), ("2026-01-04T00:00:00Z", False))
+
+    def test_parent_with_an_open_pr_is_asked_once(self):
+        rows = [issue(3, "roadmap", "stage: review"), issue(4, pr=True)]
+        whys = lambda body: sorted(w["why"] for w in run(rows, prs={4: {"body": body}})[1])
+        self.assertEqual(whys("Closes #3."), ["Ready to merge"])
+        self.assertEqual(whys("See #3."), ["Ready to merge", "Yours to review and close"])
+
+    def test_strangers_issues_are_left_out(self):
+        row, waiting, _ = run([issue(4, "needs-owner", user="stranger")])
+        self.assertEqual((row["queue"], waiting), ([], []))
+
+
+class Stuck(unittest.TestCase):
+    def test_red_pr_is_stuck_and_only_the_latest_run_of_a_check_counts(self):
+        red = check(id=1, conclusion="failure")
+        self.assertEqual(len(run([issue(2, pr=True)], checks=[red])[2]), 1)
+        self.assertEqual(run([issue(2, pr=True)], checks=[red, check(id=2)])[2], [])
+
+    def test_ready_without_a_pr_after_an_hour(self):
+        ev = lambda at: {5: [labelled("stage: ready", at)]}
+        self.assertEqual(len(run([issue(5, "stage: ready")], ev("2026-01-10T10:30:00Z"))[2]), 1)
+        self.assertEqual(run([issue(5, "stage: ready")], ev("2026-01-10T11:30:00Z"))[2], [])
+        self.assertEqual(run([issue(5, "stage: ready"), issue(6, "small", pr=True)], ev("2026-01-10T10:30:00Z"),
+                             prs={6: {"body": "Closes #5"}})[2], [])
+
+
+class Release(unittest.TestCase):
+    def test_due_held_housekeeping_and_none(self):
+        row, waiting, _ = run([], compare=ahead("src/a.ts", "README.md"))
+        self.assertEqual((row["release"], waiting[0]["since"]), ("due", "2026-01-08T00:00:00Z"))
+        self.assertEqual(run([issue(2, pr=True)], compare=ahead("src/a.ts"))[0]["release"], "held")
+        row, waiting, _ = run([], compare=ahead(".github/workflows/ci.yml", "docs/specs/1.md"))
+        self.assertEqual((row["release"], waiting), ("housekeeping", []))
+        self.assertEqual(run([])[0]["release"], "none")
+
+
+class Usage(unittest.TestCase):
+    def test_days_and_costs(self):
+        u = health.usage_summary({
+            "wakes": [{"at": "2026-01-10T08:00:00Z", "kind": "sweep", "acted": True},
+                      {"at": "2026-01-10T09:00:00Z", "kind": "sweep", "acted": False}],
+            "costs": [{"at": "2026-01-09T22:00:00Z", "session": "a", "total_usd": 5, "context": 100},
+                      {"at": "2026-01-10T10:00:00Z", "session": "a", "total_usd": 7.5, "context": 200},
+                      {"at": "2026-01-10T11:00:00Z", "session": "b", "total_usd": 1, "context": 10}]}, NOW)
+        self.assertEqual(len(u["days"]), 7)
+        self.assertEqual(u["days"][-1], {"date": "2026-01-10", "kinds": {"sweep": 2}, "idle": 1, "cost": 3.5})
+        self.assertEqual(u["days"][-2]["cost"], 5)
+        self.assertEqual((u["threads"][0]["context_start"], u["threads"][0]["context_end"]), (100, 200))
+
+    def test_secrets_warn_a_month_ahead(self):
+        s = health.secret_rows({"secrets": [{"name": "A", "repo": REPO, "expires": "2026-02-10"},
+                                            {"name": "B", "repo": REPO, "expires": "2026-02-11"},
+                                            {"name": "C", "repo": REPO, "expires": None}]}, NOW)
+        self.assertEqual([(x["name"], x["warn"]) for x in s], [("A", True), ("B", False), ("C", False)])
+
+
+if __name__ == "__main__":
+    unittest.main()
