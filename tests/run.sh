@@ -342,6 +342,132 @@ else
   echo "skip: mock-check.sh end to end (no playwright)"
 fi
 
+# --- pre-ask reviewer -------------------------------------------------------
+cat > "$WORK/review.yml" <<'YML'
+app: R
+director: d
+review:
+  serve: npm run build && npx vite preview --port 4173
+  types: src/integrations/supabase/types.ts
+  design: docs/design-system/
+  env:
+    VITE_SUPABASE_URL: http://127.0.0.1:54321
+    VITE_SUPABASE_PUBLISHABLE_KEY: stub
+YML
+out=$("$KIT/config.sh" "$WORK/review.yml")
+check "config review serve" "review_serve=npm run build && npx vite preview --port 4173" "$out"
+check "config review stub default" "review_stub=http://127.0.0.1:54321" "$out"
+check "config review types" "review_types=src/integrations/supabase/types.ts" "$out"
+check "config review env" $'review_env<<WREN_EOF\nVITE_SUPABASE_URL=http://127.0.0.1:54321\nVITE_SUPABASE_PUBLISHABLE_KEY=stub\nWREN_EOF' "$out"
+out=$(GITHUB_REPOSITORY_OWNER=o "$KIT/config.sh" "$WORK/bare.yml")
+check "config no review serve" $'review_serve=\n' "$out"$'\n'
+check "config empty review env" $'review_env<<WREN_EOF\nWREN_EOF' "$out"
+
+mkdir -p "$app/docs/specs" && echo spec > "$app/docs/specs/12-week.md"
+rfind() { (cd "$app" && GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/review-find.sh"); }
+out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='' BODY="Closes #12" HEAD_MESSAGE="Build it" rfind)
+check "review runs on medium" "run=true" "$out"
+check "review finds the spec, not the mock" "spec=docs/specs/12-week.md" "$out"
+check "review issue" "issue=12" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=big LABELS='big' BODY="Fixes #13" rfind)
+check "review runs without a spec file" "the issue (no spec file)" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=small LABELS='' BODY="Closes #12" rfind)
+check "review skips measured small" "small PRs skip" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='small' BODY="Closes #12" rfind)
+check "review skips small label" "small PRs skip" "$out"
+out=$(TRUSTED=false SERVE=x SIZE=medium BODY="Closes #12" rfind)
+check "review skips untrusted" "not a trusted PR" "$out"
+out=$(TRUSTED=true SERVE='' SIZE=medium BODY="Closes #12" rfind)
+check "review skips without serve" "no review.serve" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_MESSAGE=$'Fix the empty state\n\nWren-Review: fix' rfind)
+check "review skips its own fix" "reviewer's own fix" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Refs #12" rfind)
+check "review needs a closed issue" "closes no issue" "$out"
+
+out=$(APP="Test App" DIRECTOR=boss NEEDS=needs-boss CHECK="npm test" TOOLS="Bash(npm:*)" PR=5 ISSUE=12 \
+  SPEC=docs/specs/12-week.md BRANCH=feat/week TYPES=src/types.ts GITHUB_REPOSITORY=me/app "$KIT/review-prompt.sh")
+check "review prompt not the builder" "You did not build this PR" "$out"
+check "review prompt observed only" "Never pass one on green tests or a read of the code" "$out"
+check "review prompt types" "generated database types in \`src/types.ts\`" "$out"
+check "review prompt own components without design copy" "it has no design system copy" "$out"
+check "review prompt two rounds" "At most two rounds of fixes" "$out"
+check "review prompt keeps tests" "Never edit, rename or delete a test that is already on next" "$out"
+check "review prompt trailer" "Wren-Review: fix" "$out"
+check "review prompt branch" "push to feat/week" "$out"
+check "review prompt tools" "Bash(node .wren-kit/kit/review-shoot.cjs:*),Bash(.wren-kit/kit/review-serve.sh:*),Bash(npm:*)" "$out"
+out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c PR=5 ISSUE=12 BRANCH=b DESIGN=docs/design-system/ GITHUB_REPOSITORY=me/app "$KIT/review-prompt.sh")
+check "review prompt design copy" "design system copy in \`docs/design-system/\`" "$out"
+check "review prompt no spec" "there is no spec file" "$out"
+
+rdir="$WORK/rev"
+mkdir -p "$rdir/shots"
+printf 'verdict: fixed\n## Works\n- Seen: the sweep shows. ![sweep](shots/sweep.png)\n' > "$rdir/report.md"
+printf 'png' > "$rdir/shots/sweep.png"
+out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss HEAD_SHA=abcdef123 RUN_URL=https://run DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
+check "review post verdict" "verdict=fixed" "$out"
+check "review post marker" "<!-- wren-review -->" "$out"
+check "review post headline" "ready for you, after fixes" "$out"
+check "review post inline shot" "](https://github.com/owner/app/blob/SHOTS/pr-5/sweep.png?raw=true)" "$out"
+check "review post short sha" "Checked at abcdef1" "$out"
+printf 'verdict: asks\n## Works\n- Fails: x\n' > "$rdir/report.md"
+out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
+check "review post asks without question" "didn't write it" "$out"
+check "review post asks without question unverdicted" $'verdict=\n' "$out"
+printf 'Which date should it use?\n' > "$rdir/question.md"
+out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
+check "review post asks" "one question first" "$out"
+check "review post question goes to the issue" "question for #12:" "$out"
+out=$(OUT="$WORK/none" PR=5 DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
+check "review post no report" "didn't finish" "$out"
+
+if node -e "require('playwright')" >/dev/null 2>&1 && command -v python3 >/dev/null; then
+  site="$WORK/site"; mkdir -p "$site"
+  cat > "$site/index.html" <<'HTML'
+<!doctype html><html><body style="font:16px sans-serif">
+<h1 id="who">signed out</h1><ul id="items"></ul><button id="add">Add</button>
+<script>
+const stub = 'http://127.0.0.1:54321';
+const raw = localStorage.getItem('sb-127-auth-token');
+if (raw) {
+  const s = JSON.parse(raw);
+  document.getElementById('who').textContent = s.user.email;
+  const h = { Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+  fetch(stub + '/rest/v1/items?select=*', { headers: h }).then(r => r.json()).then(rows => {
+    for (const r of rows) { const li = document.createElement('li'); li.textContent = r.title; document.getElementById('items').append(li); }
+  });
+  document.getElementById('add').onclick = () => fetch(stub + '/rest/v1/items', { method: 'POST', headers: h, body: JSON.stringify({ title: 'New' }) })
+    .then(() => fetch(stub + '/rest/v1/missing'));
+}
+</script></body></html>
+HTML
+  cat > "$WORK/scenario.json" <<'JSON'
+{ "name": "items", "route": "/", "width": 800,
+  "stubs": [ { "path": "/rest/v1/items", "query": "select=*", "body": [ { "title": "From the stub" } ] },
+             { "method": "POST", "path": "/rest/v1/items", "status": 201, "echo": true } ],
+  "steps": [ { "waitFor": "text=From the stub" }, { "shot": "loaded" }, { "click": "#add" }, { "wait": 300 } ] }
+JSON
+  out=$(cd "$site" && SERVE="python3 -I -m http.server 4191 --bind 127.0.0.1" URL=http://127.0.0.1:4191 WAIT=20 OUT="$WORK/rs" \
+    REVIEW_ENV=$'WREN_A=1' "$KIT/review-serve.sh" start 2>&1)
+  check "review serve starts" "serving at http://127.0.0.1:4191" "$out"
+  out=$(URL=http://127.0.0.1:4191 node "$KIT/review-shoot.cjs" "$WORK/scenario.json" "$WORK/rs/shots" 2>&1); code=$?
+  check "review shoot flags the unstubbed call" "unstubbed: GET /rest/v1/missing" "$out"
+  check "review shoot exits 3 on unstubbed" "3" "$code"
+  res=$(cat "$WORK/rs/shots/items.json")
+  check "review shoot signed in" '"shots": [' "$res"
+  check "review shoot records the write" '"title": "New"' "$res"
+  check "review shoot took the shot" "items-loaded.png" "$(ls "$WORK/rs/shots")"
+  page=$(URL=http://127.0.0.1:4191 node -e "
+    const { chromium } = require('playwright');
+    (async () => { const b = await chromium.launch(); const p = await b.newPage();
+      await p.goto(process.env.URL); console.log(await p.textContent('#who')); await b.close(); })();")
+  check "review shoot pretend session stays in its browser" "signed out" "$page"
+  out=$(OUT="$WORK/rs" "$KIT/review-serve.sh" stop)
+  check "review serve stops" "stopped" "$out"
+  check "review serve stopped the app" "stopped" "$(curl -fsS http://127.0.0.1:4191 >/dev/null 2>&1 && echo running || echo stopped)"
+else
+  echo "skip: review-shoot.cjs end to end (no playwright)"
+fi
+
 # --- ship-issues.sh --------------------------------------------------------
 # A fake gh answers from fixtures: PR 7 closes issues 3 (a build issue) and 4 (a roadmap parent).
 mkdir -p "$WORK/bin"
