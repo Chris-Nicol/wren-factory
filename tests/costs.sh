@@ -39,10 +39,11 @@ run() { # id, name, event, branch, title, created, ended
   jq -nc '$ARGS.positional as $a | {id: ($a[0] | tonumber), name: $a[1], event: $a[2], head_branch: $a[3], display_title: $a[4],
     created_at: $a[5], updated_at: $a[6], status: "completed", conclusion: "success", run_attempt: 1}' --args "$@"
 }
-jobs() { # seconds for each job, or "skip"
-  jq -nc '{jobs: [$ARGS.positional[] | . as $s | {conclusion: (if $s == "skip" then "skipped" else "success" end),
+jobs() { # seconds for each job, "skip", or "queued" for one cancelled before it got a runner
+  jq -nc '{jobs: [$ARGS.positional[] | . as $s | {conclusion: (if $s == "skip" then "skipped" elif $s == "queued" then "cancelled" else "success" end),
+    runner_id: (if $s == "skip" or $s == "queued" then 0 else 9 end),
     started_at: "2026-03-02T10:00:00Z",
-    completed_at: ("2026-03-02T10:00:00Z" | fromdate + (if $s == "skip" then 0 else ($s | tonumber) end) | todate)}]}' --args "$@"
+    completed_at: ("2026-03-02T10:00:00Z" | fromdate + (if $s == "skip" or $s == "queued" then 0 else ($s | tonumber) end) | todate)}]}' --args "$@"
 }
 
 # One app: issue 5 is built, PR 7 ships it, and two pushes reach main. The
@@ -58,7 +59,7 @@ fixtures() {
     run 2 CI pull_request feat/5 PR 2026-03-02T10:10:00Z 2026-03-02T10:20:00Z
     run 3 Release workflow_dispatch next Release 2026-03-02T12:00:00Z 2026-03-02T12:05:00Z
   } | jq -s '{workflow_runs: .}' > "$FIX/o_app_actions_runs"
-  jobs 5 541 skip > "$FIX/o_app_actions_runs_1_jobs"
+  jobs 5 541 skip queued > "$FIX/o_app_actions_runs_1_jobs"
   jobs 60 61 10 > "$FIX/o_app_actions_runs_2_jobs"
   jobs 30 > "$FIX/o_app_actions_runs_3_jobs"
   echo '[{"timestamp": "2026-03-03T09:00:00Z", "activity_type": "push", "before": "bbb", "after": "ccc"},
@@ -77,7 +78,7 @@ fixtures
 fresh '{"repos": {"o/app": {"next": "abc"}}}'
 out=$(sync)
 check "quiet with no limits set" "" "$out"
-check "each job rounds up, skipped jobs are free" 11 "$(detail '.runs["o/app#1"].minutes')"
+check "each job rounds up, skipped and never-started jobs are free" 11 "$(detail '.runs["o/app#1"].minutes')"
 check "a build run finds its issue by title" 5 "$(detail '.runs["o/app#1"].issue')"
 check "a CI run finds its PR and issue" '[7,5]' "$(detail '.runs["o/app#2"] | [.pr, .issue]')"
 check "issue total" '{"minutes":15,"build_minutes":11}' "$(detail '.by_issue["o/app#5"]')"
