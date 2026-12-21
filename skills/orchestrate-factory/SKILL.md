@@ -90,6 +90,31 @@ An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill w
 
 Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
+## Crew metrics
+
+`metrics.sh`, beside this file, works out from GitHub's history where each issue's time went. Run it on the 08:00 sweep and just before the Sunday programme note, after your own write to the state file:
+
+`metrics.sh /mnt/project-files/factory/metrics.json /mnt/project-files/factory/state.json {owner/repo of every factory app}`
+
+It keeps one record per issue in `metrics.json` and sets the state file's `metrics` key to `this_week` and `last_week`. Keep that key when you write the state file, and never fill it in by hand. Exit code 1 means GitHub wouldn't serve the issues it names; the next run tries them again, so mention it only if the Sunday run misses some.
+
+The phases, in clock hours, nights included:
+
+| Phase | From, to | Whose time |
+|---|---|---|
+| `defining` | `stage: defining` to `stage: ready` | The director and define-feature, or a queue: a child waiting on its blockers counts here |
+| `building` | `stage: ready` to the PR, less `answering` | The crew |
+| `answering` | A `needs-` label on, to off, before the PR | The director |
+| `review` | PR opened to merged | Mostly the director, plus CI and the pre-ask reviewer |
+| `release` | Merged to `stage: shipped` | The director |
+
+**In the Sunday note**, give the slowdown in at most four lines, from `metrics` only:
+
+- Where the time went: the `slowest` phase, its `total_hours` and median, against last week. Name whose time it was, the director's included.
+- The `longest` single wait, with its issue linked.
+- Failed builds, questions, reworked PRs and PRs that clashed with `next`, as counts, linking the issues when there are three or fewer. Leave out any that are zero. `builds_with_nothing_to_do` over two is worth a line: something is readying issues that already have a PR.
+- One suggestion, only if a number changed for the worse or a count repeats. With fewer than five issues shipped, say there's too little to compare.
+
 ## Costs
 
 `costs.sh`, beside this file, records what the factory uses: GitHub Actions minutes per issue and release, and Netlify credits per release. On each hourly sweep, once you have written the state file, run it with the state file and every factory repo (`costs.sh /mnt/project-files/factory/state.json owner/repo …`). It keeps the detail in `factory/costs.json` and a summary under `costs` in the state file. Never edit either by hand, apart from `costs.allowance`. Skip it on quick checks.
