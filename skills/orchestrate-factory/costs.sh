@@ -9,8 +9,8 @@
 # and gives each warning once. Needs gh (REST only), jq and GNU date.
 #
 # - Minutes are GitHub's billed minutes: every job that ran, rounded up to a
-#   whole minute, reruns included. Public repos are free, so they count nothing.
-#   GitHub's own meter may round differently, so treat the total as a ceiling.
+#   whole minute, reruns included. A job skipped, or cancelled before a runner
+#   picked it up, is free. So are public repos.
 # - Credits are 15 for each push to main that Netlify builds: the repo has a
 #   netlify.toml and the push changed something its `ignore` line watches.
 #   Traffic and functions also use credits, and only Netlify can see those.
@@ -63,7 +63,7 @@ pages() { # path (with a query string), jq filter for the items
 
 job_minutes() { # repo, run id, attempt
   pages "repos/$1/actions/runs/$2/jobs?filter=all" .jobs | jq -sc --arg key "$1#$2" --argjson attempt "$3" '
-    [.[] | select(.conclusion != "skipped" and .started_at != null and .completed_at != null)
+    [.[] | select(.conclusion != "skipped" and (.runner_id // 0) != 0 and .completed_at != null)
       | ((.completed_at | fromdate) - (.started_at | fromdate)) / 60 | ceil | if . < 1 then 1 else . end]
     | {key: $key, attempt: $attempt, minutes: (add // 0)}'
 }

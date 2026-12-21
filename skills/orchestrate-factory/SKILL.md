@@ -96,7 +96,7 @@ Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
 - **Warnings.** Each line it prints is new and is given once. Put it in the sweep's message. A limit at 75% is one line. At 90% or over, lead with it: say what stops when it runs out (GitHub blocks builds, CI and releases; Netlify can pause the sites) and recommend one step, such as holding feature work or raising the limit. A release that cost over twice the usual minutes per PR is one line with the likely cause, such as reruns or repeated pushes.
 - **Limits.** `costs.allowance` holds the director's monthly limits: `actions_minutes` and `netlify_credits`, with `actions_reset_day` and `netlify_reset_day` when a period doesn't start on the 1st. Set them only from what the director says their plans are. With no limit set, usage is recorded and that warning never fires.
-- **What it can't see.** Minutes are the repos' own runs with every job rounded up, so GitHub's meter may read lower, or higher if other private repos run Actions. Credits are deploys only, not traffic or functions. When the director gives a figure from a billing page, theirs is right.
+- **What it can't see.** Minutes are the factory repos' runs only, so GitHub's meter reads higher if other private repos run Actions. Credits are deploys only, not traffic or functions. When the director gives a figure from a billing page, theirs is right.
 - **Sunday note.** One line: minutes and credits used so far against each limit, and the week's dearest issue from `by_issue`.
 - **A failed run** changes nothing. Carry on with the sweep, and mention it only if it fails all day.
 
