@@ -615,5 +615,102 @@ out=$(wake workflow_run '{"action":"completed","workflow_run":{"name":"Build","c
 out=$(wake workflow_run '{"action":"completed","workflow_run":{"name":"Release","conclusion":"success","id":557}}')
 check "wake on a release" "release: o/app run 557 success" "$out"
 
+# --- metrics.sh --------------------------------------------------------------
+# A fake gh serves files named after the path, with / ? & as _.
+METRICS="$KIT/../skills/orchestrate-factory/metrics.sh"
+api="$WORK/api"
+mkdir -p "$api" "$WORK/mbin"
+cat > "$WORK/mbin/gh" <<SH
+#!/usr/bin/env bash
+f="$api/\$(tr '/?&' '___' <<<"\$2")"
+[ -f "\$f" ] || { echo "no \$2" >&2; exit 1; }
+cat "\$f"
+SH
+chmod +x "$WORK/mbin/gh"
+serve() { cat > "$api/$(tr '/?&' '___' <<<"$1")"; }
+metrics() { PATH="$WORK/mbin:$PATH" NOW="$1" "$METRICS" "$WORK/metrics.json" "$WORK/state.json" o/app 2>&1; }
+ev() { printf '{"event":"%s","created_at":"%s","label":{"name":"%s"}}' "$1" "$2" "$3"; }
+
+serve "repos/o/app/issues?state=all&per_page=100&page=1" <<'JSON'
+[{"number":1,"state":"closed","updated_at":"2026-12-10T18:00:00Z","labels":[{"name":"stage: ready"},{"name":"stage: shipped"}]},
+ {"number":2,"state":"open","updated_at":"2026-12-10T18:00:00Z","labels":[{"name":"stage: defining"},{"name":"roadmap"}]},
+ {"number":3,"state":"open","updated_at":"2026-12-10T18:00:00Z","labels":[{"name":"stage: idea"}]},
+ {"number":4,"state":"closed","updated_at":"2026-12-10T18:00:00Z","labels":[{"name":"stage: defining"}]},
+ {"number":9,"state":"open","pull_request":{},"updated_at":"2026-12-10T18:00:00Z","labels":[{"name":"stage: review"}]}]
+JSON
+serve repos/o/app/issues/1 <<'JSON'
+{"number":1,"title":"A page","closed_at":"2026-12-10T18:00:00Z","labels":[{"name":"stage: ready"},{"name":"stage: shipped"},{"name":"big"},{"name":"lane: feature"}]}
+JSON
+# Defined at 08:00, ready at 10:00. The first build failed, was rerun, and
+# asked a question that took an hour. The second opened PR 9 at 12:10.
+serve "repos/o/app/issues/1/timeline?&per_page=100&page=1" <<JSON
+[$(ev labeled 2026-12-10T08:00:00Z "stage: defining"),
+ $(ev labeled 2026-12-10T10:00:00Z "stage: ready"),
+ $(ev labeled 2026-12-10T10:10:00Z needs-boss),
+ $(ev unlabeled 2026-12-10T11:10:00Z needs-boss),
+ $(ev labeled 2026-12-10T12:00:00Z "stage: ready"),
+ {"event":"cross-referenced","created_at":"2026-12-10T12:10:00Z","source":{"issue":{"number":9,"pull_request":{},"repository":{"full_name":"o/app"},"body":"Closes #1\nSpec"}}},
+ {"event":"cross-referenced","created_at":"2026-12-10T12:10:00Z","source":{"issue":{"number":10,"pull_request":{},"repository":{"full_name":"o/app"},"body":"Refs #1, closes #12"}}},
+ {"event":"cross-referenced","created_at":"2026-12-10T12:10:00Z","source":{"issue":{"number":11,"pull_request":{},"repository":{"full_name":"o/app"},"body":"Closes #1"}}},
+ $(ev labeled 2026-12-10T18:00:00Z "stage: shipped")]
+JSON
+serve "repos/o/app/actions/workflows/build.yml/runs?created=2026-12-10T10:00:00Z..2026-12-10T10:02:00Z&per_page=100" <<'JSON'
+{"workflow_runs":[
+ {"id":50,"display_title":"A page","status":"completed","conclusion":"success","run_attempt":2,"created_at":"2026-12-10T10:00:05Z","run_started_at":"2026-12-10T10:05:00Z","updated_at":"2026-12-10T10:11:00Z"},
+ {"id":51,"display_title":"Another","status":"completed","conclusion":"success","run_attempt":1,"created_at":"2026-12-10T10:00:04Z","run_started_at":"2026-12-10T10:00:04Z","updated_at":"2026-12-10T10:05:00Z"},
+ {"id":52,"display_title":"A page","status":"completed","conclusion":"skipped","run_attempt":1,"created_at":"2026-12-10T10:00:03Z","run_started_at":"2026-12-10T10:00:03Z","updated_at":"2026-12-10T10:00:04Z"}]}
+JSON
+serve repos/o/app/actions/runs/50/attempts/1 <<'JSON'
+{"id":50,"display_title":"A page","status":"completed","conclusion":"failure","run_attempt":1,"created_at":"2026-12-10T10:00:05Z","run_started_at":"2026-12-10T10:00:05Z","updated_at":"2026-12-10T10:03:05Z"}
+JSON
+serve "repos/o/app/actions/workflows/build.yml/runs?created=2026-12-10T12:00:00Z..2026-12-10T12:02:00Z&per_page=100" <<'JSON'
+{"workflow_runs":[{"id":53,"display_title":"An old title","status":"completed","conclusion":"success","run_attempt":1,"created_at":"2026-12-10T12:00:05Z","run_started_at":"2026-12-10T12:00:05Z","updated_at":"2026-12-10T12:12:05Z"}]}
+JSON
+serve repos/o/app/pulls/9 <<'JSON'
+{"number":9,"state":"closed","created_at":"2026-12-10T12:10:00Z","merged_at":"2026-12-10T15:10:00Z","head":{"repo":{"full_name":"o/app"}}}
+JSON
+serve repos/o/app/pulls/11 <<'JSON'
+{"number":11,"state":"open","created_at":"2026-12-10T09:00:00Z","merged_at":null,"head":{"repo":{"full_name":"stranger/app"}}}
+JSON
+serve "repos/o/app/pulls/9/commits?&per_page=100&page=1" <<'JSON'
+[{"parents":[{}],"commit":{"message":"Build","committer":{"date":"2026-12-10T12:09:00Z"}}},
+ {"parents":[{}],"commit":{"message":"Same build, still pushing","committer":{"date":"2026-12-10T12:11:00Z"}}},
+ {"parents":[{}],"commit":{"message":"Tidy\n\nWren-Review: fix","committer":{"date":"2026-12-10T12:30:00Z"}}},
+ {"parents":[{},{}],"commit":{"message":"Merge next","committer":{"date":"2026-12-10T13:00:00Z"}}},
+ {"parents":[{}],"commit":{"message":"Change what the director asked","committer":{"date":"2026-12-10T14:00:00Z"}}}]
+JSON
+echo '{"repos":{"o/app":{}},"waiting":2}' > "$WORK/state.json"
+echo '{"issues":{"o/app#4":{"title":"parked"},"o/other#1":{"title":"kept","shipped_at":null,"builds":[],"rework_at":[],"clashes_at":[]}}}' > "$WORK/metrics.json"
+
+out=$(metrics 2026-12-11T00:00:00Z); code=$?
+check "metrics exits 0" "0" "$code"
+m() { jq -c "$1" "$WORK/metrics.json"; }
+check "metrics only staged work, other repos kept, dropped work gone" '["o/app#1","o/other#1"]' "$(m '.issues | keys')"
+check "metrics hours per phase" '{"defining":2,"building":1.17,"answering":1,"review":3,"release":2.83}' "$(m '.issues["o/app#1"].hours')"
+check "metrics time on the director" "1" "$(m '.issues["o/app#1"].needs_director_hours')"
+check "metrics builds, reruns and a renamed issue" '[[50,"failed",3],[50,"asked",6],[53,"ok",12]]' "$(m '[.issues["o/app#1"].builds[] | [.run, .result, .minutes]]')"
+check "metrics rework leaves out the build and the reviewer" '["2026-12-10T14:00:00Z"]' "$(m '.issues["o/app#1"].rework_at')"
+check "metrics clashes with next" '["2026-12-10T13:00:00Z"]' "$(m '.issues["o/app#1"].clashes_at')"
+check "metrics counts only the PR that closes it, not a fork's" '[9]' "$(m '.issues["o/app#1"].prs')"
+check "metrics stage, size, lane" '["shipped","big","feature"]' "$(m '.issues["o/app#1"] | [.stage, .size, .lane]')"
+s() { jq -c "$1" "$WORK/state.json"; }
+check "metrics keeps the rest of the state file" '[2,{"o/app":{}}]' "$(s '[.waiting, .repos]')"
+check "metrics week" '[1,"review","o/app#1",["o/app#1"],["o/app#1"],1]' \
+  "$(s '.metrics.this_week | [.shipped, .slowest, .longest.issue, .failed_builds, .reworked, .clashed]')"
+check "metrics empty week" '[0,null,null,[]]' "$(s '.metrics.last_week | [.shipped, .slowest, .longest, .failed_builds]')"
+
+out=$(metrics 2026-12-18T00:00:00Z)
+check "metrics rolls into last week" '[0,1]' "$(s '.metrics | [.this_week.shipped, .last_week.shipped]')"
+
+# A read GitHub refuses keeps the old record and is tried again next time.
+serve "repos/o/app/issues?state=all&per_page=100&page=1" <<'JSON'
+[{"number":1,"state":"open","updated_at":"2026-12-19T18:00:00Z","labels":[{"name":"stage: shipped"}]}]
+JSON
+rm "$api/repos_o_app_pulls_9"
+out=$(metrics 2026-12-20T00:00:00Z); code=$?
+check "metrics names a miss" "Not read: o/app#1" "$out"
+check "metrics exits 1 on a miss" "1" "$code"
+check "metrics keeps the old record on a miss" '["2026-12-18T00:00:00Z",[9]]' "$(m '[.updated_at, .issues["o/app#1"].prs]')"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
