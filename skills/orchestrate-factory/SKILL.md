@@ -90,12 +90,22 @@ An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill w
 
 Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
+## Costs
+
+`costs.sh`, beside this file, records what the factory uses: GitHub Actions minutes per issue and release, and Netlify credits per release. On each hourly sweep, once you have written the state file, run it with the state file and every factory repo (`costs.sh /mnt/project-files/factory/state.json owner/repo …`). It keeps the detail in `factory/costs.json` and a summary under `costs` in the state file. Never edit either by hand, apart from `costs.allowance`. Skip it on quick checks.
+
+- **Warnings.** Each line it prints is new and is given once. Put it in the sweep's message. A limit at 75% is one line. At 90% or over, lead with it: say what stops when it runs out (GitHub blocks builds, CI and releases; Netlify can pause the sites) and recommend one step, such as holding feature work or raising the limit. A release that cost over twice the usual minutes per PR is one line with the likely cause, such as reruns or repeated pushes.
+- **Limits.** `costs.allowance` holds the director's monthly limits: `actions_minutes` and `netlify_credits`, with `actions_reset_day` and `netlify_reset_day` when a period doesn't start on the 1st. Set them only from what the director says their plans are. With no limit set, usage is recorded and that warning never fires.
+- **What it can't see.** Minutes are the repos' own runs with every job rounded up, so GitHub's meter may read lower, or higher if other private repos run Actions. Credits are deploys only, not traffic or functions. When the director gives a figure from a billing page, theirs is right.
+- **Sunday note.** One line: minutes and credits used so far against each limit, and the week's dearest issue from `by_issue`.
+- **A failed run** changes nothing. Carry on with the sweep, and mention it only if it fails all day.
+
 ## Health page
 
 The factory's health page is one Claude artefact that shows what waits on the director and for how long, what is stuck, every repo's queue, what you cost to run and when each token expires. `templates/health/SCHEMA.md` in the wren-factory repo is the contract. Its own data sits in `factory/health.json` in the project's shared files, beside the state file. `health.py` is in this skill's folder.
 
 - **Every wake**, as it ends: `health.py wake --health {health.json} --kind {sweep|"quick check"|"pr event"|handover|reply|other}`, with `--acted` if you changed something or told the director something.
-- **Every hourly sweep**, after the state file is written: `health.py snapshot --state {state.json} --health {health.json} --director {director} --out {a file in your working directory}`. Write that file to the page as `health/now` with `db_write_files` (op `set`, `ifVersion` = `version` in health.json, left out the first time), then save the version it returns as `version`. On a conflict, read the version with `db_get` (`as_file: true`) and write once more. Quick checks skip this. If it fails, carry on with the sweep: the page says itself when it's out of date.
+- **Every hourly sweep**, after the state file is written and `costs.sh` has run: `health.py snapshot --state {state.json} --health {health.json} --director {director} --out {a file in your working directory}`. Write that file to the page as `health/now` with `db_write_files` (op `set`, `ifVersion` = `version` in health.json, left out the first time), then save the version it returns as `version`. On a conflict, read the version with `db_get` (`as_file: true`) and write once more. Quick checks skip this. If it fails, carry on with the sweep: the page says itself when it's out of date.
 - **The last sweep of the day, and before a weekly handover:** read your own thread's latest `result` event (`list_events` on this session, `kinds: ["result"]`, limit 100) and log it: `health.py cost --health {health.json} --session {id} --total {total_cost_usd} --context {tokens in the last entry of usage.iterations: input, cache read and cache creation added up}`. If it can't be read, skip it. Never guess a figure.
 - **Expiring tokens.** The snapshot prints a line for each token within 31 days of expiry. Tell the director once, in the next morning call: which token, which repo, the date and where to renew it. Mark it `told` in health.json's `secrets`. When they renew one, update `expires` and clear `told`. When a workflow starts using a secret that isn't listed, add it. Only names and dates go in, never a value.
 - **The Sunday note** ends with the page's link, after a line on what you cost that week.
