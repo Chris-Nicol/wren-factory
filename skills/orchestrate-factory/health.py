@@ -160,7 +160,9 @@ def repo_rows(repo, director, needs, now, get=gh):
             since = labelled_at(events, f"stage: {stage}") or since
             if needs in labels:
                 waiting.append(row(x, "Needs your answer", labelled_at(events, needs) or since, counts=True))
-            elif parent and stage == "review":
+            elif parent and stage == "review" and not any(
+                    re.search(rf"\b(close[sd]?|fix(es|ed)?|resolve[sd]?) #{x['number']}\b", h, re.I) for h in pr_heads):
+                # With a PR open that closes it, the PR is the ask.
                 waiting.append(row(x, "Yours to review and close", since, counts=False))
         has_pr = any(re.search(rf"#{x['number']}\b", h) for h in pr_heads)
         if stage == "ready" and not parent and not has_pr and needs not in labels:

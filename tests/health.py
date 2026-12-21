@@ -84,6 +84,12 @@ class Waiting(unittest.TestCase):
         _, waiting, _ = run([issue(3, "roadmap", "stage: review")], {3: [labelled("stage: review", "2026-01-04T00:00:00Z")]})
         self.assertEqual((waiting[0]["since"], waiting[0]["counts"]), ("2026-01-04T00:00:00Z", False))
 
+    def test_parent_with_an_open_pr_is_asked_once(self):
+        rows = [issue(3, "roadmap", "stage: review"), issue(4, pr=True)]
+        whys = lambda body: sorted(w["why"] for w in run(rows, prs={4: {"body": body}})[1])
+        self.assertEqual(whys("Closes #3."), ["Ready to merge"])
+        self.assertEqual(whys("See #3."), ["Ready to merge", "Yours to review and close"])
+
     def test_strangers_issues_are_left_out(self):
         row, waiting, _ = run([issue(4, "needs-owner", user="stranger")])
         self.assertEqual((row["queue"], waiting), ([], []))

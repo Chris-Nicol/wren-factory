@@ -21,7 +21,7 @@ One Claude artefact made from `index.html` in this folder, declaring `db`. It is
 - **Question:** when the needs label was last added.
 - **Pull request to merge or sign off:** when its last check finished. Drafts, small PRs that merge themselves, kit bumps and PRs from anyone the factory doesn't trust are left out.
 - **Release:** the oldest unreleased commit, once no pull request is open.
-- **Roadmap parent to review:** when it reached `stage: review`. It doesn't count to the review cap.
+- **Roadmap parent to review:** when it reached `stage: review`, unless an open pull request closes it: then the pull request is the ask. It doesn't count to the review cap.
 
 ## `factory/health.json` (in the project's shared files, never in a repo)
 - `slug`, `url`, `version`: the artefact, and the `health/now` version last written.
