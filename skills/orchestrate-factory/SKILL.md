@@ -90,6 +90,17 @@ An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill w
 
 Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
+## Health page
+
+The factory's health page is one Claude artefact that shows what waits on the director and for how long, what is stuck, every repo's queue, what you cost to run and when each token expires. `templates/health/SCHEMA.md` in the wren-factory repo is the contract. Its own data sits in `factory/health.json` in the project's shared files, beside the state file. `health.py` is in this skill's folder.
+
+- **Every wake**, as it ends: `health.py wake --health {health.json} --kind {sweep|"quick check"|"pr event"|handover|reply|other}`, with `--acted` if you changed something or told the director something.
+- **Every hourly sweep**, after the state file is written: `health.py snapshot --state {state.json} --health {health.json} --director {director} --out {a file in your working directory}`. Write that file to the page as `health/now` with `db_write_files` (op `set`, `ifVersion` = `version` in health.json, left out the first time), then save the version it returns as `version`. On a conflict, read the version with `db_get` (`as_file: true`) and write once more. Quick checks skip this. If it fails, carry on with the sweep: the page says itself when it's out of date.
+- **The last sweep of the day, and before a weekly handover:** read your own thread's latest `result` event (`list_events` on this session, `kinds: ["result"]`, limit 100) and log it: `health.py cost --health {health.json} --session {id} --total {total_cost_usd} --context {tokens in the last entry of usage.iterations: input, cache read and cache creation added up}`. If it can't be read, skip it. Never guess a figure.
+- **Expiring tokens.** The snapshot prints a line for each token within 31 days of expiry. Tell the director once, in the next morning call: which token, which repo, the date and where to renew it. Mark it `told` in health.json's `secrets`. When they renew one, update `expires` and clear `told`. When a workflow starts using a secret that isn't listed, add it. Only names and dates go in, never a value.
+- **The Sunday note** ends with the page's link, after a line on what you cost that week.
+- **No page yet** (`slug` missing from health.json): publish `templates/health/index.html` from wren-factory `main` as "{Factory} health" with the `db` capability, writable by the owner only, and save its `slug` and `url` in health.json. The link never goes in a repo.
+
 ## Kit bumps
 
 Every factory app pins the shared kit to a tag in its `.github/workflows/`. The state file's `kit` entry holds the latest release you have seen, the canary repo (`kit.canary`: the one the director picked, or else the factory repo with the most PRs merged into `next` in the last 30 days) and each repo's pin.

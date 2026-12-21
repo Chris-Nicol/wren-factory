@@ -1,0 +1,29 @@
+# Factory health page: data contract
+
+One Claude artefact made from `index.html` in this folder, declaring `db`. It is read-only: the orchestrator writes one document on each hourly sweep and the page redraws. How long something has waited is worked out on the page from `since`, so it stays right between sweeps.
+
+## `health/now` (written by `skills/orchestrate-factory/health.py snapshot`)
+| field | meaning |
+| --- | --- |
+| `generated_at` | ISO time of the sweep. Over two hours old in core hours, the page says a sweep was missed |
+| `waiting` | What waits on the director, longest first: `repo`, `number` (null for a release), `title`, `url`, `why`, `since`, `counts` (true if it counts to the review cap) |
+| `stuck` | The same fields, for a PR with failing checks or a ready issue with no PR after 60 minutes |
+| `building` | How many issues are at `stage: building` |
+| `repos` | Per repo: `queue` (open issues the director raised: `number`, `title`, `url`, `stage`, `since`, `parent`, `lane`, `needs`), `ahead` (commits on `next` not on `main`) and `release` |
+| `failed` | Repos that couldn't be read this time |
+| `secrets` | From health.json, with `days_left` and `warn` (31 days or less) |
+| `usage` | `days`: the last seven London days, each with wakes by `kinds`, `idle` (wakes that found nothing) and `cost`. `threads`: the last two threads' context size at first and last reading, and total |
+| `metrics`, `costs` | Copied from the state file's keys of the same name, null until something writes them. The page shows Crew pace once `metrics.this_week` exists, and Builds and releases once `costs.used` does |
+
+`release` is `none`, `due`, `held` (a pull request is still open) or `housekeeping` (only workflow files, specs and docs are unreleased, so no release is needed).
+
+## When an item starts waiting
+- **Question:** when the needs label was last added.
+- **Pull request to merge or sign off:** when its last check finished. Drafts, small PRs that merge themselves, kit bumps and PRs from anyone the factory doesn't trust are left out.
+- **Release:** the oldest unreleased commit, once no pull request is open.
+- **Roadmap parent to review:** when it reached `stage: review`. It doesn't count to the review cap.
+
+## `factory/health.json` (in the project's shared files, never in a repo)
+- `slug`, `url`, `version`: the artefact, and the `health/now` version last written.
+- `secrets`: a list of `name`, `repo`, `expires` (`YYYY-MM-DD` or null), `estimate` (true when the date is worked out, not read), `note` (shown when there is no date), `told`. Names and dates only, never a value.
+- `wakes`: `at`, `kind`, `acted`. `costs`: `at`, `session`, `total_usd` (that thread's running total at list price), `context` (tokens re-read on its last turn). Both are kept for 35 days.
