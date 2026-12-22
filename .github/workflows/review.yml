@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
       id-token: write
     outputs:
       run: ${{ steps.find.outputs.run }}
@@ -95,6 +96,16 @@ jobs:
             git log -1 --format=%B "$HEAD_SHA"
             echo "WREN_EOF"
           } >> "$GITHUB_OUTPUT"
+      - name: Find the commit the reviewer last checked
+        id: reviewed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- wren-review -->"))][0].body // ""' \
+            | grep -oE 'Checked at [0-9a-f]{7,}' | head -1 | cut -d' ' -f3 || true)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - id: find
         env:
           TRUSTED: ${{ steps.trust.outputs.ok }}
@@ -103,6 +114,8 @@ jobs:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           BODY: ${{ github.event.pull_request.body }}
           HEAD_MESSAGE: ${{ steps.head.outputs.message }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEWED: ${{ steps.reviewed.outputs.sha }}
         run: .wren-kit/kit/review-find.sh
       - id: prompt
         if: steps.find.outputs.run == 'true'

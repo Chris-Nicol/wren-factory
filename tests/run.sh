@@ -381,6 +381,10 @@ out=$(TRUSTED=true SERVE='' SIZE=medium BODY="Closes #12" rfind)
 check "review skips without serve" "no review.serve" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_MESSAGE=$'Fix the empty state\n\nWren-Review: fix' rfind)
 check "review skips its own fix" "reviewer's own fix" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_SHA=abcdef1234 REVIEWED=abcdef1 rfind)
+check "review skips a reviewed commit" "already reviewed at abcdef1" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_SHA=1234567890 REVIEWED=abcdef1 rfind)
+check "review runs on a new commit" "run=true" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Refs #12" rfind)
 check "review needs a closed issue" "closes no issue" "$out"
 
