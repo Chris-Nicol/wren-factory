@@ -9,6 +9,10 @@
 # A PR that edits, renames or deletes a test already on the base branch is
 # never small and waits for the director (kit/tests.sh).
 #
+# Where the app sets gate.self_merge: medium, a PR that measures medium may
+# merge itself too (kit/verdict.sh), unless it changes existing tests or the
+# factory's own rules and checks (kit/ask.sh).
+#
 # Settings come from .github/factory.yml on the PR's base branch, so a PR
 # can't loosen the gate that judges it.
 name: Small-change gate
@@ -17,8 +21,11 @@ on:
   workflow_call:
     outputs:
       small:
-        description: "true when the PR may merge itself once the app's checks pass"
+        description: "true when the PR meets the small rules, or is a kit bump"
         value: ${{ jobs.gate.outputs.small }}
+      merges:
+        description: "true when the PR may merge itself once the app's checks, and the reviewer where it's on, pass"
+        value: ${{ jobs.gate.outputs.merges }}
       reason:
         value: ${{ jobs.gate.outputs.reason }}
       files:
@@ -42,6 +49,7 @@ jobs:
       id-token: write
     outputs:
       small: ${{ steps.verdict.outputs.small }}
+      merges: ${{ steps.verdict.outputs.merges }}
       reason: ${{ steps.verdict.outputs.reason }}
       files: ${{ steps.size.outputs.files }}
       lines: ${{ steps.size.outputs.lines }}
@@ -120,9 +128,22 @@ jobs:
           # An empty setting keeps the script's default.
           if [ -z "$TESTS" ]; then unset TESTS; fi
           .wren-kit/kit/tests.sh "origin/$BASE_REF" "$HEAD_SHA"
+      - name: Check for changes to the factory's rules and checks
+        # Only where medium PRs merge themselves; elsewhere they all wait.
+        id: ask
+        if: steps.config.outputs.self_merge == 'medium'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ASK: ${{ steps.config.outputs.ask }}
+          KIT_BUMP: ${{ steps.pin.outputs.kit_bump }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          DIRECTOR: ${{ steps.config.outputs.director }}
+        run: .wren-kit/kit/ask.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: verdict
         env:
           MEASURED_SMALL: ${{ steps.size.outputs.small }}
+          SIZE: ${{ steps.size.outputs.size }}
           SIZE_REASON: ${{ steps.size.outputs.reason }}
           TRUSTED: ${{ steps.trust.outputs.ok }}
           TRUST_REASON: ${{ steps.trust.outputs.reason }}
@@ -131,19 +152,11 @@ jobs:
           KIT_REASON: ${{ steps.pin.outputs.kit_reason }}
           TESTS_CHANGED: ${{ steps.tests.outputs.changed }}
           TESTS_REASON: ${{ steps.tests.outputs.reason }}
-        run: |
-          small=$MEASURED_SMALL
-          reason=$SIZE_REASON
-          if [ "$KIT_BUMP" = "true" ]; then small=true; reason=$KIT_REASON; fi
-          if [ "$TESTS_CHANGED" = "true" ]; then small=false; reason="$TESTS_REASON; $reason"; fi
-          if [ "$NEW" = "true" ]; then small=false; reason="adds the kit settings; $reason"; fi
-          if [ "$TRUSTED" != "true" ]; then small=false; reason="$TRUST_REASON; $reason"; fi
-          echo "small=$small" >> "$GITHUB_OUTPUT"
-          echo "reason=$reason" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Small-change gate"
-            echo "small: **$small** ($reason)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          ASKS: ${{ steps.ask.outputs.asks }}
+          ASKS_REASON: ${{ steps.ask.outputs.reason }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          SELF_MERGE: ${{ steps.config.outputs.self_merge }}
+        run: .wren-kit/kit/verdict.sh
       - name: Label the measured size
         id: measure
         if: steps.trust.outputs.ok == 'true'
@@ -152,6 +165,7 @@ jobs:
           SIZE_REASON: ${{ steps.size.outputs.size_reason }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           DIRECTOR: ${{ steps.config.outputs.director }}
+          SELF_MERGE: ${{ steps.config.outputs.self_merge }}
         run: .wren-kit/kit/size.sh
       - name: Apply the size labels and tell the director
         if: steps.trust.outputs.ok == 'true'
@@ -166,9 +180,11 @@ jobs:
           NEEDS: ${{ steps.config.outputs.needs_label }}
           TESTS_CHANGED: ${{ steps.tests.outputs.changed }}
           TESTS_COMMENT: ${{ steps.tests.outputs.comment }}
+          ASKS: ${{ steps.ask.outputs.asks }}
+          ASKS_COMMENT: ${{ steps.ask.outputs.comment }}
         run: |
           # Make the gate's labels on first use; an existing label is left as it is.
-          for name in "size: small" "size: medium" "size: big" "tests changed"; do
+          for name in "size: small" "size: medium" "size: big" "tests changed" "settings changed"; do
             gh label create "$name" --repo "$GITHUB_REPOSITORY" --color ededed \
               --description "Set by the factory gate" >/dev/null 2>&1 || true
           done
@@ -177,12 +193,16 @@ jobs:
           if [ "$OVER" = true ]; then args+=(--add-label "$NEEDS"); fi
           if [ "$DROP_SMALL" = true ]; then args+=(--remove-label small); fi
           if [ "$TESTS_CHANGED" = true ]; then args+=(--add-label "tests changed"); fi
-          if [ "$OVER" != true ] && [ -n "$TESTS_COMMENT" ]; then args+=(--add-label "$NEEDS"); fi
+          if [ "$ASKS" = true ]; then args+=(--add-label "settings changed"); fi
+          if [ "$OVER" != true ] && [ -n "$TESTS_COMMENT$ASKS_COMMENT" ]; then args+=(--add-label "$NEEDS"); fi
           gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" "${args[@]}"
           if [ -n "$COMMENT" ]; then
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$COMMENT"
           fi
           if [ -n "$TESTS_COMMENT" ]; then
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$TESTS_COMMENT"
+          fi
+          if [ -n "$ASKS_COMMENT" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$ASKS_COMMENT"
           fi
           echo "size: **${LABEL#size: }**" >> "$GITHUB_STEP_SUMMARY"

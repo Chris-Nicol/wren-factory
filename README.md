@@ -12,7 +12,7 @@ Work moves through six stages, each a label on the issue:
 | Defining | `stage: defining` | define-feature asks what it needs, then writes a mock and a spec. |
 | Ready | `stage: ready` | The director agrees the spec and sets a size. This starts the build loop. |
 | Building | `stage: building` | Claude Code builds on a `feat/` branch, tests first. |
-| Review | `stage: review` | A PR into `next` runs CI and a preview. Small green PRs merge themselves; the rest wait for the director. |
+| Review | `stage: review` | A PR into `next` runs CI and a preview. Small green PRs merge themselves, and so do medium ones where the app allows it. Big ones wait for the director to try the preview. |
 | Shipped | `stage: shipped` | The director's Release workflow moves `main` to `next` and closes the issue. |
 
 `needs-chris` is a flag, not a stage: the work is waiting on the director's answer.
@@ -21,7 +21,7 @@ Each issue also has a lane. `lane: fix` is a small change with no new table or s
 
 The director's review time is the bottleneck, so it has a cap. When three PRs or questions are waiting on the director, no new feature starts until one clears. Fixes keep flowing, and the director can start anything anyway.
 
-An orchestrator (Wren) sweeps every factory repo hourly, and every few minutes while the director is working, chases anything sitting still and brings the director only what needs them: an answer, a merge, a sign-off or a release.
+An orchestrator (Wren) sweeps every factory repo hourly, and every few minutes while the director is working, chases anything sitting still and brings the director only what needs them: an answer, a sign-off or a release.
 
 ## Joining the factory
 
@@ -33,7 +33,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 
 | Path | What it is |
 | --- | --- |
-| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, merges, sign-offs and releases. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out. |
+| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |

@@ -33,10 +33,10 @@ The reviewer said it has a question but didn't write it. See the [run](${RUN_URL
 fi
 
 case "$verdict" in
-  ready) headline="**Pre-ask review: ready for you.** Every criterion was seen working." ;;
-  fixed) headline="**Pre-ask review: ready for you, after fixes.** The reviewer fixed what it found and checked again." ;;
-  asks) headline="**Pre-ask review: one question first.** It's on #${ISSUE:-?} with the \`${NEEDS:-needs-director}\` label." ;;
-  *) headline="**Pre-ask review: didn't finish.** Treat this PR as unreviewed." ;;
+  ready) headline="**Review: passed.** What to check on the preview, if anything, is marked below." ;;
+  fixed) headline="**Review: passed, after fixes.** The reviewer fixed what it found and checked again." ;;
+  asks) headline="**Review: one question first.** It's on #${ISSUE:-?} with the \`${NEEDS:-needs-director}\` label." ;;
+  *) headline="**Review: didn't finish.** Treat this PR as unreviewed." ;;
 esac
 
 # Screenshots go to the wren-shots branch, one folder per PR, so the comment
@@ -86,7 +86,12 @@ else
   details=$(sed -E 's#!\[([^]]*)\]\(shots/[^)]*\)#(\1: screenshot not saved)#g' <<<"$details")
 fi
 
+# The second line is what kit/review-read.sh reads: the verdict and the exact
+# commit. An unfinished review has none, so it never counts as a pass.
+stamp=""
+if [ -n "$verdict" ]; then stamp="<!-- wren-review-verdict: $verdict $HEAD_SHA -->"; fi
 body="$MARK
+$stamp
 $headline
 
 Checked at ${HEAD_SHA:0:7} by a fresh reviewer, not the builder. [Run](${RUN_URL:-}).

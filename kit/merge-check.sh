@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# The last look before a PR merges itself, from the PR as it is now rather
+# than as it was when the run started. A kit bump or a small PR labelled
+# `small` goes through on the gate's word. Any other PR must have no question
+# open for the director, and, where the reviewer is on and it measures medium,
+# a finished review of exactly this commit that passed. Anything missing or
+# unreadable holds the PR; nothing here ever counts as a pass by default.
+#
+# Environment: PR, HEAD_SHA (the commit the checks ran on), SMALL and MERGES
+# (the gate's outputs), SIZE (its measured size), KIT_BUMP, LABELS (the PR's
+# labels when the run started, comma list), SELF_MERGE, REVIEW_ON (the app's
+# review.serve, empty when off), NEEDS (the director's label), GH_TOKEN and
+# GITHUB_REPOSITORY. Prints ok=true|false and reason (also to GITHUB_OUTPUT).
+# Always exits 0.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=${GITHUB_REPOSITORY:?}
+: "${PR:?}" "${HEAD_SHA:?}" "${NEEDS:?}"
+
+finish() { # ok, reason
+  printf 'ok=%s\nreason=%s\n' "$1" "$2"
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then printf 'ok=%s\nreason=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; fi
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '### Merges itself: %s\n%s\n' "$1" "$2" >> "$GITHUB_STEP_SUMMARY"; fi
+  exit 0
+}
+has() { jq -e --arg l "$2" 'any(.labels[]; .name == $l)' <<<"$1" >/dev/null; }
+
+if [ "${KIT_BUMP:-}" = "true" ]; then finish true "kit bump"; fi
+if [ "${SMALL:-}" = "true" ] && [[ ",${LABELS:-}," == *",small,"* ]]; then finish true "small"; fi
+if [ "${MERGES:-}" != "true" ] || [ "${SELF_MERGE:-}" != "medium" ]; then
+  finish false "the gate says this one waits for the director"
+fi
+
+pr=$(gh api "repos/$REPO/pulls/$PR" 2>/dev/null) || finish false "couldn't read the PR"
+now=$(jq -r .head.sha <<<"$pr")
+if [ "$now" != "$HEAD_SHA" ]; then
+  finish false "the branch moved to ${now:0:7} after these checks ran; its checks must run first"
+fi
+if [ "$(jq -r .draft <<<"$pr")" != "false" ]; then finish false "the PR is a draft"; fi
+for label in "$NEEDS" "tests changed" "settings changed"; do
+  if has "$pr" "$label"; then finish false "the PR is labelled $label"; fi
+done
+
+issues=$(jq -r '.body // ""' <<<"$pr" | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true)
+for n in $issues; do
+  issue=$(gh api "repos/$REPO/issues/$n" 2>/dev/null) \
+    || finish false "couldn't read issue #$n (the app's automerge job needs issues: read)"
+  if has "$issue" "$NEEDS"; then finish false "issue #$n has a question waiting for the director"; fi
+done
+
+if [ -n "${REVIEW_ON:-}" ] && [ "${SIZE:-}" != "small" ]; then
+  review=$("$HERE/review-read.sh" "$PR" 2>/dev/null) || finish false "couldn't read the review"
+  sha=$(sed -n 's/^sha=//p' <<<"$review")
+  verdict=$(sed -n 's/^verdict=//p' <<<"$review")
+  if [ "$sha" != "$HEAD_SHA" ]; then finish false "no finished review of ${HEAD_SHA:0:7}"; fi
+  case "$verdict" in
+    ready|fixed) ;;
+    *) finish false "the reviewer has a question" ;;
+  esac
+  finish true "checks passed and the reviewer passed ${HEAD_SHA:0:7}"
+fi
+finish true "checks passed"

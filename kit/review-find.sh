@@ -4,18 +4,16 @@
 # GITHUB_OUTPUT).
 #
 # Run from the app's checkout. Environment: TRUSTED (from trust.sh merge),
-# SERVE (the app's review.serve), SIZE (the gate's measured size), LABELS
-# (comma list), BODY (the PR body), HEAD_MESSAGE (the head commit's message),
-# HEAD_SHA and REVIEWED (the short commit the reviewer's comment last checked).
+# SERVE (the app's review.serve), SIZE (the gate's measured size, whatever the
+# PR's `small` label says), BODY (the PR body), HEAD_SHA and REVIEWED (the commit the reviewer last gave a verdict
+# on; an unfinished review leaves it empty, so it runs again).
 # Always exits 0.
 set -euo pipefail
 
 TRUSTED=${TRUSTED:-false}
 SERVE=${SERVE:-}
 SIZE=${SIZE:-}
-LABELS=${LABELS:-}
 BODY=${BODY:-}
-HEAD_MESSAGE=${HEAD_MESSAGE:-}
 HEAD_SHA=${HEAD_SHA:-}
 REVIEWED=${REVIEWED:-}
 
@@ -28,12 +26,10 @@ if [ "$TRUSTED" != "true" ]; then
   reason="not a trusted PR"
 elif [ -z "$SERVE" ]; then
   reason="the app has no review.serve setting"
-elif [ "$SIZE" = "small" ] || [[ ",$LABELS," == *",small,"* ]]; then
+elif [ "$SIZE" = "small" ]; then
   reason="small PRs skip the reviewer"
 elif [ -z "$SIZE" ]; then
   reason="the gate didn't measure the PR"
-elif grep -qiE '^Wren-Review: ' <<<"$HEAD_MESSAGE"; then
-  reason="the head commit is the reviewer's own fix"
 elif [ -n "$REVIEWED" ] && [ -n "$HEAD_SHA" ] && [[ "$HEAD_SHA" == "$REVIEWED"* ]]; then
   reason="already reviewed at ${HEAD_SHA:0:7}"
 elif [ -z "$issue" ]; then

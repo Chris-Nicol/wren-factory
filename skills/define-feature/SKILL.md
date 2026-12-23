@@ -36,7 +36,7 @@ If the director relabels the issue, follow the new lane from that point. A fix r
 
 ## Fix lane
 
-A fix needs no Doc, mock or sign-off from the director. Settle the problem and the outcome in the chat, and ask a question only if the fix can't be specified without one. Then do Ready (step 5) straight away, without waiting for "ready": create the issue with the `small` and `lane: fix` labels, write a short spec (problem, outcome, acceptance criteria, test plan, out of scope), and add `stage: ready` once the spec has merged. Tell the director in one line that it's started and how to stop it: relabel it `lane: feature`, or remove `stage: ready`. The gate still measures the PR, so a fix that turns out bigger stops for the director like any other PR.
+A fix needs no Doc, mock or sign-off from the director. Settle the problem and the outcome in the chat, and ask a question only if the fix can't be specified without one. Then do Ready (step 5) straight away, without waiting for "ready": create the issue with the `small` and `lane: fix` labels, write a short spec (problem, outcome, acceptance criteria, test plan, out of scope), and add `stage: ready` once the spec has merged. Tell the director in one line that it's started and how to stop it: relabel it `lane: feature`, or remove `stage: ready`. The gate still measures the PR, so a fix that turns out bigger is handled by its measured size like any other PR.
 
 ## 3. Grill
 

@@ -61,6 +61,14 @@ check "config default skip" "skip_labels=roadmap" "$out"
 check "config default tools" "tools=Bash(npm:*),Bash(npx:*)" "$out"
 check "config no protected" $'protected=\n' "$out"
 check "config no tests keeps default" $'tests=\n' "$out"
+check "config self merge defaults to small" "self_merge=small" "$out"
+check "config no ask paths" $'ask=\n' "$out"
+printf 'app: M\ndirector: d\ngate:\n  self_merge: medium\n  ask:\n    - eslint\\.config\n    - e2e/\n' > "$WORK/medium.yml"
+mout=$("$KIT/config.sh" "$WORK/medium.yml")
+check "config self merge medium" "self_merge=medium" "$mout"
+check "config ask joined and anchored" 'ask=^(eslint\.config|e2e/)' "$mout"
+printf 'app: M\ndirector: d\ngate:\n  self_merge: big\n' > "$WORK/badmerge.yml"
+check "config refuses other self merge" "must be small or medium" "$("$KIT/config.sh" "$WORK/badmerge.yml" 2>&1)"
 check "config default big limits" $'big_files=20\nbig_lines=1000' "$out"
 
 printf 'director: x\n' > "$WORK/noapp.yml"
@@ -215,6 +223,109 @@ check "size big forecast measured medium" $'over=false\ndrop_small=false\ncommen
 out=$(size small "")
 check "size medium agreed measured small" "over=false" "$out"
 
+out=$(SELF_MERGE=medium size medium "small")
+check "size self-merging medium doesn't ask" $'over=false\ndrop_small=true' "$out"
+check "size self-merging medium says so" "It carries on as medium" "$out"
+out=$(SELF_MERGE=medium size big "small")
+check "size big still asks where medium merges" "over=true" "$out"
+
+# --- ask.sh ----------------------------------------------------------------
+git -C "$repo" checkout -q -b ask-base "$base"
+mkdir -p "$repo/src"
+printf '{"scripts":{"test":"vitest"},"dependencies":{"a":"1"}}' > "$repo/package.json"
+echo rules > "$repo/CLAUDE.md"; echo l > "$repo/lint.config.js"; echo s > "$repo/src/s.ts"
+abase=$(commit)
+ask() { (cd "$repo" && DIRECTOR=boss ASK='^(lint\.config)' "$KIT/ask.sh" "$abase" "$1"); }
+ask_on() { git -C "$repo" checkout -q -b "$1" "$abase"; }
+ask_on ask-none; echo x >> "$repo/src/s.ts"; mkdir -p "$repo/supabase"; echo x > "$repo/supabase/new.sql"
+printf '{"scripts":{"test":"vitest"},"dependencies":{"a":"2"}}' > "$repo/package.json"
+check "ask leaves the database and dependencies alone" "asks=false" "$(ask "$(commit)")"
+ask_on ask-scripts; printf '{"scripts":{"test":"true"},"dependencies":{"a":"1"}}' > "$repo/package.json"
+check "ask on package scripts" "package.json (scripts)" "$(ask "$(commit)")"
+ask_on ask-rules; git -C "$repo" rm -q CLAUDE.md
+check "ask on a deleted CLAUDE.md" "asks=true" "$(ask "$(commit)")"
+ask_on ask-app; echo x >> "$repo/lint.config.js"
+check "ask on the app's paths" "rules or checks: lint.config.js" "$(ask "$(commit)")"
+ask_on ask-ci; mkdir -p "$repo/.github"; echo x > "$repo/.github/factory.yml"; head=$(commit)
+out=$(ask "$head")
+check "ask on .github" "always waits for boss" "$out"
+out=$(LABELS="settings changed" ask "$head")
+check "ask no repeat comment" $'comment=\n' "$out"$'\n'
+check "ask lets a kit bump through" "asks=false" "$(KIT_BUMP=true ask "$head")"
+
+# --- verdict.sh ------------------------------------------------------------
+verdict() { env GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' TRUSTED=true SIZE_REASON=r "$@" "$KIT/verdict.sh"; }
+check "verdict small and labelled" $'small=true\nmerges=true' "$(verdict MEASURED_SMALL=true SIZE=small LABELS=x,small)"
+check "verdict small unlabelled waits by default" $'small=true\nmerges=false' "$(verdict MEASURED_SMALL=true SIZE=small)"
+check "verdict medium waits by default" "merges=false" "$(verdict SIZE=medium)"
+check "verdict medium" $'small=false\nmerges=true' "$(verdict SIZE=medium SELF_MERGE=medium)"
+check "verdict small unlabelled where medium merges" "merges=true" "$(verdict MEASURED_SMALL=true SIZE=small SELF_MERGE=medium)"
+check "verdict big" "merges=false" "$(verdict SIZE=big SELF_MERGE=medium)"
+check "verdict unmeasured" "merges=false" "$(verdict SELF_MERGE=medium)"
+check "verdict changed tests" $'merges=false\nreason=t; r' "$(verdict SIZE=medium SELF_MERGE=medium TESTS_CHANGED=true TESTS_REASON=t)"
+check "verdict changed rules" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium ASKS=true)"
+check "verdict untrusted" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium TRUSTED=false)"
+check "verdict new settings" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium NEW=true)"
+check "verdict kit bump" $'small=true\nmerges=true' "$(verdict SIZE=medium KIT_BUMP=true KIT_REASON=k)"
+
+# --- review-read.sh and merge-check.sh -------------------------------------
+# A fake gh serves the PR, its issue and its comments from files, applying --jq.
+mkdir -p "$WORK/gbin" "$WORK/gapi"
+cat > "$WORK/gbin/gh" <<GH
+#!/usr/bin/env bash
+jq=.
+for a in "\$@"; do
+  case "\$a" in repos/*) path=\${a%%\\?*} ;; esac
+  [ "\${prev:-}" = --jq ] && jq=\$a
+  prev=\$a
+done
+cat "$WORK/gapi/\$(tr / _ <<<"\$path")" 2>/dev/null | jq -r "\$jq"
+exit "\${PIPESTATUS[0]}"
+GH
+chmod +x "$WORK/gbin/gh"
+gapi() { cat > "$WORK/gapi/repos_me_app_$1"; }
+sha1=$(printf 'a%.0s' $(seq 40)); sha2=$(printf 'b%.0s' $(seq 40))
+pull() { jq -n --arg sha "$1" --arg l "${2:-}" --arg b "${3-Closes #3}" \
+  '{draft:false, head:{sha:$sha}, body:$b, labels:[$l | select(. != "") | {name:.}]}' | gapi pulls_7; }
+issue() { jq -n --arg l "$1" '{labels:[{name:$l}]}' | gapi issues_3; }
+comment() { jq -n --arg u "$1" --arg v "$2" '[{user:{login:"boss"},body:"hello"},{user:{login:$u},body:("<!-- wren-review -->\n" + $v + "\n**Review**")}]' | gapi issues_7_comments; }
+mc() { env PATH="$WORK/gbin:$PATH" GITHUB_REPOSITORY=me/app GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' PR=7 HEAD_SHA="$sha1" \
+  MERGES=true SIZE=medium SELF_MERGE=medium REVIEW_ON=serve NEEDS=needs-boss "$@" "$KIT/merge-check.sh"; }
+pull "$sha1"; issue "stage: review"; comment "github-actions[bot]" "<!-- wren-review-verdict: ready $sha1 -->"
+check "merge a reviewed medium" "ok=true" "$(mc A=1)"
+check "merge waits on the gate" "ok=false" "$(mc MERGES=false)"
+check "merge never by default" "ok=false" "$(mc SELF_MERGE=small)"
+check "merge small on the gate's word" $'ok=true\nreason=small' "$(mc SMALL=true LABELS=small SELF_MERGE=small MERGES='')"
+check "merge kit bump" "reason=kit bump" "$(mc KIT_BUMP=true MERGES='')"
+comment "github-actions[bot]" "<!-- wren-review-verdict: fixed $sha1 -->"
+check "merge after the reviewer's fixes" "ok=true" "$(mc A=1)"
+comment "github-actions[bot]" "<!-- wren-review-verdict: asks $sha1 -->"
+check "merge holds on the reviewer's question" "the reviewer has a question" "$(mc A=1)"
+comment "github-actions[bot]" "<!-- wren-review-verdict: ready $sha2 -->"
+check "merge holds on a review of another commit" "no finished review of aaaaaaa" "$(mc A=1)"
+comment "github-actions[bot]" ""
+check "merge holds on an unfinished review" "no finished review" "$(mc A=1)"
+check "merge without a reviewer" $'ok=true\nreason=checks passed' "$(mc REVIEW_ON='')"
+check "merge small needs no review" "ok=true" "$(mc SIZE=small)"
+check "merge unknown size needs a review" "ok=false" "$(mc SIZE='')"
+comment "claude[bot]" "<!-- wren-review-verdict: ready $sha1 -->"
+check "merge ignores a verdict the build wrote" "no finished review" "$(mc A=1)"
+rm "$WORK/gapi/repos_me_app_issues_7_comments"
+check "merge holds when the review can't be read" "couldn't read the review" "$(mc A=1)"
+comment "github-actions[bot]" "<!-- wren-review-verdict: ready $sha1 -->"
+issue needs-boss
+check "merge holds on the issue's question" "issue #3 has a question" "$(mc A=1)"
+rm "$WORK/gapi/repos_me_app_issues_3"
+check "merge holds when the issue can't be read" "needs issues: read" "$(mc A=1)"
+issue "stage: review"
+for l in needs-boss "tests changed" "settings changed"; do
+  pull "$sha1" "$l"; check "merge holds on $l" "labelled $l" "$(mc A=1)"
+done
+pull "$sha2"
+check "merge holds when the branch moved" "the branch moved" "$(mc A=1)"
+pull "$sha1" "" ""
+check "merge a PR with no issue once reviewed" "ok=true" "$(mc A=1)"
+
 # --- trust.sh --------------------------------------------------------------
 trust() { # kind, event json
   printf '%s' "$2" > "$WORK/event.json"
@@ -365,7 +476,7 @@ check "config empty review env" $'review_env<<WREN_EOF\nWREN_EOF' "$out"
 
 mkdir -p "$app/docs/specs" && echo spec > "$app/docs/specs/12-week.md"
 rfind() { (cd "$app" && GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/review-find.sh"); }
-out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='' BODY="Closes #12" HEAD_MESSAGE="Build it" rfind)
+out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='' BODY="Closes #12" rfind)
 check "review runs on medium" "run=true" "$out"
 check "review finds the spec, not the mock" "spec=docs/specs/12-week.md" "$out"
 check "review issue" "issue=12" "$out"
@@ -374,15 +485,13 @@ check "review runs without a spec file" "the issue (no spec file)" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=small LABELS='' BODY="Closes #12" rfind)
 check "review skips measured small" "small PRs skip" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='small' BODY="Closes #12" rfind)
-check "review skips small label" "small PRs skip" "$out"
+check "review runs on a small label that measured medium" "run=true" "$out"
 out=$(TRUSTED=false SERVE=x SIZE=medium BODY="Closes #12" rfind)
 check "review skips untrusted" "not a trusted PR" "$out"
 out=$(TRUSTED=true SERVE='' SIZE=medium BODY="Closes #12" rfind)
 check "review skips without serve" "no review.serve" "$out"
-out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_MESSAGE=$'Fix the empty state\n\nWren-Review: fix' rfind)
-check "review skips its own fix" "reviewer's own fix" "$out"
-out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_SHA=abcdef1234 REVIEWED=abcdef1 rfind)
-check "review skips a reviewed commit" "already reviewed at abcdef1" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_SHA=abcdef1234 REVIEWED=abcdef1234 rfind)
+check "review skips a reviewed commit, its own fix included" "already reviewed at abcdef1" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_SHA=1234567890 REVIEWED=abcdef1 rfind)
 check "review runs on a new commit" "run=true" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Refs #12" rfind)
@@ -394,6 +503,7 @@ check "review prompt not the builder" "You did not build this PR" "$out"
 check "review prompt observed only" "Never pass one on green tests or a read of the code" "$out"
 check "review prompt types" "generated database types in \`src/types.ts\`" "$out"
 check "review prompt own components without design copy" "it has no design system copy" "$out"
+check "review prompt unseen is never a pass" "never ready or fixed" "$out"
 check "review prompt two rounds" "At most two rounds of fixes" "$out"
 check "review prompt keeps tests" "Never edit, rename or delete a test that is already on next" "$out"
 check "review prompt trailer" "Wren-Review: fix" "$out"
@@ -409,8 +519,8 @@ printf 'verdict: fixed\n## Works\n- Seen: the sweep shows. ![sweep](shots/sweep.
 printf 'png' > "$rdir/shots/sweep.png"
 out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss HEAD_SHA=abcdef123 RUN_URL=https://run GITHUB_REPOSITORY=owner/app DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
 check "review post verdict" "verdict=fixed" "$out"
-check "review post marker" "<!-- wren-review -->" "$out"
-check "review post headline" "ready for you, after fixes" "$out"
+check "review post marker and stamp" $'<!-- wren-review -->\n<!-- wren-review-verdict: fixed abcdef123 -->' "$out"
+check "review post headline" "passed, after fixes" "$out"
 check "review post inline shot" "](https://github.com/owner/app/blob/SHOTS/pr-5/sweep.png?raw=true)" "$out"
 check "review post short sha" "Checked at abcdef1" "$out"
 printf 'verdict: asks\n## Works\n- Fails: x\n' > "$rdir/report.md"
@@ -423,6 +533,7 @@ check "review post asks" "one question first" "$out"
 check "review post question goes to the issue" "question for #12:" "$out"
 out=$(OUT="$WORK/none" PR=5 DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
 check "review post no report" "didn't finish" "$out"
+if [[ "$out" == *wren-review-verdict* ]]; then check "review post no stamp when unfinished" "none" "stamped"; else check "review post no stamp when unfinished" "" ""; fi
 
 if node -e "require('playwright')" >/dev/null 2>&1 && command -v python3 >/dev/null; then
   site="$WORK/site"; mkdir -p "$site"
