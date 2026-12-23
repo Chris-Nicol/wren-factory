@@ -7,8 +7,8 @@ The kit is the part of the factory every app runs the same way: the build loop, 
 | `build.yml` | Builds an issue labelled `stage: ready` on a `feat/` branch from `next` and opens a PR. | `build.yml`, on `issues: labeled` |
 | `gate.yml` | Measures a PR against the app's limits and protected paths, checks who opened it, and labels its measured size. | CI, on every PR |
 | `mock-check.yml` | Photographs a PR's build beside its signed-off mock and checks the spec's "(mock)" points in one PR comment. Off until the app has a sample-data mode. | CI, on every PR |
-| `review.yml` | One fresh reviewer checks a medium or big PR before it asks the director: does it work, does it look right, is the code sound. Fixes clear faults and posts one comment with screenshots. | CI, after the gate and the app's checks |
-| `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass. | CI, last |
+| `review.yml` | One fresh reviewer checks a medium or big PR before it goes into `next`: does it work, does it look right, is the code sound. Fixes clear faults and posts one comment with screenshots. | CI, after the gate and the app's checks |
+| `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass, and a medium one where the app allows it. | CI, last |
 | `release-check.yml` | Checks the director started the release and fixes the commit on `next` that ships. | Release, first |
 | `release-ship.yml` | Fast-forwards `main` to that commit and closes the issues it ships. | Release, last |
 | `wake.yml` | Wakes the Wren orchestrator when the director readies or answers something, a trusted PR opens, a Build fails or a Release ends. | `wake.yml`, on those events |
@@ -32,7 +32,28 @@ On every push the gate labels a trusted PR with its measured size: `size: small`
 - **Big** is over `big_files` files or `big_lines` lines. Tests count; lockfiles don't.
 - **Medium** is everything between.
 
-The measured size decides how a PR is handled, both ways. The spec's size is a forecast. A PR that measures bigger than agreed gets one comment with the reason and the director's label: a `small` PR that isn't loses `small` and waits for a plain merge, and a PR that measures big waits for the director to sign off its deploy preview against the spec's acceptance criteria. A `big` PR that measures medium gets a plain merge ask. The issue's own size label is never changed.
+The measured size decides how a PR is handled, both ways. The spec's size is a forecast. A PR that measures bigger than agreed gets one comment with the reason and the director's label: a `small` PR that isn't loses `small` and is handled as medium, and a PR that measures big waits for the director to sign off its deploy preview against the spec's acceptance criteria. A `big` PR that measures medium is handled as medium. The issue's own size label is never changed.
+
+## What merges itself
+
+The director's gate is the release, and the preview of a big PR. Merging into `next` only queues work for a release, so a merge nobody reads is no check. `gate.self_merge` says how far a PR may go alone:
+
+- **`small`** (the default): a PR labelled `small` that measures small, and a kit bump. A medium PR waits for the director's merge.
+- **`medium`**: also any trusted PR that measures small or medium, whatever its labels, once the app's checks pass and, where `review.serve` is set, the reviewer has passed the exact commit being merged. A small one needs no review.
+
+With `medium`, these still wait for the director:
+
+- a PR that measures big;
+- one that changes existing tests (below);
+- one that changes the factory's own rules or checks: anything under `.github/`, any `CLAUDE.md`, the `scripts` in a `package.json`, or a path in `gate.ask`. The gate labels it `settings changed` and says so in one comment. A kit bump doesn't count;
+- one with the director's label on it or on an issue it closes;
+- one the reviewer has a question about, or never finished reviewing.
+
+`gate.protected` only keeps a PR from being small. With `medium`, a PR that touches the database merges itself like any other, and the release message names the change before it goes live.
+
+`automerge.yml` reads the PR again just before it merges (`kit/merge-check.sh`). What it can't read or find holds the PR and never counts as a pass. The job's summary says why.
+
+To turn it on, set `gate.self_merge: medium`, pass the gate's `merges` and `size` to automerge, grant it `issues: read`, and, where the reviewer is on, add `review` to its `needs` (see Calling the kit). That PR changes `.github/`, so the director merges it.
 
 ## Changed tests
 
@@ -51,6 +72,9 @@ bots: ["claude[bot]"]         # PR authors the gate trusts besides the director
 gate:
   max_files: 5                # default 5
   max_lines: 300              # default 300, tests included
+  self_merge: small           # small (default) or medium: the biggest PR that may merge itself
+  ask:                        # with medium, extra paths that always wait for the director,
+    - 'eslint\.config'        # matched from the start: put the config of your checks here
   big_files: 20               # measured big over this many files (default 20)
   big_lines: 1000             # or this many lines, lockfiles left out (default 1000)
   protected:                  # regular expressions, matched from the start of each path
@@ -116,7 +140,7 @@ A mock the director signs off is built to come out like it: the same layout, com
 
 ## Pre-ask reviewer
 
-Before a PR asks the director for a merge, one fresh agent checks it. It is never the builder: it starts from the spec, the issue and the diff, with three hats.
+Before a PR goes into `next`, one fresh agent checks it. It is never the builder: it starts from the spec, the issue and the diff, with three hats.
 
 - **Does it work.** Every acceptance criterion, seen on the built app. A criterion passes only on a screenshot or a captured request, never on green tests or a read of the code. What can't be seen without real data is marked for the director's check on the preview.
 - **Does it look right.** On a screen change with no signed-off mock: conformance with `review.design` or, without one, the app's own tokens, components and sibling screens. Missing empty, loading, error and long-text states count. Taste is a note, never applied.
@@ -124,11 +148,11 @@ Before a PR asks the director for a merge, one fresh agent checks it. It is neve
 
 **Seeing signed-in screens.** `kit/review-serve.sh` builds and serves the app with `review.env`, which points its Supabase address at `review.stub`, a dead local address. `kit/review-shoot.cjs` opens it in a browser that holds a pretend session and answers every Supabase call from the scenario's stubs, shaped from `review.types`. A call no stub answers fails that scenario, and the browser fetches nothing from other hosts but fonts, styles and images. Nothing changes in the app, and the reviewer never touches a deploy preview or the live database. It proves the screen, not the database behind it: that stays with the app's database tests and the director's look at the preview.
 
-**Fixing.** Clear faults (a failing criterion, design conformance, a plain bug) are fixed on the PR's branch, with the app's `build.check` passing, at most two rounds. Its commits end with `Wren-Review: fix`, and a push like that doesn't start another review. It never changes a test already on `next`. What it can't settle goes on the issue as one comment with the director's label.
+**Fixing.** Clear faults (a failing criterion, design conformance, a plain bug) are fixed on the PR's branch, with the app's `build.check` passing, at most two rounds. Its commits end with `Wren-Review: fix`. They are pushed with the run's own token, so they start no CI: the orchestrator adds a `reviewed` label to the PR, which does, and the fixed commit isn't reviewed again. It never changes a test already on `next`. What it can't settle goes on the issue as one comment with the director's label.
 
-**The report.** One comment on the PR (replaced on each review), headed ready, ready after fixes, or one question first, with Works, Looks right and Code sections. Screenshots are saved to the app repo's `wren-shots` branch, one folder per PR, and shown inline.
+**The report.** One comment on the PR (replaced on each review), headed passed, passed after fixes, or one question first, with Works, Looks right and Code sections. Screenshots are saved to the app repo's `wren-shots` branch, one folder per PR, and shown inline.
 
-**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs, PRs from anyone else and apps without `review.serve` skip it, and a commit it has already reviewed is never reviewed twice, however many times CI reruns (a label added, say). Don't skip label events in the app: the build loop opens its PR and labels it at once, and the labelled run cancels the opened one. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The orchestrator asks the director only once the review comment is there.
+**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs, PRs from anyone else and apps without `review.serve` skip it, and a commit it has given a verdict on is never reviewed twice, however many times CI reruns (a label added, say). A review that didn't finish has no verdict and runs again. Don't skip label events in the app: the build loop opens its PR and labels it at once, and the labelled run cancels the opened one. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The comment's second line names the verdict and the exact commit; automerge goes by that line, and only when the workflow's own account wrote it.
 
 ```yaml
   review:
@@ -186,7 +210,7 @@ CI keeps the app's own jobs and adds two:
       id-token: write
 
   automerge:
-    needs: [app, db, gate, smoke]          # every check the app runs
+    needs: [app, db, gate, smoke, review]  # every check the app runs, and the reviewer if it's on
     if: >-
       !cancelled()
       && needs.app.result == 'success'
@@ -195,11 +219,16 @@ CI keeps the app's own jobs and adds two:
     uses: Chris-Nicol/wren-factory/.github/workflows/automerge.yml@v1.0.0
     with:
       small: ${{ needs.gate.outputs.small }}
+      merges: ${{ needs.gate.outputs.merges }}   # from v1.8.0, for gate.self_merge: medium
+      size: ${{ needs.gate.outputs.size }}
     permissions:
       contents: write
       pull-requests: write
+      issues: read                         # for gate.self_merge: medium
       id-token: write
 ```
+
+Automerge reads the reviewer's verdict from its comment, so don't add a condition on the review job's result: a skipped or failed review holds only the PRs that needed one.
 
 Release wraps the app's own steps:
 

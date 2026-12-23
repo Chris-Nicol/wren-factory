@@ -1,8 +1,11 @@
-# Squash-merges a small PR into next, shared by every factory app. The app's CI
-# calls it last, once its own checks have passed, passing the gate's verdict.
-# It checks again that the PR isn't a draft, comes from the director or the
-# build loop, and is either labelled small or only moves the kit pins to a
-# published kit release (kit/pin.sh), and merges only the commit the checks saw.
+# Squash-merges a PR into next without the director, shared by every factory
+# app. The app's CI calls it last, once its own checks (and the reviewer, where
+# it's on) have finished, passing the gate's verdict. It merges a small PR
+# labelled small, a kit bump (kit/pin.sh) and, where the app sets
+# gate.self_merge: medium, a PR that measures small or medium. It checks again
+# that the PR isn't a draft and comes from the director or the build loop,
+# takes a last look at open questions and the review (kit/merge-check.sh), and
+# merges only the commit the checks saw.
 #
 # A kit bump changes workflow files, which GitHub may refuse to merge with the
 # run's own token. An app can pass a MERGE_TOKEN secret (a fine-grained token
@@ -16,6 +19,16 @@ on:
         description: "The gate's small output"
         type: string
         required: true
+      merges:
+        description: "The gate's merges output; needed for gate.self_merge: medium"
+        type: string
+        required: false
+        default: ""
+      size:
+        description: "The gate's size output; left out, the PR is treated as medium"
+        type: string
+        required: false
+        default: ""
     secrets:
       MERGE_TOKEN:
         description: "Optional: merges kit bumps, which change workflow files"
@@ -25,14 +38,14 @@ jobs:
   merge:
     if: >-
       github.event_name == 'pull_request'
-      && inputs.small == 'true'
+      && (inputs.small == 'true' || inputs.merges == 'true')
       && github.event.pull_request.base.ref == 'next'
       && !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      id-token: write
+    # No permissions block: the job takes what the calling job grants. It needs
+    # contents, pull-requests and id-token write, and issues read where
+    # gate.self_merge is medium. Asking for issues here would stop the CI of
+    # every app that doesn't grant it.
     steps:
       - uses: actions/checkout@v5
         with:
@@ -76,10 +89,24 @@ jobs:
           KIT_SHA: ${{ steps.kit.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
         run: .wren-kit/kit/pin.sh origin/next "$HEAD_SHA"
+      - name: Take a last look at the PR as it is now
+        id: check
+        if: steps.trust.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SMALL: ${{ inputs.small }}
+          MERGES: ${{ inputs.merges }}
+          SIZE: ${{ inputs.size }}
+          KIT_BUMP: ${{ steps.pin.outputs.kit_bump }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          SELF_MERGE: ${{ steps.config.outputs.self_merge }}
+          REVIEW_ON: ${{ steps.config.outputs.review_serve }}
+          NEEDS: ${{ steps.config.outputs.needs_label }}
+        run: .wren-kit/kit/merge-check.sh
       - name: Squash-merge into next
-        if: >-
-          steps.trust.outputs.ok == 'true'
-          && (contains(github.event.pull_request.labels.*.name, 'small') || steps.pin.outputs.kit_bump == 'true')
+        if: steps.check.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ steps.pin.outputs.kit_bump == 'true' && secrets.MERGE_TOKEN || github.token }}
           PR: ${{ github.event.pull_request.number }}

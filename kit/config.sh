@@ -34,6 +34,14 @@ protected=${protected:+^($protected)}
 # Test paths are regular expressions matched anywhere in each path; empty
 # keeps tests.sh's default.
 tests=$(get '(.gate.tests // []) | join("|")')
+# Paths that always wait for the director, on top of ask.sh's own.
+ask=$(get '(.gate.ask // []) | join("|")')
+ask=${ask:+^($ask)}
+self_merge=$(get '.gate.self_merge // "small"')
+case "$self_merge" in
+  small|medium) ;;
+  *) echo "$FILE: gate.self_merge must be small or medium, not '$self_merge'." >&2; exit 1 ;;
+esac
 
 out=$(
   echo "app=$app"
@@ -44,6 +52,8 @@ out=$(
   echo "max_lines=$(get '.gate.max_lines // 300')"
   echo "protected=$protected"
   echo "tests=$tests"
+  echo "ask=$ask"
+  echo "self_merge=$self_merge"
   echo "big_files=$(get '.gate.big_files // 20')"
   echo "big_lines=$(get '.gate.big_lines // 1000')"
   echo "node=$(get '.build.node // ""')"

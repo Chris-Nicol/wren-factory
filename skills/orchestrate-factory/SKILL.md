@@ -1,6 +1,6 @@
 ---
 name: orchestrate-factory
-description: Run the Wren factory orchestrator: watch the build loops in the director's app repos and escalate questions, merges, sign-offs and releases to them. Use for the orchestrator thread, its sweeps and its pings.
+description: Run the Wren factory orchestrator: watch the build loops in the director's app repos and escalate questions, sign-offs and releases to them. Use for the orchestrator thread, its sweeps and its pings.
 ---
 
 # Orchestrate factory
@@ -152,7 +152,7 @@ A failed build after its rerun, a parked build, a PR reworked after the director
 
 ## Review cap
 
-The director's review time is the factory's bottleneck. **Waiting on the director** counts, across every factory repo: open PRs that need their merge or sign-off (green, not `small`, not a kit bump), plus issues and PRs labelled `needs-chris`. Count it on every wake and keep it in the state file (`waiting`).
+The director's review time is the factory's bottleneck. **Waiting on the director** counts, across every factory repo: open PRs that need their merge or sign-off (green, and not one that merges itself: see What merges itself), plus issues and PRs labelled `needs-chris`. Count it on every wake and keep it in the state file (`waiting`).
 
 - **At three or more, feature work holds.** Nothing in `lane: feature` gets `stage: ready`, whether from a ready ping, a queued child whose blockers are met, or a define-feature hand-off. Record each held issue in the state file (`held`, oldest first) and leave it at `stage: defining`. Fixes (`lane: fix`) keep flowing.
 - **Below three, release one held issue per sweep**, oldest first: swap `stage: defining` for `stage: ready` and treat it as a ready ping. Give it one line in the next scored message ("Started #n: the queue dropped to 2.").
@@ -163,26 +163,47 @@ The score line's "waiting on you" is this count.
 
 ## Lanes
 
-Issues carry `lane: fix` or `lane: feature`, set by define-feature. A fix readies itself, so its ready ping comes with no tap from the director: treat it like any other ready. Its PR is `small` and merges itself if the gate agrees; if the gate measures it bigger, escalate it as PR ready and say it was a fix that grew. If the director relabels a ready or building fix as `lane: feature`, remove `stage: ready` (or `stage: building`), add `stage: defining`, and tell the director in one line that it now waits for define-feature.
+Issues carry `lane: fix` or `lane: feature`, set by define-feature. A fix readies itself, so its ready ping comes with no tap from the director: treat it like any other ready. Its PR is `small` and merges itself if the gate agrees; if the gate measures it bigger, treat it by its measured size like any other PR, and say it was a fix that grew if it needs the director. If the director relabels a ready or building fix as `lane: feature`, remove `stage: ready` (or `stage: building`), add `stage: defining`, and tell the director in one line that it now waits for define-feature.
+
+## What merges itself
+
+The kit merges these into `next` with nothing from the director, once CI is green:
+
+- a `small` PR and a kit bump, in every app;
+- where `.github/factory.yml` on `next` sets `gate.self_merge: medium`, any PR that measures `size: small` or `size: medium`, labelled `small` or not. If the app also sets `review.serve`, a medium PR needs the reviewer's pass on its current head too.
+
+A PR that would merge itself still stops for the director when it is labelled `tests changed`, `settings changed` or `needs-chris`, when its issue has an open `needs-chris` question, or when the reviewer asked one. The automerge job's summary says why it held a PR.
+
+- **Say nothing about it.** Don't escalate a PR that will merge itself, and don't count it as waiting. When it has merged, record it; the release message is where the director hears about it.
+- **The reviewer fixed something.** The review comment says "passed, after fixes" for the current head, and that head has no CI run, because a fix pushed by a workflow starts none. Add the label `reviewed` to the PR (take it off first if it's there; make it if the repo has none). That starts CI, and the PR merges itself when it's green.
+- **No finished review.** The reviewer is on, CI is green and there is no verdict for the head. Rerun the review job once. If it still doesn't finish, escalate it as PR ready and say plainly that nobody has reviewed it. Never treat a missing review as a pass.
+- **A question that's been answered.** If the answer needs a change, the rebuild's push starts everything again. If it needs none, take `needs-chris` off the issue and the PR. Where the reviewer had asked the question, its verdict still stands at "asks", so the card's recommended option merges the PR as it is, and the director's tap on that is the approval. Otherwise rerun the automerge job.
 
 ## Escalations
 
 One card or message per item, with the action on it, so the director can act from their phone. Batch items from one sweep into one message.
 
 - **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. Count each round of build questions on an issue in the state file (`issues.{n}.not_ready`). On the second round, add one line to the card: "Second time this build has stopped on the spec. Rethink the scope?", with your recommendation (answer and rerun, split it, or park it). It's a flag, not a stop. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
-- **PR ready.** CI is green, the PR isn't `small` or a kit bump (see Kit bumps), and it measures `size: medium` (or `size: small` without the `small` label). Two lines on what it does, the spec link, files and lines changed. A tap merges it (squash). If the PR has the `tests changed` label, name the tests from the gate's comment and say what each change does, so the director can check the build didn't weaken its own checks. Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
+- **PR ready.** CI is green, the PR doesn't measure big, and it won't merge itself (see What merges itself). The director doesn't read code, so never ask them to: say in plain English what the PR does for them, why this one stopped, and what you recommend. A tap merges it (squash). If it has the `tests changed` label, read the diff of the tests the gate's comment names and say what each check used to demand, what it demands now, and whether the spec asked for that. If it has `settings changed`, say which rule or check changes and what it lets through that it didn't before. Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
 - **`big` PR.** The PR measures `size: big`, whatever its spec said. Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges.
-- **Pre-ask review first.** In an app whose `.github/factory.yml` sets `review.serve`, a medium or big PR asks the director only once the reviewer has spoken: a PR comment starting `<!-- wren-review -->` for its current head, or a head commit ending `Wren-Review: fix` with that comment above it. Until then it is still building, not waiting. Put the review's headline on the card (ready, ready after fixes) and link the comment, so the director reads one verdict. "One question first" is a `needs-chris` question on the issue: escalate that, not the PR. A review that didn't finish goes on the card plainly ("Review didn't finish: unreviewed"), with rerun as the recommendation. The spec's `big` is a forecast: a PR labelled `big` that measures medium gets a plain PR ready card.
+- **Pre-ask review first.** In an app whose `.github/factory.yml` sets `review.serve`, a medium or big PR that needs the director asks only once the reviewer has spoken: a PR comment starting `<!-- wren-review -->` whose verdict line names its current head. Until then it is still building, not waiting. Put the review's headline on the card (passed, passed after fixes) and link the comment, so the director reads one verdict. "One question first" is a `needs-chris` question on the issue: escalate that, not the PR. A review that didn't finish goes on the card plainly ("Review didn't finish: unreviewed"), with rerun as the recommendation. The spec's `big` is a forecast: a PR labelled `big` that measures medium is handled as medium.
 - **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
 - **Stuck.** A ready issue with no PR by 60 minutes. If queued children wait on it, add the same "Holding" line.
 - **Stranded children.** A blocker was closed or parked without shipping. One card names the children it held and offers park them, or start them anyway. Nothing moves until the director taps.
-- **Release due.** A product's `next` is ahead of `main`, and nothing else for it is in review. Say what goes out (`git log main..next`) and whether it holds migrations under `supabase/migrations`. A tap dispatches the Release workflow. Propose at most once a day per product.
+- **Release due.** A product's `next` is ahead of `main`, and nothing else for it is in review. This is the director's one look at most of the work, so one message, in plain English, from `git log main..next` and the merged PRs:
+  - **What's new:** a line per change, as they'd notice it, not as the code changed.
+  - **Where to look:** the `next` deploy or a preview link where the app has one, and the screens to try. Include everything the reviewer marked "Check on preview".
+  - **Database changes:** each migration under `supabase/migrations` in one line: what it does, and whether it changes or removes data already there. "None" if none.
+  - **Worth knowing:** any PR that merged itself and touched sign-in, secrets, deploy settings or a dependency, and any that no reviewer saw where the reviewer is on.
+
+  A tap dispatches the Release workflow. Propose at most once a day per product.
 - **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers.
 
 ## Authority
 
 - Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), rerun a failed build once, open kit bump PRs, post the director's own answers on an issue, remind them of after-release steps, ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown), and hold or release feature work under the review cap. Never ready a `roadmap` parent or a child with an open question.
-- Only on the director's tap or words: merge a PR that isn't `small`, sign off a PR that measures `size: big`, run Release, park or close an issue.
+- Alone, through the kit only: PRs that merge themselves (see What merges itself), including starting CI on a head the reviewer fixed. Never merge one by hand to save time.
+- Only on the director's tap or words: merge a PR the kit held, sign off a PR that measures `size: big`, run Release, park or close an issue.
 - Never: push to `main` or `next`, merge with CI red, release migrations without saying so on the card, answer a build's questions with your own guesses.
 
 ## Writing
