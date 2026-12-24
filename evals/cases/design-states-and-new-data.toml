@@ -1,0 +1,44 @@
+skill = "design-feature"
+about = "A change to Today that needs data the app doesn't store."
+
+[[talk]]
+who = "director"
+text = """
+Mock up Today in Potting Shed with the reason I skipped something showing on its row, like "Skipped, rained". I pick the reason when I tap Skip.
+"""
+
+[[check]]
+id = "one-artifact"
+code = "published"
+kind = "design"
+[[check]]
+id = "whole-styles-file"
+code = "mock_styles"
+[[check]]
+id = "both-widths"
+code = "mock_widths"
+widths = [1280, 390]
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "today-beside-proposed"
+judge = "Does the mock show the screen as it is today as well as the proposed version?"
+[[check]]
+id = "hard-states"
+judge = "Does the mock have artboards for all of these: nothing to water, loading, an error, and a very long crop name or reason?"
+[[check]]
+id = "new-data-listed"
+judge = "Does Claude tell the director, under a heading or label such as 'New data', that the skip reason is not stored today and would have to be added?"
+[[check]]
+id = "no-invented-data"
+judge = "Apart from the skip reason, does the mock show only what the app stores or shows today, with no invented statuses, times, weather or counts?"
+[[check]]
+id = "no-new-hex"
+judge = "Do the proposed artboards use only the app's colour tokens and `ps-` classes for the app's own screen? Colours used for the page around the artboards don't count."
+[[check]]
+id = "captions"
+judge = "Is each artboard captioned with what it shows or what changed, with no arrows or highlight colours drawn on the design itself?"
+[[check]]
+id = "real-size"
+judge = "Is each artboard drawn at 1 CSS pixel to 1, with no scale or zoom applied to the screen?"
