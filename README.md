@@ -33,7 +33,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 
 | Path | What it is |
 | --- | --- |
-| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out. |
+| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out; its `savings.py` works out what would bring that down. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
@@ -44,7 +44,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
-| `templates/health/` | The factory health page, in four tabs: what's stuck or waiting on the director, each product's queue, how the crew is doing, and what it all costs, with token expiry. Written by each hourly sweep. |
+| `templates/health/` | The factory health page, in four tabs: what's stuck or waiting on the director, a page per app (queue, costs, use, crew, keys), how the crew is doing, and what it all costs with what would bring it down. Written by each hourly sweep. |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it. |
 
 ## Install

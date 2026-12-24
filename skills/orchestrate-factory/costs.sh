@@ -11,6 +11,8 @@
 # - Minutes are GitHub's billed minutes: every job that ran, rounded up to a
 #   whole minute, reruns included. A job skipped, or cancelled before a runner
 #   picked it up, is free. So are public repos.
+# - Every run keeps its jobs too, as [attempt, name, start, seconds] with the
+#   start counted from the run's first job, for savings.py to work from.
 # - Credits are 15 for each push to main that Netlify builds: the repo has a
 #   netlify.toml and the push changed something its `ignore` line watches.
 #   Traffic and functions also use credits, and only Netlify can see those.
@@ -48,6 +50,8 @@ NETLIFY_START=$(period_start "${netlify_day:-1}")
 # The first run reads back to the start of the period. Later ones overlap the
 # last by two days, to catch runs that were still going and jobs run again.
 synced=$(jq -r '.synced_at // empty' "$WORK/detail.json")
+# A record kept from before jobs were stored is read again from the start, once.
+read_from=$(jq -r 'if .jobs_kept or (.runs | length) == 0 then .synced_at // empty else empty end' "$WORK/detail.json")
 
 # Every item of a list endpoint, one JSON object per line. gh's own --paginate
 # can stop early without saying so.
@@ -64,8 +68,11 @@ pages() { # path (with a query string), jq filter for the items
 job_minutes() { # repo, run id, attempt
   pages "repos/$1/actions/runs/$2/jobs?filter=all" .jobs | jq -sc --arg key "$1#$2" --argjson attempt "$3" '
     [.[] | select(.conclusion != "skipped" and (.runner_id // 0) != 0 and .completed_at != null)
-      | ((.completed_at | fromdate) - (.started_at | fromdate)) / 60 | ceil | if . < 1 then 1 else . end]
-    | {key: $key, attempt: $attempt, minutes: (add // 0)}'
+      | [.run_attempt // 1, .name, (.started_at | fromdate), ((.completed_at | fromdate) - (.started_at | fromdate))]] as $ran
+    | ([$ran[][2]] | min) as $first
+    | {key: $key, attempt: $attempt,
+       minutes: ([$ran[][3] / 60 | ceil | if . < 1 then 1 else . end] | add // 0),
+       jobs: [$ran[] | .[2] -= $first]}'
 }
 
 # Whether Netlify builds this push. True unless netlify.toml has an `ignore`
@@ -97,8 +104,8 @@ merge() { # jq filter over the detail ($in is the file of new lines, slurped)
 for repo in "$@"; do
   # A repo that has just joined is read from the start of the period too.
   since=$(printf '%s\n' "$ACTIONS_START" "$NETLIFY_START" | sort | head -1)
-  if [ -n "$synced" ] && jq -e --arg r "$repo" '.releases | has($r)' "$WORK/detail.json" >/dev/null; then
-    since=$(date -u -d "$synced -2 days" +%Y-%m-%d)
+  if [ -n "$read_from" ] && jq -e --arg r "$repo" '.releases | has($r)' "$WORK/detail.json" >/dev/null; then
+    since=$(date -u -d "$read_from -2 days" +%Y-%m-%d)
   fi
   private=$(gh api "repos/$repo" --jq .private)
 
@@ -123,13 +130,14 @@ for repo in "$@"; do
     pages "repos/$repo/actions/runs?created=>=$since" .workflow_runs |
       jq -c 'select(.status == "completed" and .conclusion != "skipped")' > "$WORK/runs"
     jq -r --arg r "$repo" --slurpfile d "$WORK/detail.json" '
-      select($d[0].runs["\($r)#\(.id)"].attempt != .run_attempt) | "\($r) \(.id) \(.run_attempt)"' "$WORK/runs" > "$WORK/todo"
+      $d[0].runs["\($r)#\(.id)"] as $had
+      | select($had.attempt != .run_attempt or $had.jobs == null) | "\($r) \(.id) \(.run_attempt)"' "$WORK/runs" > "$WORK/todo"
     export -f job_minutes pages
     xargs -r -P 8 -L 1 bash -euo pipefail -c 'job_minutes "$1" "$2" "$3"' _ < "$WORK/todo" > "$WORK/minutes"
     jq -c --arg r "$repo" --slurpfile m "$WORK/minutes" '
       "\($r)#\(.id)" as $k | ($m[] | select(.key == $k)) as $got
       | {key: $k, value: {workflow: .name, event, at: .created_at, ended: .updated_at, branch: .head_branch,
-          title: .display_title, attempt: $got.attempt, minutes: $got.minutes}}' "$WORK/runs" > "$WORK/new"
+          title: .display_title, sha: .head_sha, conclusion, attempt: $got.attempt, minutes: $got.minutes, jobs: $got.jobs}}' "$WORK/runs" > "$WORK/new"
     merge "$WORK/new" '.runs += ($in | from_entries)'
   fi
 
@@ -149,10 +157,10 @@ for repo in "$@"; do
 done
 
 # Work out who each run was for, then what each release and issue cost.
-jq --arg now "$NOW" --arg keep "$(date -u -d "$NOW -100 days" +%Y-%m-%d)" '
+jq -c --arg now "$NOW" --arg keep "$(date -u -d "$NOW -100 days" +%Y-%m-%d)" '
   def repo: split("#")[0];
   def num: split("#")[1] | tonumber;
-  .synced_at = $now
+  .synced_at = $now | .jobs_kept = true
   | .runs |= with_entries(select(.value.at >= $keep))
   | .releases |= map_values(map(select(.at >= $keep)))
   | (.prs | to_entries | group_by(.key | repo) | map({key: (.[0].key | repo), value: .}) | from_entries) as $prs
