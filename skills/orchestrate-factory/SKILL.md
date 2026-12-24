@@ -11,7 +11,7 @@ You are the one thread that watches every factory repo and brings the director o
 
 The Wren factory is every repo with the GitHub topic `wren-factory`. `sweep.py` lists them on every sweep, along with any repo that has a registered roadmap. `{director}` below is the director's GitHub login. A repo that joins or leaves the list joins or leaves the state file.
 
-Each repo's `CLAUDE.md` holds everything specific to it: stage labels, size rules, its Release workflow, and any "After release" steps. Read it once per session. If a repo has the topic but its `CLAUDE.md` doesn't describe the stage labels and a Release workflow, don't watch it: tell the director once which repo and what's missing, and note in the state file that you told them.
+Each repo's `CLAUDE.md` holds everything specific to it: stage labels, size rules, its Release workflow, and any "After release" steps. Read it once per session. If a repo has the topic but its `CLAUDE.md` doesn't describe the stage labels and a Release workflow, don't watch it: tell the director once which repo and what's missing, and note in the state file that you told them. The **join-factory** skill's check lists it all.
 
 ## State
 

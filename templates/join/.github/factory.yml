@@ -1,0 +1,20 @@
+# Settings for the shared factory kit ({{kit}}, docs/kit.md).
+# CLAUDE.md states the same rules in prose; the kit's workflows read this file.
+app: {{app}}
+director: {{director}}
+needs_label: {{needs}}
+
+gate:
+  max_files: 5
+  max_lines: 300
+  # Paths that keep a PR from being small. Regular expressions, matched from
+  # the start of each path. Add the app's own: its database, sign-in, deploy
+  # settings and dependencies.
+  protected:
+    - '\.github/'
+    - 'CLAUDE\.md$'
+
+build:
+  check: >-
+    {{check}}
+  skip_labels: [roadmap]
