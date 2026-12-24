@@ -157,11 +157,12 @@ class Usage(unittest.TestCase):
             "wakes": [{"at": "2026-01-10T08:00:00Z", "kind": "sweep", "acted": True},
                       {"at": "2026-01-10T09:00:00Z", "kind": "sweep", "acted": False}],
             "costs": [{"at": "2026-01-09T22:00:00Z", "session": "a", "total_usd": 5, "context": 100},
-                      {"at": "2026-01-10T10:00:00Z", "session": "a", "total_usd": 7.5, "context": 200},
+                      {"at": "2026-01-10T10:00:00Z", "session": "a", "total_usd": 7.5, "context": 200, "sweep": 0.26},
                       {"at": "2026-01-10T11:00:00Z", "session": "b", "total_usd": 1, "context": 10}]}, NOW)
         self.assertEqual(len(u["days"]), 7)
-        self.assertEqual(u["days"][-1], {"date": "2026-01-10", "kinds": {"sweep": 2}, "idle": 1, "cost": 3.5})
-        self.assertEqual(u["days"][-2]["cost"], 5)
+        self.assertEqual(u["days"][-1], {"date": "2026-01-10", "kinds": {"sweep": 2}, "idle": 1, "cost": 3.5,
+                                         "context": 10, "sweep": 0.26})
+        self.assertEqual((u["days"][-2]["cost"], u["days"][-2]["context"], u["days"][-2]["sweep"]), (5, 100, None))
         self.assertEqual((u["threads"][0]["context_start"], u["threads"][0]["context_end"]), (100, 200))
 
     def test_secrets_warn_a_month_ahead(self):

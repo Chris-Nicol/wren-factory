@@ -3,7 +3,7 @@
 
   health.py snapshot --state state.json --health health.json --director LOGIN --out now.json
   health.py wake     --health health.json --kind sweep [--acted]
-  health.py cost     --health health.json --session ID --total 17.09 --context 146000
+  health.py cost     --health health.json --session ID --total 17.09 --context 146000 [--sweep 0.26]
 
 `snapshot` reads GitHub through `gh api` and writes one JSON document for the
 page's database (`health/now`). `wake` and `cost` append to health.json.
@@ -260,7 +260,8 @@ def usage_summary(health, now, days=7):
     """Wakes and list-price cost per London day, newest last."""
     today = now.astimezone(LONDON).date()
     span = [today - dt.timedelta(days=i) for i in reversed(range(days))]
-    rows = {d.isoformat(): {"date": d.isoformat(), "kinds": {}, "idle": 0, "cost": None} for d in span}
+    rows = {d.isoformat(): {"date": d.isoformat(), "kinds": {}, "idle": 0, "cost": None,
+                              "context": None, "sweep": None} for d in span}
     for w in health.get("wakes", []):
         r = rows.get(parse(w["at"]).astimezone(LONDON).date().isoformat())
         if r:
@@ -276,6 +277,8 @@ def usage_summary(health, now, days=7):
         r = rows.get(parse(c["at"]).astimezone(LONDON).date().isoformat())
         if r:
             r["cost"] = round((r["cost"] or 0) + rise, 2)
+            r["context"] = c["context"]
+            r["sweep"] = c.get("sweep", r["sweep"])
         t = threads.setdefault(c["session"], {"from": c["at"], "context_start": c["context"]})
         t.update(to=c["at"], context_end=c["context"], total_usd=c["total_usd"])
     recent = sorted(threads.values(), key=lambda t: t["to"])[-2:]
@@ -372,6 +375,7 @@ def main():
     c.add_argument("--session", required=True)
     c.add_argument("--total", type=float, required=True)
     c.add_argument("--context", type=int, required=True)
+    c.add_argument("--sweep", type=float, help="what one quiet sweep cost, if one could be read")
     for x in (s, w, c):
         x.add_argument("--health", required=True)
     a = p.parse_args()
@@ -388,9 +392,10 @@ def main():
         rows = health.get("wakes", []) + [{"at": iso(now), "kind": a.kind, "acted": a.acted}]
         health["wakes"] = trim(rows, now)
     else:
-        rows = health.get("costs", []) + [{"at": iso(now), "session": a.session,
-                                           "total_usd": a.total, "context": a.context}]
-        health["costs"] = trim(rows, now)
+        reading = {"at": iso(now), "session": a.session, "total_usd": a.total, "context": a.context}
+        if a.sweep is not None:
+            reading["sweep"] = a.sweep
+        health["costs"] = trim(health.get("costs", []) + [reading], now)
     save(a.health, health)
 
 
