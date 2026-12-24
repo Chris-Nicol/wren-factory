@@ -329,6 +329,33 @@ GitHub can refuse to merge a PR that changes workflow files with the run's own t
 
 Automerge uses it for kit bumps only; every other merge uses the run's own token.
 
+## Protected branches
+
+"Never push to `main` or `next`" is held in two ways.
+
+**The alarm, everywhere.** Every sweep reads each repo's push history (`skills/orchestrate-factory/pushes.py`) and reports a change to `main` or `next` that didn't come through a PR or a Release the director started. It works on GitHub Free and uses no Actions minutes, but it only tells: the push has already landed.
+
+**The rules, where GitHub allows them.** `protection/rules/` holds GitHub rulesets as files, and `protection/protect.py` compares a repo with them. It writes nothing without `--apply`, and needs an admin's sign-in. Public repos can have rules on GitHub Free; private ones need GitHub Pro.
+
+```
+protection/protect.py kit OWNER/wren-factory          # dry run
+protection/protect.py kit OWNER/wren-factory --apply
+protection/protect.py app OWNER/REPO --only next
+```
+
+| File | Protects | What gets through |
+| --- | --- | --- |
+| `kit-main.json` | this repo's `main` | a PR with `kit` and `plugin-version` green |
+| `kit-tags.json` | the kit's `v*` tags | new tags only: a published one never moves |
+| `app-next.json` | an app's `next` | a PR with its checks green, which is what automerge merges |
+| `app-main.json` | an app's `main` | a commit Release has marked with the `release` status |
+
+`next` requires `app` and `gate / gate`. An app with more checks lists them all under `protect.checks` in its `.github/factory.yml`. Leave out `review` and `automerge`. A skipped check counts as passed.
+
+Before `main` is protected, the app's `ship` job grants `statuses: write` and that change is released, so the live Release can set the status. The script checks, and refuses otherwise. Protect one app first and run a real Release before the rest.
+
+Nobody can bypass these rules, the director included, because agents work with the director's login. In an emergency, the director opens the repo's Settings, Rules, Rulesets, sets the ruleset to Disabled, and turns it back on after.
+
 ## Changing the kit
 
 - A change to the kit is a PR here, and the director reviews it: these are the crew's rules.

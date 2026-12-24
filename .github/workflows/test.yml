@@ -22,6 +22,8 @@ jobs:
         run: python3 tests/health.py
       - name: Sweep tests
         run: python3 tests/sweep.py
+      - name: Protection and push alarm tests
+        run: python3 tests/protection.py
       - name: Cost script tests
         run: tests/costs.sh
       - name: Shellcheck
