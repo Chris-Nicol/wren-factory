@@ -41,7 +41,7 @@ Act on each section it prints:
 | `CHANGED` | A new `stage: ready` is a ready ping. A PR you aren't watching: subscribe. Anything else, handle as its row under Wakes or Escalations says. |
 | `YOURS` | Do it now, with nothing to tap: start each issue named (see Starting queued issues) and open the kit bumps, canary first (see Kit bumps), unless the director or the state file says to hold that release. A line that is still here next sweep means you didn't. |
 | `BLOCKED ON THE DIRECTOR` | Each line is one step only the director can take, and every issue it clears. Bring it to them with the step first (see Escalations, "Blocked"). |
-| `STUCK` | Red checks, a failed run, a ready issue with no PR, a PR that should have merged itself. Handle it, or escalate it. |
+| `STUCK` | Red checks, a failed run, a ready issue with no PR, a PR that should have merged itself, a PR nobody has reviewed. Handle it, or escalate it. Never offer a PR for sign-off, or say what merging it would clear, while it's listed here as unreviewed: rerun the review first. |
 | `WAITING ON THE DIRECTOR` | Their PRs, questions and releases. |
 | `PARENTS TO REVIEW AND CLOSE` | Remind them (see Escalations, "Parents to review"). |
 | `DEFINED, NEVER STARTED` | An agreed spec that nobody readied, or one still being defined. Ask in the 08:00 call only: start it, or is it still being shaped? Leave out what `held` in the state file explains. |
@@ -60,6 +60,8 @@ In the score line, "stuck" counts the issues under `BLOCKED ON THE DIRECTOR` as 
 A queued issue sits at `stage: defining` and names its blockers on a `Depends on:` line. An `in next` blocker is met when its PR is merged into `next`, a `released` one when it has `stage: shipped`. `sweep.py` works this out for every open issue on every sweep, so there is no queue to keep. When it says to start one, swap `stage: defining` for `stage: ready`, treat it as a ready ping, and give it one line in the next message ("Started #n: #a is in `next`."), with nothing to tap. The review cap still applies (see Review cap).
 
 If it says the line isn't a `Depends on:` line, read the issue and its spec first. Then rewrite that line in the agreed form (`Depends on: #a in `next` and owner/repo#b released.`) so the next sweep needs no reading.
+
+If an issue must wait for something its line doesn't name, such as a fix to the work it builds on, add that to the line (`and #c in `next``). The sweep then holds it for you. A hold kept only in your thread or the state file gets offered again on every sweep, and is lost at the weekly handover.
 
 ## Wakes
 
