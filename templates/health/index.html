@@ -91,7 +91,7 @@ summary{min-height:44px;padding:10px 20px;background:var(--surface-raised);curso
   <section id="crewWrap" hidden><h2 class="strip"><span>Crew pace</span><span class="n" id="crewN"></span></h2><div class="stats" id="crew" style="margin-top:4px"></div><div class="days" id="phases"></div><p class="note" id="crewNote" hidden></p></section>
   <section id="costWrap" hidden><h2 class="strip"><span>Builds and releases</span></h2><div class="stats" id="costs" style="margin-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="note" id="costFlags" hidden></p></section>
   <div class="two">
-    <section><h2 class="strip"><span>What Wren costs to run</span><span class="n" id="useN"></span></h2><div class="days" id="days"></div><p class="note" id="useNote"></p></section>
+    <section><h2 class="strip"><span>What Wren costs to run</span><span class="n" id="useN"></span></h2><div class="days" id="days"></div><div class="days" id="sweeps" hidden></div><p class="note" id="useNote"></p></section>
     <section><h2 class="strip"><span>Tokens and keys</span></h2><ul class="rows q" id="secrets"></ul></section>
   </div>
 </main>
@@ -156,7 +156,11 @@ function usage(u){
     <span class="tr" aria-hidden="true"><i style="width:${(n-idle)/top*100}%"></i><i class="idle" style="width:${idle/top*100}%"></i></span><span class="c">${money(d.cost)}</span>
     ${n?`<small>${esc(Object.entries(d.kinds).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' '+k).join(', '))}</small>`:''}</div>`}).join('')+'<small style="font-size:14px;color:var(--ink-muted)"><span class="key"></span>Did something<span class="key idle"></span>Found nothing</small>':'<span>Nothing logged yet. Wakes appear from the next sweep.</span>';
   const t=arr(u?.threads).at(-1),k=n=>Math.round(n/1000)+'k';
-  $('useNote').textContent=(t?`This week's thread has cost ${money(t.total_usd)} and now re-reads ${k(t.context_end)} tokens a turn. `:'')+'List prices, not your plan allowance.';
+  const read=days.filter(d=>d.context),dear=Math.max(.01,...read.map(d=>d.sweep||0));$('sweeps').hidden=!read.length;
+  $('sweeps').innerHTML='<b style="font-weight:600">One quiet sweep</b>'+read.map(d=>`<div class="day"><span>${esc(day(d.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}</span>
+    <span class="tr" aria-hidden="true"><i style="width:${(d.sweep||0)/dear*100}%"></i></span><span class="c">${d.sweep==null?'–':money(d.sweep)}</span>
+    <small>${d.sweep==null?'Not measured. ':''}Wren's thread was ${k(d.context)} tokens long</small></div>`).join('')+'<small style="font-size:14px;line-height:20px;color:var(--ink-muted)">Every step of a sweep re-reads the whole thread, so a longer thread makes each sweep dearer.</small>';
+  $('useNote').textContent=(t?`This week's thread has cost ${money(t.total_usd)} so far. `:'')+'List prices, not your plan allowance.';
 }
 function secrets(list){
   $('secrets').innerHTML=list.length?list.map(s=>{const left=s.expires?Math.round((day(s.expires)-Date.now())/DAY):null;

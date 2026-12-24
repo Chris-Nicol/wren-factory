@@ -12,7 +12,7 @@ One Claude artefact made from `index.html` in this folder, declaring `db`. It is
 | `repos` | Per repo: `queue` (open issues the director raised: `number`, `title`, `url`, `stage`, `since`, `parent`, `lane`, `needs`), `ahead` (commits on `next` not on `main`) and `release` |
 | `failed` | Repos that couldn't be read this time |
 | `secrets` | From health.json, with `days_left` and `warn` (31 days or less) |
-| `usage` | `days`: the last seven London days, each with wakes by `kinds`, `idle` (wakes that found nothing) and `cost`. `threads`: the last two threads' context size at first and last reading, and total |
+| `usage` | `days`: the last seven London days, each with wakes by `kinds`, `idle` (wakes that found nothing), `cost`, and from the day's last reading `context` (tokens in the thread) and `sweep` (what one quiet sweep cost). All three are null on a day with no reading. `threads`: the last two threads' context size at first and last reading, and total |
 | `metrics`, `costs` | Copied from the state file's keys of the same name, null until something writes them. The page shows Crew pace once `metrics.this_week` exists, and Builds and releases once `costs.used` does |
 
 `release` is `none`, `due`, `held` (a pull request is still open) or `housekeeping` (only workflow files, specs and docs are unreleased, so no release is needed).
@@ -26,4 +26,4 @@ One Claude artefact made from `index.html` in this folder, declaring `db`. It is
 ## `factory/health.json` (in the project's shared files, never in a repo)
 - `slug`, `url`, `version`: the artefact, and the `health/now` version last written.
 - `secrets`: a list of `name`, `repo`, `expires` (`YYYY-MM-DD` or null), `estimate` (true when the date is worked out, not read), `note` (shown when there is no date), `told`. Names and dates only, never a value.
-- `wakes`: `at`, `kind`, `acted`. `costs`: `at`, `session`, `total_usd` (that thread's running total at list price), `context` (tokens re-read on its last turn). Both are kept for 35 days.
+- `wakes`: `at`, `kind`, `acted`. `costs`: `at`, `session`, `total_usd` (that thread's running total at list price), `context` (tokens re-read on its last turn) and, when one could be read, `sweep` (the cost of one hourly sweep that found nothing). Both are kept for 35 days.
