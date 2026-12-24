@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Closes each open `roadmap` parent whose build issues have all shipped.
+# Moves each open `roadmap` parent whose build issues have all shipped to `stage: review`,
+# for the director to test. It never closes one: the director confirms it first.
 #
 #   kit/ship-parents.sh [--dry-run] [just-shipped issue numbers...]
 #
-# A build PR closes its own build issue, never the parent, so nothing else closes one.
+# A build PR closes its own build issue and never touches the parent.
 # ship-issues.sh runs this at the end of a release and passes the issues it has just
 # shipped. The orchestrator's sweep runs it too, for a parent whose last child shipped
-# from another repo, which that repo's own release token can't close.
+# from another repo, which that repo's own release token can't change.
 #
 # A child is a native sub-issue, or an issue in this repo that a line of its body ties to
 # the parent ("Part A of #12", "Part of #12", "Parent: #12", "Child of #12"). Only a
 # release labels an issue `stage: shipped`, so a child merged into `next` holds the parent.
 # A child closed as not planned was dropped and holds nothing.
 #
-# A parent stays open while the director has it: `stage: review` (they are testing it), an
-# open `needs-` question, or reopened after it shipped.
+# A parent already at `stage: review`, or with an open `needs-` question, is left as it is.
+# One the director reopened after it shipped goes back to `stage: review`.
 #
 # Needs gh with a token that can write issues (GH_TOKEN), run inside the repo or with
 # GITHUB_REPOSITORY set. Safe to re-run. COMMENT_FOOTER, if set, ends each comment.
@@ -43,7 +44,7 @@ while :; do
 done
 jq -s 'add | map(select(.pull_request | not))' "$WORK/pages" > "$WORK/issues"
 
-shipped=()
+ready=()
 for n in $(jq -r '.[] | select(.state == "open" and any(.labels[]; .name == "roadmap")) | .number' "$WORK/issues" | sort -n); do
   jq --argjson n "$n" '.[] | select(.number == $n)' "$WORK/issues" > "$WORK/parent"
 
@@ -71,32 +72,30 @@ for n in $(jq -r '.[] | select(.state == "open" and any(.labels[]; .name == "roa
         ((.state == "closed" and any(names[]; . == "stage: shipped"))
           or (here and (.number as $c | any($just[]; . == $c)))) | not))) as $left
     | if ($children | length) == 0 then ["none", "-"]
-      elif any($labels[]; . == "stage: review") then ["held", "the director is testing it (stage: review)"]
+      elif any($labels[]; . == "stage: review") then ["held", "with the director to review"]
       elif any($labels[]; startswith("needs-")) then ["held", "it has an open question"]
-      elif $p.state_reason == "reopened" and any($labels[]; . == "stage: shipped") then ["held", "the director reopened it"]
       elif ($p.sub_issues_summary.total // 0) > ($linked[0] | length) then ["held", "some of its sub-issues are out of reach of this token"]
       elif ($left | length) > 0 then ["held", "not shipped yet: " + ($left | map(ref) | join(", "))]
-      else ["ship", ($children | map(ref) | join(", "))]
+      else ["review", ($children | map(ref) | join(", "))]
       end | @tsv')
 
   case "$verdict" in
     none) continue ;;
-    held) echo "#$n stays open: $detail"; continue ;;
-    ship) ;;
+    held) echo "#$n unchanged: $detail"; continue ;;
+    review) ;;
     *) echo "#$n: couldn't work out its children" >&2; exit 1 ;;
   esac
 
-  echo "#$n shipped: every build issue is live ($detail)"
+  echo "#$n to review: every build issue is live ($detail)"
   while IFS= read -r label; do
     run gh api -X DELETE "repos/$REPO/issues/$n/labels/$(jq -rn --arg l "$label" '$l|@uri')"
-  done < <(jq -r '.labels[].name | select(startswith("stage: ") and . != "stage: shipped")' "$WORK/parent")
-  run gh api "repos/$REPO/issues/$n/labels" -f "labels[]=stage: shipped"
+  done < <(jq -r '.labels[].name | select(startswith("stage: "))' "$WORK/parent")
+  run gh api "repos/$REPO/issues/$n/labels" -f "labels[]=stage: review"
   run gh api "repos/$REPO/issues/$n/comments" \
-    -f "body=Shipped: every build issue under this one is live ($detail). Reopen it if it isn't finished.${COMMENT_FOOTER:-}"
-  run gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed
-  shipped+=("#$n")
+    -f "body=Ready to review: every build issue under this one is live ($detail). It stays open until the director has tested it and confirms it's done.${COMMENT_FOOTER:-}"
+  ready+=("#$n")
 done
 
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ ${#shipped[@]} -gt 0 ]; then
-  echo "**Roadmap parents shipped and closed:** ${shipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ ${#ready[@]} -gt 0 ]; then
+  echo "**Roadmap parents ready for the director to review:** ${ready[*]}" >> "$GITHUB_STEP_SUMMARY"
 fi
