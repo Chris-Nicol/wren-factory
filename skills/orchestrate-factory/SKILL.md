@@ -39,7 +39,7 @@ Act on each section it prints:
 | Section | Do |
 |---|---|
 | `CHANGED` | A new `stage: ready` is a ready ping. A PR you aren't watching: subscribe. Anything else, handle as its row under Wakes or Escalations says. |
-| `YOURS` | Do it now, with nothing to tap: start each issue named (see Starting queued issues) and open the kit bumps, canary first (see Kit bumps). A line that is still here next sweep means you didn't. |
+| `YOURS` | Do it now, with nothing to tap: start each issue named (see Starting queued issues) and open the kit bumps, canary first (see Kit bumps), unless the director or the state file says to hold that release. A line that is still here next sweep means you didn't. |
 | `BLOCKED ON THE DIRECTOR` | Each line is one step only the director can take, and every issue it clears. Bring it to them with the step first (see Escalations, "Blocked"). |
 | `STUCK` | Red checks, a failed run, a ready issue with no PR, a PR that should have merged itself. Handle it, or escalate it. |
 | `WAITING ON THE DIRECTOR` | Their PRs, questions and releases. |
