@@ -26,8 +26,8 @@ Each is at most ten numbered rules in plain English. The critic's set-up run dra
 | Baseline | The first run drafts it, the director signs it once | Agreed 20 Dec |
 | Output | At most three items. Nothing becomes an issue until the director promotes it | Agreed 20 Dec |
 | Pattern seen twice | Goes to `learn-lesson` | Agreed 20 Dec |
-| Who changes a signed doc | Only the director | Open, recommended |
-| Where items land | The roadmap's Suggested lane, listed in the Sunday note | Open, recommended |
+| Who changes a signed doc | Only the director | Agreed 24 Dec |
+| Where items land | The roadmap's Suggested lane, listed in the Sunday note | Agreed 24 Dec |
 
 ## Acceptance criteria
 
