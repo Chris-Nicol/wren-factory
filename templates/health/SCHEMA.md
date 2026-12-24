@@ -2,12 +2,12 @@
 
 One Claude artefact made from `index.html` in this folder, declaring `db`. It is read-only: the orchestrator writes one document on each hourly sweep and the page redraws. How long something has waited is worked out on the page from `since`, so it stays right between sweeps.
 
-## `health/now` (written by `skills/orchestrate-factory/health.py snapshot`)
+## `health/now` (written by `skills/orchestrate-factory/sweep.py --out`, or `health.py snapshot`)
 | field | meaning |
 | --- | --- |
 | `generated_at` | ISO time of the sweep. Over two hours old in core hours, the page says a sweep was missed |
 | `waiting` | What waits on the director, longest first: `repo`, `number` (null for a release), `title`, `url`, `why`, `since`, `counts` (true if it counts to the review cap) |
-| `stuck` | The same fields, for a PR with failing checks or a ready issue with no PR after 60 minutes |
+| `stuck` | The same fields, for a PR with failing checks, a PR that should have merged itself 30 minutes ago, a Build, Release or Deploy that failed today, a ready issue with no PR after 60 minutes, or an issue blocked on a step only the director can take (`why` names the step) |
 | `building` | How many issues are at `stage: building` |
 | `repos` | Per repo: `queue` (open issues the director raised: `number`, `title`, `url`, `stage`, `since`, `parent`, `lane`, `needs`), `ahead` (commits on `next` not on `main`) and `release` |
 | `failed` | Repos that couldn't be read this time |
@@ -19,7 +19,7 @@ One Claude artefact made from `index.html` in this folder, declaring `db`. It is
 
 ## When an item starts waiting
 - **Question:** when the needs label was last added.
-- **Pull request to merge or sign off:** when its last check finished. Drafts, small PRs that merge themselves, kit bumps and PRs from anyone the factory doesn't trust are left out.
+- **Pull request to merge or sign off:** when its last check finished. Drafts, PRs that merge themselves, kit bumps and PRs from anyone the factory doesn't trust are left out.
 - **Release:** the oldest unreleased commit, once no pull request is open.
 - **Roadmap parent to review:** when it reached `stage: review`, unless an open pull request closes it: then the pull request is the ask. It doesn't count to the review cap.
 
