@@ -10,19 +10,26 @@ page's database (`health/now`). `wake` and `cost` append to health.json.
 templates/health/SCHEMA.md in the wren-factory repo is the contract.
 """
 import argparse
+import base64
 import datetime as dt
 import json
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
+
+import blockers
 
 STAGES = ["idea", "defining", "ready", "building", "review"]
 KINDS = ["sweep", "quick check", "pr event", "handover", "reply", "other"]
 LONDON = ZoneInfo("Europe/London")
 KEEP_DAYS = 35
 STUCK_READY_MINUTES = 60
+STUCK_MERGE_MINUTES = 30
+FAILED_RUN_HOURS = 24
+PARENT_REVIEW = "Yours to review and close"
 WARN_DAYS = 31
 # Changes that reach nobody until something else ships with them.
 HOUSEKEEPING = re.compile(r"^(\.github/|docs/)|\.md$")
@@ -114,8 +121,33 @@ def ci_of(runs):
     return "green", done
 
 
-def repo_rows(repo, director, needs, now, get=gh):
-    """One repo's queue, and what in it is waiting or stuck."""
+def self_merge_medium(repo, get):
+    """Whether this app lets medium PRs merge themselves (gate.self_merge on next)."""
+    try:
+        f = get(f"repos/{repo}/contents/.github/factory.yml?ref=next")
+    except NotFound:
+        return False
+    return bool(re.search(r"^\s+self_merge:\s*medium\b", base64.b64decode(f["content"]).decode(), re.M))
+
+
+def failed_runs(runs, open_titles, now):
+    """The latest Build of each issue, and the latest Release and Deploy, if it failed today."""
+    latest = {}
+    for r in runs:
+        if r["name"] not in ("Build", "Release", "Deploy") or r.get("conclusion") == "skipped":
+            continue
+        key = (r["name"], r["display_title"] if r["name"] == "Build" else "")
+        if key not in latest or r["id"] > latest[key]["id"]:
+            latest[key] = r
+    return [r for (name, title), r in latest.items()
+            if r["status"] == "completed" and r["conclusion"] in RED - {"cancelled"}
+            and now - parse(r["updated_at"]) <= dt.timedelta(hours=FAILED_RUN_HOURS)
+            and (name != "Build" or title in open_titles)]
+
+
+def repo_rows(repo, director, needs, now, get=gh, facts=None):
+    """One repo's queue, and what in it is waiting or stuck. `facts`, a dict,
+    also collects what blockers.py needs to follow this repo's blockers."""
     waiting, stuck, queue = [], [], []
     raw = pages(f"repos/{repo}/issues?state=open", get)
 
@@ -123,7 +155,8 @@ def repo_rows(repo, director, needs, now, get=gh):
         return {"repo": repo, "number": x["number"], "title": x["title"],
                 "url": x["html_url"], "why": why, "since": since, **more}
 
-    pr_heads, open_prs = [], 0
+    pr_heads, open_prs, seen_prs = [], 0, []
+    medium = self_merge_medium(repo, get) if any("pull_request" in x for x in raw) else False
     for x in raw:
         if "pull_request" not in x:
             continue
@@ -136,8 +169,11 @@ def repo_rows(repo, director, needs, now, get=gh):
         open_prs += 1
         pr_heads.append((pr.get("body") or "") + " " + pr["title"])
         ci, done = ci_of(get(f"repos/{repo}/commits/{pr['head']['sha']}/check-runs?per_page=100")["check_runs"])
-        merges_itself = (("small" in labels and "tests changed" not in labels)
+        held = "tests changed" in labels or "settings changed" in labels
+        merges_itself = ((not held and ("small" in labels or medium and (
+                             "size: small" in labels or "size: medium" in labels)))
                          or re.search(r"(^|/)kit-v\d", pr["head"]["ref"]))
+        before = len(waiting), len(stuck)
         if ci == "red":
             stuck.append(row(x, "Checks are failing", done))
         elif needs in labels:
@@ -147,6 +183,12 @@ def repo_rows(repo, director, needs, now, get=gh):
             why = ("No checks have run" if ci == "none" else
                    "Sign off and merge" if "size: big" in labels else "Ready to merge")
             waiting.append(row(x, why, max(done or "", x["created_at"]), counts=True))
+        elif merges_itself and ci == "green" and now - parse(done) > dt.timedelta(minutes=STUCK_MERGE_MINUTES):
+            stuck.append(row(x, "Green, but it hasn't merged itself", done))
+        mine = waiting[before[0]:] + stuck[before[1]:]
+        seen_prs.append({"number": x["number"], "title": x["title"], "text": pr_heads[-1], "labels": labels,
+                         "sha": pr["head"]["sha"], "ci": ci, "why": mine[0]["why"] if mine else "",
+                         "state": "waiting" if len(waiting) > before[0] else "stuck" if mine else "moving"})
 
     for x in raw:
         if "pull_request" in x or x["user"]["login"].lower() != director.lower():
@@ -163,7 +205,7 @@ def repo_rows(repo, director, needs, now, get=gh):
             elif parent and stage == "review" and not any(
                     re.search(rf"\b(close[sd]?|fix(es|ed)?|resolve[sd]?) #{x['number']}\b", h, re.I) for h in pr_heads):
                 # With a PR open that closes it, the PR is the ask.
-                waiting.append(row(x, "Yours to review and close", since, counts=False))
+                waiting.append(row(x, PARENT_REVIEW, since, counts=False))
         has_pr = any(re.search(rf"#{x['number']}\b", h) for h in pr_heads)
         if stage == "ready" and not parent and not has_pr and needs not in labels:
             if now - parse(since) > dt.timedelta(minutes=STUCK_READY_MINUTES):
@@ -172,6 +214,22 @@ def repo_rows(repo, director, needs, now, get=gh):
                       "stage": stage, "since": since, "parent": parent,
                       "lane": next((l[6:] for l in labels if l.startswith("lane: ")), ""),
                       "needs": needs in labels})
+
+    runs = get(f"repos/{repo}/actions/runs?per_page=100")["workflow_runs"]
+    for r in failed_runs(runs, {q["title"] for q in queue if q["stage"] in ("ready", "building")}, now):
+        what = f"{r['name']} failed" + (f": {r['display_title']}" if r["name"] == "Build" else "")
+        stuck.append({"repo": repo, "number": None, "title": what, "url": r["html_url"],
+                      "why": "The run failed", "since": r["updated_at"]})
+    if facts is not None:
+        try:
+            closed = get(f"repos/{repo}/pulls?state=closed&base=next&sort=updated&direction=desc&per_page=100")
+        except NotFound:
+            closed = []
+        facts[repo.lower()] = {
+            "name": repo, "prs": seen_prs,
+            "issues": {x["number"]: x for x in raw if "pull_request" not in x},
+            "merged": [(p.get("body") or "") + " " + p["title"] for p in closed if p.get("merged_at")],
+            "releasing": any(r["name"] == "Release" and r["status"] != "completed" for r in runs)}
 
     # A release waits on the director once nothing else is in review.
     ahead, release = 0, "none"
@@ -237,19 +295,50 @@ def secret_rows(health, now):
 
 # --- Commands --------------------------------------------------------------
 
-def snapshot(state, health, director, needs, now, get=gh):
-    names = sorted(set(state.get("repos", {})) | set(state.get("roadmaps", {})), key=str.lower)
-    repos, waiting, stuck, failed = [], [], [], []
-    for name in names:
+def blocked_why(b):
+    """One line for the page: the step that clears it, and what it queues behind."""
+    behind = f" (behind {', '.join(b['behind'])})" if b["behind"] else ""
+    return "Blocked. " + "; ".join(b["steps"]) + behind
+
+
+def snapshot(state, health, director, needs, now, get=gh, extra=(), detail=None):
+    """The page's document. `detail`, a dict, also collects what sweep.py reports."""
+    names = sorted({*state.get("repos", {}), *state.get("roadmaps", {}), *extra}, key=str.lower)
+    repos, waiting, stuck, failed, facts = [], [], [], [], {}
+
+    def read(name):
+        mine = {}
         try:
-            r, w, s = repo_rows(name, director, needs, now, get)
+            return name, repo_rows(name, director, needs, now, get, mine), mine
         except (RuntimeError, NotFound) as e:
-            failed.append(name)
             print(f"{name}: {e}", file=sys.stderr)
-            continue
-        repos.append(r)
-        waiting += w
-        stuck += s
+            return name, None, {}
+
+    with ThreadPoolExecutor(4) as pool:
+        for name, rows, mine in pool.map(read, names):
+            if rows is None:
+                failed.append(name)
+                continue
+            repos.append(rows[0])
+            waiting += rows[1]
+            stuck += rows[2]
+            facts.update(mine)
+
+    try:
+        blocked, startable, idle = blockers.Finder(facts, director, needs, get).run()
+    except (RuntimeError, NotFound) as e:
+        # Never pass off a failed read as nothing being blocked.
+        print(f"blockers: {e}", file=sys.stderr)
+        failed.append("blockers")
+        blocked, startable, idle = [], [], []
+    since = {(r["repo"], q["number"]): q["since"] for r in repos for q in r["queue"]}
+    for b in blocked:
+        b["since"] = since.get((b["repo"], b["number"]), iso(now))
+        # Behind a build, or one the orchestrator is about to start, it is only queued.
+        if b["who"] == blockers.DIRECTOR:
+            stuck.append({k: b[k] for k in ("repo", "number", "title", "url", "since")} | {"why": blocked_why(b)})
+    if detail is not None:
+        detail.update(facts=facts, blocked=blocked, startable=startable, idle=idle)
     waiting.sort(key=lambda w: w["since"])
     stuck.sort(key=lambda w: w["since"] or "")
     return {"generated_at": iso(now), "repos": repos, "waiting": waiting, "stuck": stuck,
@@ -257,6 +346,11 @@ def snapshot(state, health, director, needs, now, get=gh):
             "building": sum(q["stage"] == "building" for r in repos for q in r["queue"]),
             "secrets": secret_rows(health, now), "usage": usage_summary(health, now),
             "metrics": state.get("metrics"), "costs": state.get("costs")}
+
+
+def expiring(snap):
+    return [f"Expiring: {x['name']} in {x['repo']}, {x['expires']} ({x['days_left']} days)\n"
+            for x in snap["secrets"] if x["warn"]]
 
 
 def trim(rows, now):
@@ -288,9 +382,7 @@ def main():
         capped = sum(x["counts"] for x in snap["waiting"])
         print(f"{snap['building']} building, {len(snap['waiting'])} waiting ({capped} count to the cap), "
               f"{len(snap['stuck'])} stuck. health/now version: {health.get('version')}")
-        for x in snap["secrets"]:
-            if x["warn"]:
-                print(f"Expiring: {x['name']} in {x['repo']}, {x['expires']} ({x['days_left']} days)")
+        print(*expiring(snap), sep="", end="")
         return
     if a.cmd == "wake":
         rows = health.get("wakes", []) + [{"at": iso(now), "kind": a.kind, "acted": a.acted}]

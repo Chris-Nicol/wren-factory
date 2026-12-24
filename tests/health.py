@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Tests for skills/orchestrate-factory/health.py, with GitHub stubbed."""
+import base64
 import datetime as dt
 import importlib.util
 import pathlib
+import sys
 import unittest
 
 path = pathlib.Path(__file__).parent.parent / "skills/orchestrate-factory/health.py"
+sys.path.insert(0, str(path.parent))
 spec = importlib.util.spec_from_file_location("health", path)
 health = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(health)
@@ -27,7 +30,7 @@ def labelled(label, at):
     return {"event": "labeled", "label": {"name": label}, "created_at": at}
 
 
-def run(rows, events=None, prs=None, checks=None, compare=None):
+def run(rows, events=None, prs=None, checks=None, compare=None, runs=(), medium=False):
     def get(url):
         url = url.split("?")[0]
         if url.endswith("/issues"):
@@ -41,6 +44,11 @@ def run(rows, events=None, prs=None, checks=None, compare=None):
                     **(prs or {}).get(n, {})}
         if "/check-runs" in url:
             return {"check_runs": checks if checks is not None else [check()]}
+        if url.endswith("/actions/runs"):
+            return {"workflow_runs": list(runs)}
+        if url.endswith("/factory.yml"):
+            text = "gate:\n  self_merge: medium\n" if medium else "gate:\n  # self_merge: medium\n"
+            return {"content": base64.b64encode(text.encode()).decode()}
         if "/compare/" in url:
             if compare is None:
                 raise health.NotFound(url)
@@ -106,7 +114,31 @@ class Stuck(unittest.TestCase):
         self.assertEqual(len(run([issue(5, "stage: ready")], ev("2026-01-10T10:30:00Z"))[2]), 1)
         self.assertEqual(run([issue(5, "stage: ready")], ev("2026-01-10T11:30:00Z"))[2], [])
         self.assertEqual(run([issue(5, "stage: ready"), issue(6, "small", pr=True)], ev("2026-01-10T10:30:00Z"),
-                             prs={6: {"body": "Closes #5"}})[2], [])
+                             prs={6: {"body": "Closes #5"}}, checks=[check(at="2026-01-10T11:45:00Z")])[2], [])
+
+
+    def test_a_pr_that_should_have_merged_itself(self):
+        late = [check(at="2026-01-10T11:00:00Z")]
+        just = [check(at="2026-01-10T11:45:00Z")]
+        whys = lambda *labels, **kw: [[x["why"] for x in rows] for rows in run([issue(2, *labels, pr=True)], **kw)[1:]]
+        self.assertEqual(whys("size: medium", checks=late, medium=True), [[], ["Green, but it hasn't merged itself"]])
+        self.assertEqual(whys("size: medium", checks=just, medium=True), [[], []])
+        self.assertEqual(whys("size: medium", checks=late), [["Ready to merge"], []])
+        self.assertEqual(whys("size: big", checks=late, medium=True), [["Sign off and merge"], []])
+        self.assertEqual(whys("size: medium", "settings changed", checks=late, medium=True), [["Ready to merge"], []])
+
+    def test_failed_runs_from_today_that_were_not_put_right(self):
+        def go(*runs, stage="stage: ready"):
+            return [x["title"] for x in run([issue(5, stage)], {5: [labelled(stage, "2026-01-10T11:30:00Z")]}, runs=runs)[2]]
+        r = lambda id, name, conclusion, title="Item 5", at="2026-01-10T11:00:00Z": {
+            "id": id, "name": name, "conclusion": conclusion, "status": "completed", "display_title": title,
+            "updated_at": at, "html_url": "u"}
+        self.assertEqual(go(r(1, "Build", "failure")), ["Build failed: Item 5"])
+        self.assertEqual(go(r(1, "Build", "failure"), r(2, "Build", "success")), [])
+        self.assertEqual(go(r(1, "Build", "failure"), r(2, "Build", "skipped")), ["Build failed: Item 5"])
+        self.assertEqual(go(r(1, "Build", "failure"), stage="stage: review"), [])
+        self.assertEqual(go(r(1, "Release", "failure", "x")), ["Release failed"])
+        self.assertEqual(go(r(1, "Release", "failure", "x", "2026-01-08T11:00:00Z")), [])
 
 
 class Release(unittest.TestCase):
