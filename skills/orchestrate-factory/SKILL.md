@@ -145,6 +145,10 @@ An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill w
 
 Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
+## Launch notes in the Sunday note
+
+For each app whose `CLAUDE.md` on `main` has a Launch section, run the **launch-notes** skill just before the Sunday programme note and put its draft, or its one line, under that app. An app with no Launch section has no outside users: skip it and say nothing. The state file's `launch` map holds the commit each app's last posted notes went up to; move it only when the director says they posted them.
+
 ## Crew metrics
 
 `metrics.sh`, beside this file, works out from GitHub's history where each issue's time went. Run it on the 08:00 sweep and just before the Sunday programme note, after your own write to the state file:
