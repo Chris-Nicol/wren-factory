@@ -263,18 +263,13 @@ jobs:
       id-token: write
 ```
 
-Release ships the commit `release-check.yml` fixed, never a later one, and stops if `main` moved while it ran. It then closes the issues it shipped, and each `roadmap` parent whose last child has now shipped.
+Release ships the commit `release-check.yml` fixed, never a later one, and stops if `main` moved while it ran. It then closes the issues it shipped, and moves each `roadmap` parent whose last child has now shipped to `stage: review`.
 
 ### When a parent closes
 
-`kit/ship-parents.sh` closes an open `roadmap` issue, as `stage: shipped`, once every child carries `stage: shipped`, which only a release adds. Merging into `next` isn't enough. A child is a native sub-issue, or an issue in the same repo whose body has a line starting `Part A of #12`, `Part of #12`, `Parent: #12` or `Child of #12`. A child closed as not planned is ignored. A parent with no children is never touched.
+The director closes a parent, once they have tested it. The kit gets it to them: when every child of an open `roadmap` issue carries `stage: shipped`, which only a release adds, `kit/ship-parents.sh` moves the parent to `stage: review` with a comment. It never closes one. Merging into `next` isn't enough.
 
-These keep a parent open after its last child ships:
-
-- `stage: review` on the parent: the director is testing it. Add the label before the last release, or reopen the parent after it.
-- a `needs-` label on the parent: it has an open question;
-- the director reopened it and it still says `stage: shipped`;
-- a sub-issue the token can't see, such as one in another private repo.
+A child is a native sub-issue, or an issue in the same repo whose body has a line starting `Part A of #12`, `Part of #12`, `Parent: #12` or `Child of #12`. A child closed as not planned is ignored. The script leaves alone a parent with no children, one already at `stage: review`, one with a `needs-` question, and one with a sub-issue the token can't see, such as in another private repo.
 
 Release runs the script, and so does the orchestrator's sweep, with the director's token. The sweep covers a parent whose last child ships from another repo, so link a child in another repo as a native sub-issue: a mention in its body isn't read across repos. A failure here is a warning, never a failed release.
 

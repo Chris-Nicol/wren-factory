@@ -113,11 +113,12 @@ If the new thread hasn't reported back by the next morning's 08:00 call, the old
 
 ## Parents
 
-A `roadmap` parent closes itself when its last child ships in a release: the kit's Release does it (see "When a parent closes" in the kit's docs). On each hourly sweep, before the roadmap sync, run the same script on every factory repo, to catch a parent whose last child shipped from another repo: `GITHUB_REPOSITORY={owner/repo} kit/ship-parents.sh`, from the wren-factory plugin's root, two folders up from this file. Set `COMMENT_FOOTER` to your GitHub comment footer. Give each parent it closes one line in the next scored message. Skip it on quick checks.
+A `roadmap` parent never closes itself. When its last child ships in a release, the kit moves it to `stage: review`, and it stays open until the director has tested it and says it's done (see "When a parent closes" in the kit's docs). On each hourly sweep, before the roadmap sync, run the same script on every factory repo, to catch a parent whose last child shipped from another repo: `GITHUB_REPOSITORY={owner/repo} kit/ship-parents.sh`, from the wren-factory plugin's root, two folders up from this file. Set `COMMENT_FOOTER` to your GitHub comment footer. Skip it on quick checks.
 
-- **The director is testing.** When they say they want to try a feature before it closes, or that they're still testing it, put `stage: review` on the parent in place of its other stage label. That label is the only thing that holds a finished parent, so never leave the wish in the state file alone.
-- **They say it's good.** Close it as shipped: swap `stage: review` for `stage: shipped`, and close it as completed.
-- **Unlinked children.** Link any child in another repo to its parent as a native sub-issue (`POST /repos/{repo}/issues/{parent}/sub_issues` with the child's numeric `id` as `sub_issue_id`) when its body names the parent and the link is missing. Without it the parent closes too early.
+- **Newly in review.** Give each parent that reached `stage: review` since the last sweep one line in the next scored message: its link, and what to try.
+- **The director confirms it.** Only their word or tap, for that parent: swap `stage: review` for `stage: shipped`, and close it as completed.
+- **They find something wrong.** It becomes a new child issue, linked to the parent, which stays at `stage: review`.
+- **Unlinked children.** Link any child in another repo to its parent as a native sub-issue (`POST /repos/{repo}/issues/{parent}/sub_issues` with the child's numeric `id` as `sub_issue_id`) when its body names the parent and the link is missing. Without it the parent reaches review too early.
 
 ## Roadmaps
 
@@ -255,9 +256,9 @@ One card or message per item, with the action on it, so the director can act fro
 
 ## Authority
 
-- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), close a parent through `ship-parents.sh`, rerun a failed build once, open kit bump PRs, post the director's own answers on an issue, remind them of after-release steps, ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown), and hold or release feature work under the review cap. Never ready a `roadmap` parent or a child with an open question.
+- Alone: read repos and runs, subscribe to PRs, sync roadmaps (including closing an issue the director dismissed on their roadmap), move a finished parent to review through `ship-parents.sh`, rerun a failed build once, open kit bump PRs, post the director's own answers on an issue, remind them of after-release steps, ready a queued breakdown child once its blockers are met (the director agreed it when they agreed the breakdown), and hold or release feature work under the review cap. Never ready a `roadmap` parent or a child with an open question.
 - Alone, through the kit only: PRs that merge themselves (see What merges itself), including starting CI on a head the reviewer fixed. Never merge one by hand to save time.
-- Only on the director's tap or words: merge a PR the kit held, sign off a PR that measures `size: big`, run Release, park or close any other issue.
+- Only on the director's tap or words: merge a PR the kit held, sign off a PR that measures `size: big`, run Release, park or close an issue, a `roadmap` parent included.
 - Never: push to `main` or `next`, merge with CI red, release migrations without saying so on the card, answer a build's questions with your own guesses.
 
 ## Writing
