@@ -596,6 +596,11 @@ case "$args" in
   *"/pulls/7 "*|*"/pulls/7") echo "Closes #3. Fixes #4." ;;
   *"/issues/3 "*|*"/issues/3") printf 'open\tfalse\tstage: review|small\n' ;;
   *"/issues/4 "*|*"/issues/4") printf 'open\tfalse\troadmap|stage: building\n' ;;
+  *"/issues?state=all"*) [ -z "${NO_LIST:-}" ] || exit 1; cat <<'JSON'
+[{"number":3,"state":"open","labels":[{"name":"stage: review"}],"body":"Part A of #4.","author_association":"OWNER","repository_url":"https://api.github.com/repos/me/app"},
+ {"number":4,"state":"open","labels":[{"name":"roadmap"},{"name":"stage: building"}],"body":""}]
+JSON
+    ;;
   *) echo "unexpected gh $args" >&2; exit 1 ;;
 esac
 GH
@@ -604,7 +609,90 @@ out=$(cd "$repo" && PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=me/app GITHUB_STEP_
   "$KIT/ship-issues.sh" "$base" "$(git -C "$repo" rev-parse two)" --dry-run 2>&1)
 check "ship closes build issue" "#3 shipped by #7" "$out"
 check "ship labels shipped" "would run: gh api repos/me/app/issues/3/labels -f labels[]=stage: shipped" "$out"
-check "ship leaves roadmap parent" "#4 is a roadmap parent: left for the director" "$out"
+check "ship never closes a parent from a PR" "#4 is a roadmap parent: it closes with its last build issue" "$out"
+check "ship closes the parent of the last child" "#4 shipped: every build issue is live (#3)" "$out"
+out=$(cd "$repo" && NO_LIST=1 PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=me/app GITHUB_STEP_SUMMARY='' \
+  "$KIT/ship-issues.sh" "$base" "$(git -C "$repo" rev-parse two)" --dry-run 2>&1); code=$?
+check "ship survives a parent check that fails" "0 ::warning::Couldn't check the roadmap parents" "$code $(grep warning <<<"$out")"
+
+# --- ship-parents.sh -------------------------------------------------------
+# A fake gh serves the issue list and native sub-issues, and logs every write.
+mkdir -p "$WORK/pbin" "$WORK/subs"
+cat > "$WORK/pbin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$*" in
+  "api repos/me/app/issues?state=all&per_page=100&page=1") cat "$PARENTS/list" ;;
+  "api repos/me/app/issues?state=all&per_page=100&page=2") cat "$PARENTS/list2" ;;
+  "api repos/me/app/issues/"*"/sub_issues?per_page=100") n=${2#*issues/}; cat "$PARENTS/${n%%/*}" ;;
+  *"-X "*|*" -f "*) echo "$*" >> "$PARENTS/writes" ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac
+GH
+chmod +x "$WORK/pbin/gh"
+issue() { # number, state, state_reason, "label|label", body, native sub-issues, author association, repo
+  jq -cn --argjson n "$1" --arg s "$2" --arg r "$3" --arg l "$4" --arg b "${5:-}" --argjson t "${6:-0}" \
+    --arg a "${7:-OWNER}" --arg repo "${8:-me/app}" '{number:$n, state:$s, body:$b, author_association:$a,
+      state_reason:(if $r == "" then null else $r end), labels:($l | split("|") | map({name:.})),
+      sub_issues_summary:{total:$t}, repository_url:"https://api.github.com/repos/\($repo)"}'
+}
+parents() { PATH="$WORK/pbin:$PATH" PARENTS="$WORK/subs" GITHUB_REPOSITORY=me/app GITHUB_STEP_SUMMARY='' "$KIT/ship-parents.sh" "$@" 2>&1; }
+live="stage: shipped"
+{
+  issue 10 open "" "roadmap|stage: defining" "" 2                       # native children, all shipped
+  issue 11 closed completed "$live"
+  issue 12 closed completed "$live|small"
+  issue 20 open "" "roadmap|stage: defining"                            # children named in their bodies only
+  issue 21 closed completed "$live" $'Why.\n\nPart of #20. Doc: x'
+  issue 22 closed completed "$live" "**Parent:** me/app#20"
+  issue 23 closed not_planned "stage: defining" "Part C of #20"
+  issue 30 open "" "roadmap|stage: defining" "" 1                       # last child only merged into next
+  issue 31 open "" "stage: review"
+  issue 40 open "" "roadmap|stage: review" "" 1                         # the director is testing
+  issue 50 open reopened "roadmap|$live" "" 1                           # the director reopened it
+  issue 60 open "" "roadmap|stage: defining|needs-boss" "" 1            # an open question
+  issue 70 open "" "roadmap|stage: idea"                                # never split; #71 only mentions it
+  issue 71 closed completed "$live" "Parent context: #70. Part A of #700"
+  issue 80 open "" "roadmap|stage: defining" "" 2                       # a sub-issue this token can't see
+  issue 90 open "" "roadmap|stage: defining" "" 1                       # a child in another repo, not shipped
+  issue 91 closed completed "$live" "Part A of #90"
+  issue 100 open "" "roadmap|stage: defining"                           # a stranger's issue can't hold it
+  issue 101 closed completed "$live" "Part A of #100"
+  issue 102 open "" "" "Part B of #100" 0 NONE
+  issue 110 open "" "roadmap|stage: defining" "" 1                      # every child dropped
+  issue 120 open "" "stage: defining" "" 1                              # not a parent
+} | jq -s . > "$WORK/subs/list"
+for n in 40 50 60 80 120; do issue 11 closed completed "$live" | jq -s . > "$WORK/subs/$n"; done
+{ issue 11 closed completed "$live"; issue 12 closed completed "$live"; } | jq -s . > "$WORK/subs/10"
+issue 31 open "" "stage: review" | jq -s . > "$WORK/subs/30"
+issue 91 open "" "stage: review" "" 0 OWNER me/other | jq -s . > "$WORK/subs/90"
+issue 23 closed not_planned "stage: defining" | jq -s . > "$WORK/subs/110"
+
+out=$(parents --dry-run)
+check "parents native children" "#10 shipped: every build issue is live (#11, #12)" "$out"
+check "parents children named in bodies, dropped one ignored" "#20 shipped: every build issue is live (#21, #22)" "$out"
+check "parents merged into next isn't shipped" "#30 stays open: not shipped yet: #31" "$out"
+check "parents in testing" "#40 stays open: the director is testing it" "$out"
+check "parents reopened" "#50 stays open: the director reopened it" "$out"
+check "parents open question" "#60 stays open: it has an open question" "$out"
+check "parents unseen sub-issue" "#80 stays open: some of its sub-issues are out of reach" "$out"
+check "parents child in another repo" "#90 stays open: not shipped yet: me/other#91" "$out"
+check "parents ignores a stranger's issue" "#100 shipped: every build issue is live (#101)" "$out"
+check "parents leaves the rest alone" "" "$(grep -E '^#(70|110|120) ' <<<"$out")"
+check "parents counts" "3 shipped" "$(grep -c ' shipped: every' <<<"$out") shipped"
+check "parents dry run writes nothing" "none" "$(cat "$WORK/subs/writes" 2>/dev/null || echo none)"
+
+out=$(parents 31)
+check "parents counts an issue the release just shipped" "#30 shipped: every build issue is live (#31)" "$out"
+check "parents swaps the stage label, then closes" \
+  "-X DELETE repos/me/app/issues/30/labels/stage%3A%20defining;api repos/me/app/issues/30/labels -f labels[]=stage: shipped;" \
+  "$(grep issues/30 "$WORK/subs/writes" | tr '\n' ';')"
+check "parents closes last" "api -X PATCH repos/me/app/issues/30 -f state=closed -f state_reason=completed" \
+  "$(grep issues/30 "$WORK/subs/writes" | tail -1)"
+
+# A long issue list is read to the end.
+{ issue 1 open "" "roadmap|stage: defining"; for i in $(seq 2 100); do issue "$i" closed completed ""; done; } | jq -s . > "$WORK/subs/list"
+issue 101 open "" "stage: building" "Part A of #1" | jq -s . > "$WORK/subs/list2"
+check "parents reads every page" "#1 stays open: not shipped yet: #101" "$(parents --dry-run)"
 
 # --- pin.sh ----------------------------------------------------------------
 # A fake release lookup: v1.4.0 is published at commit kit140; v1.5.0-rc is not.
