@@ -22,6 +22,8 @@ jobs:
         run: python3 tests/health.py
       - name: Sweep tests
         run: python3 tests/sweep.py
+      - name: Value check tests
+        run: python3 tests/value.py
       - name: Cost script tests
         run: tests/costs.sh
       - name: Shellcheck

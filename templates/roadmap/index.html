@@ -125,6 +125,11 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
 .st.off{border-style:dashed;border-color:var(--line-strong);color:var(--ink-muted)}
 .you{display:inline-flex;align-items:center;height:26px;padding:0 10px;background:var(--pink-text);color:var(--on-band);font:600 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .stw{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.val{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:1px solid var(--ink-muted);color:var(--ink-muted);font:600 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.val.used{border-color:var(--teal-deep);color:var(--teal-deep)}
+.val.unused{border-color:var(--pink-text);color:var(--pink-text)}
+.val.unclear{border-style:dashed}
+.ship .vn{display:block;font-size:14px;line-height:20px;color:var(--ink-muted)}
 .saved{font-size:12px;color:var(--teal-text);opacity:0;transition:opacity var(--duration-hover)}
 .saved.on{opacity:1}
 
@@ -203,6 +208,7 @@ dialog[open]::backdrop{animation:fade 300ms ease-out}
 <section>
   <details id="shWrap">
     <summary class="strip"><span>Shipped <span class="n" id="shN">0</span></span></summary>
+    <p class="runline" id="valLine" hidden></p>
     <ul class="ship" id="ship"></ul>
   </details>
 </section>
@@ -224,6 +230,9 @@ const ORDER=Object.keys(DEL);
 const meter=d=>{const k=ORDER.indexOf(d);if(k<0)return'';return`<div class="prog" aria-label="Issue stage: ${DEL[d]}"><div class="meter">${ORDER.map((o,i)=>`<i class="${i<k?'on':i===k?'cur':''}" title="${DEL[o]}"></i>`).join('')}</div></div>`};
 const chip=x=>{const k=DEL[x.delivery];return (k?`<span class="st" title="Mirrors the issue's stage label">${k}</span>`:'<span class="st off">Not filed</span>')};
 const flag=x=>x.needs_chris?'<span class="you">Needs you</span>':'';
+/* Value: whether a shipped item gets used, marked by the app's weekly value check. */
+const VAL={used:'Used',unused:'Unused',unclear:'Unclear'};
+const val=x=>Object.hasOwn(VAL,x.value??'')?`<span class="val ${x.value}" title="From the weekly value check">${VAL[x.value]}</span>`:'';
 const issueNo=u=>(u.match(/\/(?:issues|pull)\/(\d+)/)||[])[1];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let items=[],db=null,editing=null,pending=false,seen=new Set(),first=true,timers={};
@@ -252,7 +261,7 @@ function ticket(x,i){
       <span class="iss">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${n?'Issue #'+esc(n):'Issue'}</a> <button type="button" class="pen" data-a="link" aria-label="Edit issue link" title="Edit issue link"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5l4 4L8 20H4v-4L16.5 3.5z"/><path d="M14 6l4 4"/></svg></button>`:`<button type="button" class="linkbtn" data-a="link">Link issue</button>`}</span>
       <button type="button" class="linkbtn" data-a="open">Details</button>
       <span class="saved" aria-hidden="true">Saved</span>
-      <span class="stw">${chip(x)}</span>
+      <span class="stw">${val(x)}${chip(x)}</span>
     </div></li>`;
 }
 function render(){
@@ -270,7 +279,7 @@ function render(){
     ol.innerHTML=list.map(ticket).join('');
   });
   const sh=shipped();$('shN').textContent=sh.length;
-  $('ship').innerHTML=sh.length?sh.map((x,i)=>{const u=safeUrl(x.issue);return`<li class="${peek(x.id,i).trim()}" data-id="${esc(x.id)}"><span class="when">${esc(fmt(x.shipped_at))}</span><span class="nm">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}</span></li>`}).join(''):'<li><span class="nm" style="color:var(--ink-muted)">Nothing shipped yet.</span></li>';
+  $('ship').innerHTML=sh.length?sh.map((x,i)=>{const u=safeUrl(x.issue);return`<li class="${peek(x.id,i).trim()}" data-id="${esc(x.id)}"><span class="when">${esc(fmt(x.shipped_at))}</span><span class="nm">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}${val(x)&&x.value_note?`<span class="vn">${esc(x.value_note)}</span>`:''}</span>${val(x)}</li>`}).join(''):'<li><span class="nm" style="color:var(--ink-muted)">Nothing shipped yet.</span></li>';
   items.forEach(x=>seen.add(x.id));
   const todo=STAGES.reduce((a,s)=>a+inStage(s).length,0);
   status.textContent=`${todo} to do, ${sh.length} shipped`+(sg.length?`, ${sg.length} suggested`:'')+'.';
@@ -335,14 +344,16 @@ function openDlg(id){dlgId=id;drawDlg();if(!dlg.open)dlg.showModal();dlg.querySe
 function drawDlg(){
   const x=get(dlgId);if(!x)return dlg.close();
   const sug=x.stage==='Suggested',u=safeUrl(x.issue),n=u&&issueNo(u);
-  const srcs=(Array.isArray(x.sources)?x.sources:[]).filter(s=>s&&(s.label||s.url));
+  const list=a=>(Array.isArray(a)?a:[]).filter(s=>s&&(s.label||s.url)),srcs=list(x.sources),vs=list(x.value_sources);
+  const srcList=a=>`<ul class="src">${a.map(s=>{const su=safeUrl(s.url);return`<li>${su?`<a href="${esc(su)}" target="_blank" rel="noopener">${esc(s.label||su)}</a>`:`<b>${esc(s.label)}</b>`}${s.note?`<span>${esc(s.note)}</span>`:''}</li>`}).join('')}</ul>`;
   const by={signal:'the signal agent',chris:'you',wren:'Wren'}[x.source]||'';
   dlg.innerHTML=`<div class="dlg-bar ${sug?'hot':x.stage==='Now'?'now':''}"><span>${sug?'Suggested':x.done?'Shipped':esc(x.stage)}</span><button type="button" data-a="close" aria-label="Close">×</button></div>
   <div class="dlg-body">
     <div><h2 id="dlgTitle">${esc(x.title||'Untitled')}</h2>${x.detail?`<p class="lead" style="margin-top:8px">${esc(x.detail)}</p>`:''}</div>
     ${x.delivery||u?`<div class="dlg-prog"><div class="tk" data-d="${esc(x.delivery||'')}" style="display:flex;flex-direction:column;gap:8px;cursor:default;padding:16px 20px"><span class="stw" style="justify-content:flex-start">${chip(x)}${flag(x)}</span>${meter(x.delivery)}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="font-weight:600;text-decoration:none">${n?'Issue #'+esc(n):'Open issue'} ↗</a>`:''}</div></div>`:''}
     <div class="panel"><p class="caps">Context</p><p class="ctx${x.context?'':' ph'}" data-a="ctx" tabindex="0">${esc(x.context||'Add the background: why it matters, what we know, what is still open.')}</p></div>
-    ${srcs.length?`<div class="panel"><p class="caps">Evidence</p><ul class="src">${srcs.map(s=>{const su=safeUrl(s.url);return`<li>${su?`<a href="${esc(su)}" target="_blank" rel="noopener">${esc(s.label||su)}</a>`:`<b>${esc(s.label)}</b>`}${s.note?`<span>${esc(s.note)}</span>`:''}</li>`}).join('')}</ul></div>`:''}
+    ${val(x)?`<div class="panel"><p class="caps">Is it used?</p><div>${val(x)}</div>${x.value_note?`<p style="margin:0">${esc(x.value_note)}</p>`:''}${vs.length?srcList(vs):''}<div class="dlg-meta">${x.value_checked_at?`<span>Checked ${esc(fmt(x.value_checked_at))}</span>`:''}${x.value_again_at?`<span>Second look ${esc(fmt(x.value_again_at))}</span>`:''}</div></div>`:''}
+    ${srcs.length?`<div class="panel"><p class="caps">Evidence</p>${srcList(srcs)}</div>`:''}
     <div class="dlg-meta">${by?`<span>Added by ${esc(by)}</span>`:''}${x.found_at?`<span>Found ${esc(fmt(x.found_at))}</span>`:''}${x.shipped_at?`<span>Shipped ${esc(fmt(x.shipped_at))}</span>`:''}</div>
     ${sug?`<div class="dlg-acts"><span class="seg" role="group" aria-label="Add to">${STAGES.map(s=>`<button type="button" data-promote="${s}" aria-label="Add to ${s}">${s}</button>`).join('')}</span><button type="button" class="linkbtn" data-a="dismiss">Dismiss</button></div>`:''}
   </div>`;
@@ -402,6 +413,13 @@ $('ls').addEventListener('click',async e=>{
   finally{b.disabled=false}
 });
 
+let checks=[];
+function renderChecks(){
+  const c=[...checks].sort((a,b)=>b.id.localeCompare(a.id))[0],p=$('valLine');p.hidden=!c;if(!c)return;
+  const n=k=>(Array.isArray(c[k])?c[k].length:0),got=Object.keys(VAL).filter(n).map(k=>n(k)+' '+k).join(', ');
+  p.textContent=`Value check last ran ${fmt(c.id)}: ${c.result==='failed'?'it failed':got||'nothing was due'}.${c.note?' '+c.note:''}`;
+}
+
 /* Refresh: the page can't reach GitHub, so it sends a comment to Claude, and the session that answers syncs this roadmap. */
 let cfg={},cm=null,busy=false;
 const hhmm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
@@ -430,6 +448,7 @@ const to=setTimeout(()=>{if(!items.length)status.textContent='Still loading. If 
   db.doc('meta/config').onSnapshot(s=>{const d=s.exists&&s.data();cfg=d||{};if(d?.name){$('title').textContent=d.name;document.title=d.name}if(d?.app)$('appName').textContent=d.app.replace(/-/g,' ');syncNote()},()=>{});
   db.collection('lessons').onSnapshot(snap=>{lessons=snap.docs.map(d=>({...d.data(),id:d.id}));renderLessons()},()=>{});
   db.collection('runs').onSnapshot(snap=>{runs=snap.docs.map(d=>({...d.data(),id:d.id}));renderLessons()},()=>{});
+  db.collection('value_checks').onSnapshot(snap=>{checks=snap.docs.map(d=>({...d.data(),id:d.id}));renderChecks()},()=>{});
   db.collection('items').onSnapshot(snap=>{clearTimeout(to);
     const incoming=snap.docs.map(d=>({...d.data(),id:d.id}));
     /* keep local values for a ticket being edited, so a snapshot never overwrites what is being typed */

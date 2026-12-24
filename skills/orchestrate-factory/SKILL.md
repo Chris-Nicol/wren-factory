@@ -145,6 +145,15 @@ An app whose `CLAUDE.md` has a Signals section runs the **read-signals** skill w
 
 Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
+## Value checks in the Sunday note
+
+An app whose roadmap has `value_check: true` in `meta/config` runs the **value-check** skill weekly in its own Claude project. You only check it ran. Read the roadmap's latest `value_checks/` record:
+
+- **Ran in the last seven days, `ok`:** say nothing. The marks are on the roadmap.
+- **None in the last seven days, or `result: failed`:** one line with the `note`, and the fix (in that app's project: "run the value check for {app}", or "set up the value check for {app}" if the task is missing).
+
+Write nothing to `value_checks/` or to an item's `value` fields.
+
 ## Crew metrics
 
 `metrics.sh`, beside this file, works out from GitHub's history where each issue's time went. Run it on the 08:00 sweep and just before the Sunday programme note, after your own write to the state file:
