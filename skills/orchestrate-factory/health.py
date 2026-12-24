@@ -121,13 +121,29 @@ def ci_of(runs):
     return "green", done
 
 
-def self_merge_medium(repo, get):
-    """Whether this app lets medium PRs merge themselves (gate.self_merge on next)."""
+def app_settings(repo, get):
+    """(medium PRs merge themselves, the pre-ask reviewer is on), from factory.yml on next."""
     try:
         f = get(f"repos/{repo}/contents/.github/factory.yml?ref=next")
     except NotFound:
-        return False
-    return bool(re.search(r"^\s+self_merge:\s*medium\b", base64.b64decode(f["content"]).decode(), re.M))
+        return False, False
+    text = base64.b64decode(f["content"]).decode()
+    review = re.search(r"^review:[^\n]*\n((?:[ #][^\n]*\n?|\n)*)", text, re.M)
+    return (bool(re.search(r"^\s+self_merge:\s*medium\b", text, re.M)),
+            bool(review and re.search(r"^\s+serve:\s*\S", review.group(1), re.M)))
+
+
+def review_of(comments, sha):
+    """The pre-ask reviewer's word on this head: ready, fixed or asks, "unfinished", or None if it hasn't spoken."""
+    mine = [c["body"] for c in comments
+            if c["user"]["login"] == "github-actions[bot]" and c["body"].startswith("<!-- wren-review -->")]
+    if not mine:
+        return None
+    # Only the stamp on the second line counts, as in kit/review-read.sh: the rest is the reviewer's prose.
+    said = re.fullmatch(r"<!-- wren-review-verdict: (ready|fixed|asks) ([0-9a-f]+) -->", (mine[-1].split("\n") + [""])[1])
+    if said:
+        return said.group(1) if sha.startswith(said.group(2)) else None
+    return "unfinished"
 
 
 def failed_runs(runs, open_titles, now):
@@ -156,7 +172,7 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
                 "url": x["html_url"], "why": why, "since": since, **more}
 
     pr_heads, open_prs, seen_prs = [], 0, []
-    medium = self_merge_medium(repo, get) if any("pull_request" in x for x in raw) else False
+    medium, reviewed = app_settings(repo, get) if any("pull_request" in x for x in raw) else (False, False)
     for x in raw:
         if "pull_request" not in x:
             continue
@@ -170,15 +186,27 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
         pr_heads.append((pr.get("body") or "") + " " + pr["title"])
         ci, done = ci_of(get(f"repos/{repo}/commits/{pr['head']['sha']}/check-runs?per_page=100")["check_runs"])
         held = "tests changed" in labels or "settings changed" in labels
+        bump = re.search(r"(^|/)kit-v\d", pr["head"]["ref"])
         merges_itself = ((not held and ("small" in labels or medium and (
                              "size: small" in labels or "size: medium" in labels)))
-                         or re.search(r"(^|/)kit-v\d", pr["head"]["ref"]))
+                         or bump)
+        # A medium or big PR isn't the director's to look at until the reviewer has spoken on this head.
+        review = "ready"
+        if reviewed and not bump and "size: small" not in labels and ci == "green" and needs not in labels:
+            review = review_of(pages(f"repos/{repo}/issues/{x['number']}/comments", get), pr["head"]["sha"])
         before = len(waiting), len(stuck)
         if ci == "red":
             stuck.append(row(x, "Checks are failing", done))
         elif needs in labels:
             asked = labelled_at(pages(f"repos/{repo}/issues/{x['number']}/events", get), needs)
             waiting.append(row(x, "Needs your answer", asked or x["created_at"], counts=True))
+        elif review == "unfinished":
+            stuck.append(row(x, "Nobody has reviewed it: the review didn't finish, so rerun it", done))
+        elif review is None:
+            if now - parse(done) > dt.timedelta(minutes=STUCK_MERGE_MINUTES):
+                stuck.append(row(x, "Nobody has reviewed it: no review has started on this commit", done))
+        elif review == "asks":
+            waiting.append(row(x, "Answer the reviewer's question on its issue", done, counts=False))
         elif not merges_itself and ci != "running":
             why = ("No checks have run" if ci == "none" else
                    "Sign off and merge" if "size: big" in labels else "Ready to merge")

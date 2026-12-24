@@ -16,7 +16,7 @@ The page has four tabs, each with its own address:
 | --- | --- |
 | `generated_at` | ISO time of the sweep. Over two hours old in core hours, the page says a sweep was missed |
 | `waiting` | What waits on the director, longest first: `repo`, `number` (null for a release), `title`, `url`, `why`, `since`, `counts` (true if it counts to the review cap) |
-| `stuck` | The same fields, for a PR with failing checks, a PR that should have merged itself 30 minutes ago, a Build, Release or Deploy that failed today, a ready issue with no PR after 60 minutes, or an issue blocked on a step only the director can take (`why` names the step) |
+| `stuck` | The same fields, for a PR with failing checks, a PR that should have merged itself 30 minutes ago, a medium or big PR whose pre-ask review didn't finish or hasn't started 30 minutes after its checks, a Build, Release or Deploy that failed today, a ready issue with no PR after 60 minutes, or an issue blocked on a step only the director can take (`why` names the step) |
 | `building` | How many issues are at `stage: building` |
 | `repos` | Per repo: `queue` (open issues the director raised: `number`, `title`, `url`, `stage`, `since`, `parent`, `lane`, `needs`), `ahead` (commits on `next` not on `main`) and `release` |
 | `failed` | Repos that couldn't be read this time |

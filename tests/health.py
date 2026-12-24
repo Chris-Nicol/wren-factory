@@ -30,7 +30,7 @@ def labelled(label, at):
     return {"event": "labeled", "label": {"name": label}, "created_at": at}
 
 
-def run(rows, events=None, prs=None, checks=None, compare=None, runs=(), medium=False):
+def run(rows, events=None, prs=None, checks=None, compare=None, runs=(), medium=False, review=None):
     def get(url):
         url = url.split("?")[0]
         if url.endswith("/issues"):
@@ -44,10 +44,14 @@ def run(rows, events=None, prs=None, checks=None, compare=None, runs=(), medium=
                     **(prs or {}).get(n, {})}
         if "/check-runs" in url:
             return {"check_runs": checks if checks is not None else [check()]}
+        if url.endswith("/comments"):
+            return [{"user": {"login": who}, "body": body} for who, body in review or []]
         if url.endswith("/actions/runs"):
             return {"workflow_runs": list(runs)}
         if url.endswith("/factory.yml"):
             text = "gate:\n  self_merge: medium\n" if medium else "gate:\n  # self_merge: medium\n"
+            if review is not None:
+                text += "\nreview:\n  # how to run it\n  serve: npm run preview\n"
             return {"content": base64.b64encode(text.encode()).decode()}
         if "/compare/" in url:
             if compare is None:
@@ -126,6 +130,29 @@ class Stuck(unittest.TestCase):
         self.assertEqual(whys("size: medium", checks=late), [["Ready to merge"], []])
         self.assertEqual(whys("size: big", checks=late, medium=True), [["Sign off and merge"], []])
         self.assertEqual(whys("size: medium", "settings changed", checks=late, medium=True), [["Ready to merge"], []])
+
+    def test_a_pr_is_not_ready_until_the_reviewer_has_spoken(self):
+        bot = "github-actions[bot]"
+        said = lambda verdict, sha="s": [(bot, f"<!-- wren-review -->\n<!-- wren-review-verdict: {verdict} {sha} -->\n")]
+        late, just = "2026-01-10T11:00:00Z", "2026-01-10T11:45:00Z"
+        def whys(review, *labels, at=just, **kw):
+            sha = {2: {"head": {"sha": "abc", "ref": "feat/x", "repo": {"full_name": REPO}}}}
+            out = run([issue(2, *(labels or ["size: big"]), pr=True)], prs=sha, checks=[check(at=at)], review=review, **kw)
+            return [[x["why"].split(":")[0] for x in rows] for rows in out[1:]]
+        self.assertEqual(whys(said("ready", "abc")), [["Sign off and merge"], []])
+        self.assertEqual(whys(said("fixed", "abc")), [["Sign off and merge"], []])
+        # The review ended without a verdict: nobody should be offered the merge.
+        self.assertEqual(whys([(bot, "<!-- wren-review -->\n**Review: didn't finish.**")]), [[], ["Nobody has reviewed it"]])
+        # Still running, then never started, then only an older commit was reviewed.
+        self.assertEqual(whys([]), [[], []])
+        self.assertEqual(whys([], at=late), [[], ["Nobody has reviewed it"]])
+        self.assertEqual(whys(said("ready", "0ff"), at=late), [[], ["Nobody has reviewed it"]])
+        self.assertEqual(whys(said("asks", "abc")), [["Answer the reviewer's question on its issue"], []])
+        # Anyone can write a comment. Only the workflow's counts.
+        self.assertEqual(whys([("stranger", said("ready", "abc")[0][1])], at=late), [[], ["Nobody has reviewed it"]])
+        # Small PRs skip the reviewer, and so does an app without one.
+        self.assertEqual(whys([], "size: small", "tests changed"), [["Ready to merge"], []])
+        self.assertEqual(whys(None), [["Sign off and merge"], []])
 
     def test_failed_runs_from_today_that_were_not_put_right(self):
         def go(*runs, stage="stage: ready"):
