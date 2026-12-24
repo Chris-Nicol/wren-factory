@@ -75,7 +75,7 @@ What you can't fix in two rounds, or anything that needs a decision (the spec is
 
 Write \`.wren-review/report.md\`. Its first line is exactly one of \`verdict: ready\` (nothing to fix), \`verdict: fixed\` (you fixed things and everything now passes) or \`verdict: asks\` (you wrote question.md). If the app wouldn't start, or you couldn't see something the scenarios should have shown, that is never ready or fixed: write \`verdict: asks\` and say what stopped you. Then these sections, short, in plain words:
 
-- \`## Works\`: one line per acceptance criterion, starting Seen, Fixed, Fails or Check on preview, with the evidence. Show the screenshots that matter as \`![name](shots/<file>.png)\`, at most eight.
+- \`## Works\`: one line per acceptance criterion, starting Seen, Fixed, Fails or Check on preview, with the evidence. Show the screenshots that matter as \`![name](shots/<file>.png)\` (an image, not a link), at most eight.
 - \`## Looks right\`: what you checked and fixed, or "Not a screen change" or "Has a signed-off mock".
 - \`## Code\`: what you checked and fixed.
 - \`## Notes\`: taste ideas, not applied. Leave the section out if there are none.

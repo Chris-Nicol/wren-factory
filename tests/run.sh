@@ -515,13 +515,15 @@ check "review prompt no spec" "there is no spec file" "$out"
 
 rdir="$WORK/rev"
 mkdir -p "$rdir/shots"
-printf 'verdict: fixed\n## Works\n- Seen: the sweep shows. ![sweep](shots/sweep.png)\n' > "$rdir/report.md"
+printf 'verdict: fixed\n## Works\n- Seen: the sweep shows. ![sweep](shots/sweep.png)\n- Seen: [before](shots/before.png) and a saved review (shots/after.png).\n' > "$rdir/report.md"
 printf 'png' > "$rdir/shots/sweep.png"
 out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss HEAD_SHA=abcdef123 RUN_URL=https://run GITHUB_REPOSITORY=owner/app DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
 check "review post verdict" "verdict=fixed" "$out"
 check "review post marker and stamp" $'<!-- wren-review -->\n<!-- wren-review-verdict: fixed abcdef123 -->' "$out"
 check "review post headline" "passed, after fixes" "$out"
 check "review post inline shot" "](https://github.com/owner/app/blob/SHOTS/pr-5/sweep.png?raw=true)" "$out"
+check "review post link becomes image" "![before](https://github.com/owner/app/blob/SHOTS/pr-5/before.png?raw=true)" "$out"
+check "review post bare shot becomes image" "a saved review (![after](https://github.com/owner/app/blob/SHOTS/pr-5/after.png?raw=true))" "$out"
 check "review post short sha" "Checked at abcdef1" "$out"
 printf 'verdict: asks\n## Works\n- Fails: x\n' > "$rdir/report.md"
 out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")

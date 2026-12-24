@@ -80,6 +80,9 @@ if [ "${#shots[@]}" -gt 0 ]; then
     rm -rf "$work"
   fi
 fi
+# Every screenshot shows inline: a plain link to a shot, or a bare
+# shots/<file>.png in the text, becomes an image.
+details=$(perl -pe 's#(?<!\]\()(?<![/\w.-])shots/([\w.-]+)\.png#![$1](shots/$1.png)#g; s#(?<!!)\[([^\]]*)\]\(shots/#![$1](shots/#g' <<<"$details")
 if [ -n "$base_url" ]; then
   details=$(sed -E "s#\]\(shots/([A-Za-z0-9._-]+\.png)\)#](${base_url//#/\\#}/\1?raw=true)#g" <<<"$details")
 else
