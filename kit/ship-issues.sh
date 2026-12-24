@@ -9,8 +9,8 @@
 # its body closes (close/closes/closed, fix/fixes/fixed, resolve/resolves/resolved),
 # swaps any `stage: …` label for `stage: shipped`, comments, and closes the issue.
 # "Refs #n" is not a closing keyword, so spec PRs leave their issue open. A `roadmap`
-# parent is never closed by a PR that names it: ship-parents.sh, run at the end, closes
-# each parent whose last child has now shipped.
+# parent is never closed by a PR that names it: ship-parents.sh, run at the end, moves
+# each parent whose last child has now shipped to `stage: review`.
 #
 # Needs gh with a token that can write issues (GH_TOKEN), run inside the repo.
 # Safe to re-run: issues already closed with `stage: shipped` are left alone, and an
@@ -54,7 +54,7 @@ for n in $(printf '%s\n' "${!closed_by[@]}" | sort -n); do
     -q '[.state, (.pull_request != null), ([.labels[].name] | join("|"))] | @tsv')
   if [ "$is_pr" = "true" ]; then continue; fi
   if [[ "|$labels|" == *"|roadmap|"* ]]; then
-    echo "#$n is a roadmap parent: it closes with its last build issue, not with a PR"
+    echo "#$n is a roadmap parent: the director closes it, not a PR"
     continue
   fi
   if [ "$state" = "closed" ] && [[ "|$labels|" == *"|stage: shipped|"* ]]; then
@@ -84,7 +84,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   fi
 fi
 
-# main has already moved, so a parent that can't be closed never fails the release. The
+# main has already moved, so a parent that can't be moved never fails the release. The
 # orchestrator's next sweep runs the same script.
 if ! "$(dirname "$0")/ship-parents.sh" ${DRY_RUN:+--dry-run} "${shipped[@]#\#}"; then
   echo "::warning::Couldn't check the roadmap parents. The next sweep will."

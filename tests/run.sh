@@ -609,8 +609,8 @@ out=$(cd "$repo" && PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=me/app GITHUB_STEP_
   "$KIT/ship-issues.sh" "$base" "$(git -C "$repo" rev-parse two)" --dry-run 2>&1)
 check "ship closes build issue" "#3 shipped by #7" "$out"
 check "ship labels shipped" "would run: gh api repos/me/app/issues/3/labels -f labels[]=stage: shipped" "$out"
-check "ship never closes a parent from a PR" "#4 is a roadmap parent: it closes with its last build issue" "$out"
-check "ship closes the parent of the last child" "#4 shipped: every build issue is live (#3)" "$out"
+check "ship never closes a parent from a PR" "#4 is a roadmap parent: the director closes it, not a PR" "$out"
+check "ship moves the parent of the last child to review" "#4 to review: every build issue is live (#3)" "$out"
 out=$(cd "$repo" && NO_LIST=1 PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=me/app GITHUB_STEP_SUMMARY='' \
   "$KIT/ship-issues.sh" "$base" "$(git -C "$repo" rev-parse two)" --dry-run 2>&1); code=$?
 check "ship survives a parent check that fails" "0 ::warning::Couldn't check the roadmap parents" "$code $(grep warning <<<"$out")"
@@ -647,7 +647,7 @@ live="stage: shipped"
   issue 23 closed not_planned "stage: defining" "Part C of #20"
   issue 30 open "" "roadmap|stage: defining" "" 1                       # last child only merged into next
   issue 31 open "" "stage: review"
-  issue 40 open "" "roadmap|stage: review" "" 1                         # the director is testing
+  issue 40 open "" "roadmap|stage: review" "" 1                         # already in review
   issue 50 open reopened "roadmap|$live" "" 1                           # the director reopened it
   issue 60 open "" "roadmap|stage: defining|needs-boss" "" 1            # an open question
   issue 70 open "" "roadmap|stage: idea"                                # never split; #71 only mentions it
@@ -668,31 +668,30 @@ issue 91 open "" "stage: review" "" 0 OWNER me/other | jq -s . > "$WORK/subs/90"
 issue 23 closed not_planned "stage: defining" | jq -s . > "$WORK/subs/110"
 
 out=$(parents --dry-run)
-check "parents native children" "#10 shipped: every build issue is live (#11, #12)" "$out"
-check "parents children named in bodies, dropped one ignored" "#20 shipped: every build issue is live (#21, #22)" "$out"
-check "parents merged into next isn't shipped" "#30 stays open: not shipped yet: #31" "$out"
-check "parents in testing" "#40 stays open: the director is testing it" "$out"
-check "parents reopened" "#50 stays open: the director reopened it" "$out"
-check "parents open question" "#60 stays open: it has an open question" "$out"
-check "parents unseen sub-issue" "#80 stays open: some of its sub-issues are out of reach" "$out"
-check "parents child in another repo" "#90 stays open: not shipped yet: me/other#91" "$out"
-check "parents ignores a stranger's issue" "#100 shipped: every build issue is live (#101)" "$out"
+check "parents native children" "#10 to review: every build issue is live (#11, #12)" "$out"
+check "parents children named in bodies, dropped one ignored" "#20 to review: every build issue is live (#21, #22)" "$out"
+check "parents merged into next isn't shipped" "#30 unchanged: not shipped yet: #31" "$out"
+check "parents already in review" "#40 unchanged: with the director to review" "$out"
+check "parents reopened goes back to review" "#50 to review:" "$out"
+check "parents open question" "#60 unchanged: it has an open question" "$out"
+check "parents unseen sub-issue" "#80 unchanged: some of its sub-issues are out of reach" "$out"
+check "parents child in another repo" "#90 unchanged: not shipped yet: me/other#91" "$out"
+check "parents ignores a stranger's issue" "#100 to review: every build issue is live (#101)" "$out"
 check "parents leaves the rest alone" "" "$(grep -E '^#(70|110|120) ' <<<"$out")"
-check "parents counts" "3 shipped" "$(grep -c ' shipped: every' <<<"$out") shipped"
+check "parents counts" "4 to review" "$(grep -c '^#[0-9]* to review: every' <<<"$out") to review"
 check "parents dry run writes nothing" "none" "$(cat "$WORK/subs/writes" 2>/dev/null || echo none)"
 
 out=$(parents 31)
-check "parents counts an issue the release just shipped" "#30 shipped: every build issue is live (#31)" "$out"
-check "parents swaps the stage label, then closes" \
-  "-X DELETE repos/me/app/issues/30/labels/stage%3A%20defining;api repos/me/app/issues/30/labels -f labels[]=stage: shipped;" \
+check "parents counts an issue the release just shipped" "#30 to review: every build issue is live (#31)" "$out"
+check "parents swaps the stage label" \
+  "-X DELETE repos/me/app/issues/30/labels/stage%3A%20defining;api repos/me/app/issues/30/labels -f labels[]=stage: review;" \
   "$(grep issues/30 "$WORK/subs/writes" | tr '\n' ';')"
-check "parents closes last" "api -X PATCH repos/me/app/issues/30 -f state=closed -f state_reason=completed" \
-  "$(grep issues/30 "$WORK/subs/writes" | tail -1)"
+check "parents never closes one" "0 closed" "$(grep -c "state=closed" "$WORK/subs/writes") closed"
 
 # A long issue list is read to the end.
 { issue 1 open "" "roadmap|stage: defining"; for i in $(seq 2 100); do issue "$i" closed completed ""; done; } | jq -s . > "$WORK/subs/list"
 issue 101 open "" "stage: building" "Part A of #1" | jq -s . > "$WORK/subs/list2"
-check "parents reads every page" "#1 stays open: not shipped yet: #101" "$(parents --dry-run)"
+check "parents reads every page" "#1 unchanged: not shipped yet: #101" "$(parents --dry-run)"
 
 # --- pin.sh ----------------------------------------------------------------
 # A fake release lookup: v1.4.0 is published at commit kit140; v1.5.0-rc is not.
