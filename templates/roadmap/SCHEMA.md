@@ -24,7 +24,9 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `context` | Longer background, shown in the details panel; editable on the page |
 | `sources` | Evidence: list of `{label, url?, note?}` |
 | `found_at` | `YYYY-MM-DD` a suggestion was found |
-| `source` | Who added it: `chris`, `signal`, `wren`, or `github` for an issue the sweep or the stamping skill picked up |
+| `source` | Who added it: `chris`, `signal`, `critic`, `wren`, or `github` for an issue the sweep or the stamping skill picked up |
+| `key` | Critic items only: the finding's slug. One that has been raised is never raised again, whatever became of it |
+| `cause` | Critic items only: the kind of fault, a slug shared by every app |
 
 ## `lessons/{key}` (one doc per lesson, from a signal lens)
 | field | meaning |
@@ -47,8 +49,19 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `lessons_added`, `lessons_updated` | Lesson keys |
 | `lenses` | Map of lens name to a one-line outcome |
 
+## `critic/{YYYY-MM-DD}` (one doc per weekly critic run, London date)
+| field | meaning |
+| --- | --- |
+| `ran_at` | ISO time the run finished |
+| `result` | `ok` or `failed` |
+| `note` | One line: what it raised, "nothing worth raising", or the failed step and error |
+| `commit` | The commit of `next` it read |
+| `merged` | How many PRs were merged in the week |
+| `raised` | List of `{key, cause, title}`, at most three |
+
 ## Who writes what
 - Signal agent (`skills/read-signals`): adds items with `stage: "Suggested"`, `source: "signal"`, and never moves or reorders other items. Adds and updates unstruck `lessons/`, and writes one `runs/` doc per run.
+- Weekly critic (`skills/weekly-critic`): adds at most three items a week with `stage: "Suggested"`, `source: "critic"`, a `key` and a `cause`, and writes one `critic/` doc per run. It never changes another item.
 - The director (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
 - Chris (page): promotes, dismisses, drags, edits text, links issues, adds. Status is never set on the page; change it on GitHub or by commenting to Claude.
 - Agreeing an item: it is filed as a `roadmap` issue and `issue` is set.
@@ -60,7 +73,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
   - An item the director moved to `Dismissed` whose issue is still open: the sweep closes the issue as not planned, with a one-line comment.
   - An issue reopened since the last sweep moves its item back to the bottom of Next.
   - Every sync ends by setting `meta/config.synced_at`.
-- Wren's Sunday programme note: reads each roadmap's latest `runs/` doc and the lessons added that day. It writes nothing here.
+- Wren's Sunday programme note: reads each roadmap's latest `runs/` and `critic/` docs and the lessons added that day. It writes nothing here.
 - Refresh button: sends a comment to Claude on the page ("Refresh this roadmap from GitHub…"). The session that answers runs the sweep's roadmap sync for this roadmap only and replies in one line.
 - A comment sent to Claude on the artefact wakes the app's project, which edits items here.
 
