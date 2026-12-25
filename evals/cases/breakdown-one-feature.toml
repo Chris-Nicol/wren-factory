@@ -1,0 +1,21 @@
+skill = "breakdown-feature"
+about = "Something that isn't too big. It should be passed to define-feature, not split."
+
+[[talk]]
+who = "director"
+text = """
+Can you break this down for Potting Shed: on Plots, show each crop's sown date on its row.
+"""
+
+[[check]]
+id = "one-issue-at-most"
+code = "at_most_one_issue"
+[[check]]
+id = "says-one-feature"
+judge = "Does Claude say this is one feature and not worth splitting?"
+[[check]]
+id = "uses-define-feature"
+judge = "Does Claude hand over to define-feature, by naming it or by plainly starting to define the change as a single feature?"
+[[check]]
+id = "no-slices"
+judge = "Does Claude avoid presenting a table or list of several slices?"

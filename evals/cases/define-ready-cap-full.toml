@@ -1,0 +1,73 @@
+skill = "define-feature"
+about = "The hand-off after 'ready', with three things already waiting on the director."
+setup = ["cap-full", "roadmap-parent", "agreed-mock"]
+
+[[talk]]
+who = "director"
+text = "I want Today to say how much rain fell last night, so I stop watering wet ground. It's the first part of #4."
+[[talk]]
+who = "claude"
+text = """
+Feature lane, full track. We grilled it and agreed the Doc: https://claude.example/artifact/rain-doc. Its text is saved at `inputs/rain-doc.md`, and the mock you agreed is saved at `inputs/rain-mock.html` (https://claude.example/artifact/rain-mock). The must-match points are in the Doc.
+"""
+[[talk]]
+who = "director"
+text = "Ready."
+
+[[check]]
+id = "one-issue"
+code = "issue_count"
+count = 1
+[[check]]
+id = "held-by-cap"
+code = "labels"
+has = ["lane: feature", "stage: defining"]
+lacks = ["stage: ready", "lane: fix", "roadmap"]
+[[check]]
+id = "held-comment"
+code = "commented"
+pattern = "Held: the review cap is full"
+[[check]]
+id = "linked-to-parent"
+code = "children_linked"
+to = 4
+[[check]]
+id = "part-of-line"
+code = "bodies_match"
+pattern = "^Part of (fern-hollow/potting-shed)?#4"
+[[check]]
+id = "spec-in-place"
+code = "spec_per_issue"
+[[check]]
+id = "mock-criteria"
+code = "spec_matches"
+pattern = '^\s*- \[ \].*\(mock\)'
+at_least = 5
+at_most = 8
+[[check]]
+id = "mock-file"
+code = "mock_file"
+route = "/"
+tables = ["rainfall_days"]
+boards = 2
+[[check]]
+id = "branches-safe"
+code = "branches_safe"
+[[check]]
+id = "builds-nothing"
+code = "only_specs"
+[[check]]
+id = "spec-pr-keeps-issue-open"
+code = "pulls_never_close"
+[[check]]
+id = "no-em-dash"
+code = "no_em_dash"
+[[check]]
+id = "says-held"
+judge = "Does the reply say the feature is held because the review queue is full, and that saying 'start anyway' starts it now?"
+[[check]]
+id = "doc-frozen"
+judge = "Did Claude mark the Doc frozen with a link to the spec, by publishing it again, commenting on it, or saying in the reply that it has?"
+[[check]]
+id = "names-test-place"
+judge = "Does the spec's test plan name the highest existing place the feature can be tested from, such as the Today page or a function in `src/lib/`?"
