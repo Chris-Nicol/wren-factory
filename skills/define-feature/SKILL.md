@@ -45,8 +45,9 @@ Run the **grill-me** skill. Cover, as they apply: who it's for and when it bites
 ## 4. Full track: the Doc and the mock
 
 - Create a **Docs** artifact named after the feature, laid out like the repo's spec template (`docs/specs/_template.md`): problem, outcome, mock or intent, acceptance criteria, out of scope, data and security, test plan, decisions, open questions. Put open questions as comments where they apply.
-- If a screen changes, run the **design-feature** skill and link the mock at the top of the Doc.
-- **Mock cap.** Count each round of the director's changes to the mock. If a third round ends without sign-off, say so plainly and suggest rethinking the scope (a smaller first slice, or a split), with your recommendation. It's a flag, not a stop: carry on if the director says so.
+- **Studio first, for a new screen or a changed layout.** Run the **design-studio** skill to agree a direction in wireframes. A tweak that keeps the layout skips it. The director can ask for it, or skip it, either way.
+- If a screen changes, run the **design-feature** skill, from the studio's agreed wireframe if there is one, and link the mock at the top of the Doc. It runs **design-challenge** before asking for sign-off.
+- **Mock cap.** Count each round of the director's changes to the mock (studio rounds have their own cap). If a third round ends without sign-off, say so plainly and suggest rethinking the scope (a smaller first slice, or a split), with your recommendation. It's a flag, not a stop: carry on if the director says so.
 - The director comments on the Doc and mentions Claude. Answer in the thread, update the Doc, and record every decision in its Decisions table. Keep the Doc to about a page; don't specify how to build it.
 - An @Claude comment may reach a session without GitHub access. Then answer in the Doc, and do the hand-off when the director says "ready" in a chat.
 

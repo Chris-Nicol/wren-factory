@@ -9,7 +9,7 @@ Work moves through six stages, each a label on the issue:
 | Stage | Label | What happens |
 | --- | --- | --- |
 | Idea | `stage: idea` | The director raises an issue. |
-| Defining | `stage: defining` | define-feature asks what it needs, then writes a mock and a spec. |
+| Defining | `stage: defining` | define-feature asks what it needs, explores new layouts as wireframes, then writes a mock and a spec. |
 | Ready | `stage: ready` | The director agrees the spec and sets a size. This starts the build loop. |
 | Building | `stage: building` | Claude Code builds on a `feat/` branch, tests first. |
 | Review | `stage: review` | A PR into `next` runs CI and a preview. Small green PRs merge themselves, and so do medium ones where the app allows it. Big ones wait for the director to try the preview. |
@@ -36,7 +36,9 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
+| `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
+| `skills/design-challenge/` | A fresh look at a mock, wireframe or live page before it is agreed: fixes the faults that can be counted and brings the director at most three judgement calls. |
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
 | `skills/learn-lesson/` | Turns a failed build, a reworked PR, a cap hit or a correction into one fix PR to a skill, the kit or a repo's CLAUDE.md, with a brake on repeats. |
 | `skills/read-signals/` | The weekly signal agent each app runs in its own Claude project: reads its PostHog data, files well-evidenced findings on its roadmap, runs the app's lenses (such as an agent learning from the director's edits) and records the run for Wren's Sunday note. |
