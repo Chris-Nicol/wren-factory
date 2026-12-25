@@ -20,6 +20,8 @@ jobs:
         run: tests/run.sh
       - name: Health page tests
         run: python3 tests/health.py
+      - name: Savings and app page tests
+        run: python3 tests/savings.py
       - name: Sweep tests
         run: python3 tests/sweep.py
       - name: Cost script tests
