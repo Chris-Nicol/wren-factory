@@ -18,7 +18,7 @@ One pass gives each skill a score against a fixed set of made-up ideas, shows wh
 - **Two kinds of check.** Code checks what can be counted (labels, branches, options per question). A fresh judge answers yes or no questions about the rest and must quote its evidence. Code wins wherever it can do the job.
 - **Both directions.** Some cases check the skill does a thing, others that it holds back: a fix that must not be grilled, a plan with nothing left to ask, an idea too small to split.
 - **A broken run isn't a low score.** A case with no reply, or a judge with no verdict, is an error and is left out of the score.
-- **Claude runs it, on request.** A session prepares the pass, starts one fresh agent per case, then one judge per case, then scores. Nothing runs on a schedule or on a pull request.
+- **Claude runs it when a skill changes.** Before a PR to one of the four skills goes to the director, a session prepares the pass, starts one fresh agent per case, then one judge per case, then scores. It covers the changed skill only. Nothing runs on a schedule or in CI.
 
 ## Proof it works
 
@@ -30,4 +30,4 @@ One pass gives each skill a score against a fixed set of made-up ideas, shows wh
 
 - Changing any skill. Weaknesses are listed for the director.
 - The other skills, whether a skill triggers from its description, and whole conversations from first idea to hand-off.
-- Running by itself. That is the director's call, once the cost is known.
+- Running from CI or on a schedule.

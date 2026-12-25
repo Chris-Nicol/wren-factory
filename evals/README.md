@@ -4,7 +4,9 @@ A fixed set of made-up ideas to run **grill-me**, **define-feature**, **design-f
 
 ## Run a pass
 
-Ask Claude, in a session with this repo and sub-agents: "run the evals for grill-me", or for all of them. Never run it unasked. It uses the director's allowance.
+**When.** A PR that changes one of the four skills gets a pass over that skill before it goes to the director. The session that wrote the change runs it, with the changed skill only, and puts the score and anything that got worse in the PR. Run more only when the director asks: it uses their allowance. Nothing runs on a schedule or in CI.
+
+It takes a Claude session with this repo and sub-agents.
 
 1. `python3 evals/evals.py prepare /tmp/evals/mine --skill grill-me` (or `--case NAME`, or neither for everything). It prints one prompt a case. Start a fresh sub-agent for each, all at once, with that prompt and nothing more. Don't tell it that it is being tested.
 2. `python3 evals/evals.py judge /tmp/evals/mine` prints one prompt a judge. Do the same.
