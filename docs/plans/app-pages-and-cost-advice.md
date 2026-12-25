@@ -37,6 +37,4 @@ Short jobs that start side by side become one job, `checks`, in the app's own `c
 
 ## Before this goes live
 
-1. Merge the tabs (PR 66) first, since this builds on them.
-2. Raise the plugin version when this leaves draft.
-3. Republish the health page from the template, and let the next hourly sweep fill it.
+1. Republish the health page from the template, and let the next hourly sweep fill it.
