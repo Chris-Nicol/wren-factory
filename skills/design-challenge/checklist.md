@@ -9,7 +9,8 @@ Count or measure these. Anything you can't point to and measure belongs in part 
 - **Targets:** something to tap or click under 24 by 24px without clear space around it (WCAG 2.2 AA).
 - **Meaning by colour alone:** no word, icon or shape says the same thing.
 - **Unnamed controls:** an icon button with no name, or an input whose only label is placeholder text.
-- **Reachable only by hover:** no way to get to it by touch or keyboard.
+- **Reachable only one way:** it needs hover, or can't be reached by touch or by keyboard. An invisible control that still answers a tap is worse.
+- **Dead controls:** a button that does nothing in some state.
 - **No way back:** something is deleted or overwritten with neither undo nor a confirmation.
 - **Silent results:** a save, send or failure that shows nothing.
 - **Dead ends:** a state or page with no next step and no way out.

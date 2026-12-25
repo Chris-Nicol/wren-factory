@@ -18,9 +18,9 @@ You advise. You never hold up a sign-off.
 
 ## 2. Challenge it, from cold
 
-The session that drew the design can't judge it. Give a fresh sub-agent the design, the job, the principles, the settled decisions and [checklist.md](checklist.md), and nothing about how the design came to be. With no sub-agents, start again from the screen alone and say so in the result.
+The session that drew the design can't judge it. Give a fresh sub-agent the design, the job, the principles, the settled decisions and [checklist.md](checklist.md), and nothing about how the design came to be. Don't leave your own brief, tests or notes where it will find them. With no sub-agents, start again from the screen alone and say so in the result.
 
-It opens the design at each width, walks the job from start to finish, and returns two lists:
+It opens the design at every width the app supports (phone and desktop at least), walks the job from start to finish by mouse, touch and keyboard, and returns two lists. On a live page it also makes a save fail, to see what the screen says.
 
 - **Faults:** things anyone would count the same way, from the checklist's first part. Each has where it is and the measurement.
 - **Judgement calls:** from the checklist's second part and the principles. Each has four parts: what is on the screen, the principle or question it fails, what that costs the person, and a cheaper or simpler alternative.
@@ -43,7 +43,9 @@ Keep at most three judgement calls, the costliest first. **Finding nothing is a 
 
 - The fix would change something the director agreed, or add a step or data. Treat it as a judgement call.
 - The fault is in the design system itself, such as a token with too little contrast. Leave the mock as it is, and tell the director once.
-- The design is a live page. Change nothing, and list the faults.
+- The design is a live page. Change nothing. Tell the director the faults that lose work or block the job, worst first, and give the rest as a count with a list they can open.
+
+Check any fault that loses work yourself before you report it.
 
 **Judgement calls: put them to the director** through the question tool, one question each, in the four parts above and in plain words. Options: make the change, or leave it. Recommend one, and don't always recommend the change.
 

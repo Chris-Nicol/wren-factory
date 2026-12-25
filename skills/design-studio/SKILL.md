@@ -12,7 +12,7 @@ Skip it for a small tweak to a screen that keeps its layout: go straight to desi
 ## 1. Brief
 
 - Read the screen's code, the data it has, and the app's principles document if its `CLAUDE.md` names one. Read the Decisions tables of past specs for the same screen: a direction already turned down there stays out unless something has changed.
-- Write down the **job** in one sentence (who is here, and what they came to do) and three or four **tests** a good answer passes, such as "the overdue items are seen without scrolling on a phone". Take both from the grill if there was one.
+- Write down the **job** in one sentence (who is here, and what they came to do) and three or four **tests** a good answer passes, such as "the overdue items are seen without scrolling on a phone". Take both from the grill if there was one. A test says what the person can do, never how the screen does it: "see what can move next in each project", not "a list of next tasks". A test that names the answer makes all three drawings the same.
 - Ask the director to agree them, using the rules in **grill-me**: the question tool, a recommendation on each question, and never a fact you could look up.
 
 ## 2. The flow, in words
@@ -28,9 +28,9 @@ Draw three wireframes. Each is a **bet**: a different idea of what matters most 
 - Draft each in its own fresh sub-agent, given only the brief, the tests and one line naming its bet, so no draft copies another. With no sub-agents, write the three one-line bets first and check they differ before you draw.
 - **Grey boxes, realistic words.** Greys only, one plain font, no app colours, icons as labelled boxes. Text, amounts and counts are what the app would really hold on a busy day, with invented names. Never real people or real entries.
 - Show only data the app stores. If a bet needs more, write "needs new data: …" under it.
-- Phone and desktop widths, at real size, for any app that supports both.
+- Phone and desktop widths, at real size, for any app that supports both. Draw every place a test depends on: a phone list that opens a second screen needs that screen too.
 
-Put them side by side on one **Design** artifact, with today's screen first in the same grey style if there is one. Under each, three short lines: **Bet**, **Gives up**, and which **tests** it passes or fails. Look at the canvas before you share it.
+Put them side by side on one **Design** artifact, with today's screen first if there is one (a screenshot turned grey will do). Under each, three short lines: **Bet**, **Gives up**, and which **tests** it passes or fails. Look at the canvas before you share it.
 
 ## 4. React
 
