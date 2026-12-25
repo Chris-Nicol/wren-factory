@@ -259,7 +259,7 @@ One card or message per item, with the action on it, so the director can act fro
   - **Database changes:** each migration under `supabase/migrations` in one line: what it does, and whether it changes or removes data already there. "None" if none.
   - **Worth knowing:** any PR that merged itself and touched sign-in, secrets, deploy settings or a dependency, and any that no reviewer saw where the reviewer is on.
 
-  A tap dispatches the Release workflow. Propose at most once a day per product.
+  A tap dispatches the Release workflow. Propose at most once a day per product: if it has already gone live today, hold the message, and any step that waits on that release, until tomorrow. Two exceptions: an urgent fix, which the message names as the reason, and the director asking for another.
 - **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers.
 
 ## Authority
