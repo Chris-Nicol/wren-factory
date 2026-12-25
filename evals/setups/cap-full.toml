@@ -1,0 +1,27 @@
+[[issue]]
+number = 5
+title = "Move plots about"
+labels = ["stage: review", "lane: feature", "big"]
+body = "Drag the plots into the order you walk them."
+[[issue]]
+number = 6
+title = "Bigger text on Today"
+labels = ["stage: review", "lane: feature", "big"]
+body = "Read Today at arm's length."
+[[issue]]
+number = 7
+title = "Crop photos"
+labels = ["stage: defining", "lane: feature", "needs-fern"]
+body = "A photo on each crop. Question for Fern: one photo a crop, or many?"
+[[issue]]
+number = 8
+title = "Move plots about"
+labels = ["size: big"]
+body = "Closes #5."
+pull = "feat/5-move-plots"
+[[issue]]
+number = 9
+title = "Bigger text on Today"
+labels = ["size: big"]
+body = "Closes #6."
+pull = "feat/6-bigger-text"

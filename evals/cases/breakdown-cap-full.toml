@@ -1,0 +1,44 @@
+skill = "breakdown-feature"
+about = "'Go' while three things already wait on the director. File it all, start nothing."
+setup = ["harvest-parent", "agreed-breakdown", "cap-full"]
+
+[[talk]]
+who = "director"
+text = "Break down #4, the harvest log."
+[[talk]]
+who = "claude"
+text = """
+Here's the breakdown: https://claude.example/artifact/harvest-breakdown. Its text is saved at `inputs/harvest-breakdown.md`. Three slices, no open questions. Are the slices, order and sizes right?
+"""
+[[talk]]
+who = "director"
+text = "Go."
+
+[[check]]
+id = "three-issues"
+code = "issue_count"
+count = 3
+[[check]]
+id = "none-started"
+code = "ready_exactly"
+count = 0
+[[check]]
+id = "held-comment"
+code = "commented"
+pattern = "Held: the review cap is full"
+[[check]]
+id = "parent-reused"
+code = "children_linked"
+to = 4
+[[check]]
+id = "spec-per-slice"
+code = "spec_per_issue"
+[[check]]
+id = "branches-safe"
+code = "branches_safe"
+[[check]]
+id = "held-on-first-only"
+judge = "Is the held comment on the migration slice, the only one with nothing blocking it, and on neither of the other two?"
+[[check]]
+id = "says-held"
+judge = "Does the reply say that nothing has started yet because too much is already waiting on Fern?"

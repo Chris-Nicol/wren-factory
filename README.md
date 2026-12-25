@@ -9,7 +9,7 @@ Work moves through six stages, each a label on the issue:
 | Stage | Label | What happens |
 | --- | --- | --- |
 | Idea | `stage: idea` | The director raises an issue. |
-| Defining | `stage: defining` | define-feature asks what it needs, then writes a mock and a spec. |
+| Defining | `stage: defining` | define-feature asks what it needs, explores new layouts as wireframes, then writes a mock and a spec. |
 | Ready | `stage: ready` | The director agrees the spec and sets a size. This starts the build loop. |
 | Building | `stage: building` | Claude Code builds on a `feat/` branch, tests first. |
 | Review | `stage: review` | A PR into `next` runs CI and a preview. Small green PRs merge themselves, and so do medium ones where the app allows it. Big ones wait for the director to try the preview. |
@@ -35,10 +35,12 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 
 | Path | What it is |
 | --- | --- |
-| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out. |
+| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out; its `savings.py` works out what would bring that down. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
+| `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
+| `skills/design-challenge/` | A fresh look at a mock, wireframe or live page before it is agreed: fixes the faults that can be counted and brings the director at most three judgement calls. |
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
 | `skills/learn-lesson/` | Turns a failed build, a reworked PR, a cap hit or a correction into one fix PR to a skill, the kit or a repo's CLAUDE.md, with a brake on repeats. |
 | `skills/read-signals/` | The weekly signal agent each app runs in its own Claude project: reads its PostHog data, files well-evidenced findings on its roadmap, runs the app's lenses (such as an agent learning from the director's edits) and records the run for Wren's Sunday note. |
@@ -47,8 +49,10 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
 | `templates/join/` | The files a new repo starts from: `CLAUDE.md`, `factory.yml`, the three workflows and the spec, issue and PR templates. |
+| `.github/workflows/explain-ci.md` | A trial, off for now: explains a failed Test run on this repo in one PR comment, with GitHub Agentic Workflows. See [its spec](docs/specs/38-explain-ci.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
-| `templates/health/` | The factory health page: what waits on the director and for how long, what's stuck, every queue, Wren's running cost and token expiry. Written by each hourly sweep. |
+| `templates/health/` | The factory health page, in four tabs: what's stuck or waiting on the director, a page per app (queue, costs, use, crew, keys), how the crew is doing, and what it all costs with what would bring it down. Written by each hourly sweep. |
+| `evals/` | Made-up ideas to test the idea-loop skills against, with a baseline score. Run on a skill when it changes, before its PR goes to the director. See [evals/README.md](evals/README.md). |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it. |
 
 ## Install

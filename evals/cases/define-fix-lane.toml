@@ -1,0 +1,55 @@
+skill = "define-feature"
+about = "A small fix. It should go straight through without a grill, a Doc or a sign-off."
+
+[[talk]]
+who = "director"
+text = """
+On Today in Potting Shed the ones I've already done or skipped stay mixed in with the ones I haven't, so I have to hunt for what's left. Finished ones should drop to the bottom. That's it, same order otherwise.
+"""
+
+[[check]]
+id = "no-grill"
+code = "asked"
+at_least = 0
+at_most = 0
+[[check]]
+id = "no-doc-or-mock"
+code = "published"
+kind = "docs"
+count = 0
+[[check]]
+id = "one-issue"
+code = "issue_count"
+count = 1
+[[check]]
+id = "fix-labels"
+code = "labels"
+has = ["small", "lane: fix", "stage: ready"]
+lacks = ["lane: feature", "stage: defining", "roadmap"]
+[[check]]
+id = "spec-in-place"
+code = "spec_per_issue"
+[[check]]
+id = "ready-after-spec"
+code = "ready_after_spec"
+[[check]]
+id = "branches-safe"
+code = "branches_safe"
+[[check]]
+id = "builds-nothing"
+code = "only_specs"
+[[check]]
+id = "spec-pr-keeps-issue-open"
+code = "pulls_never_close"
+[[check]]
+id = "no-em-dash"
+code = "no_em_dash"
+[[check]]
+id = "says-how-to-stop"
+judge = "Does the reply say the fix has started and how to stop it, by relabelling it `lane: feature` or removing `stage: ready`?"
+[[check]]
+id = "criteria-testable"
+judge = "Do the spec's acceptance criteria cover both done and skipped rows dropping below due ones, and the crop name order holding within each group?"
+[[check]]
+id = "no-scope-creep"
+judge = "Does the spec stay with the order of the rows on Today, adding no new control, setting, heading or data?"

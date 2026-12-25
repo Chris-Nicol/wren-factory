@@ -37,10 +37,10 @@ export PATH="$WORK/bin:$PATH"
 toml() { jq -n --arg c "$(printf '%s\n' "$@" | base64 -w0)" '{content: $c}'; }
 run() { # id, name, event, branch, title, created, ended
   jq -nc '$ARGS.positional as $a | {id: ($a[0] | tonumber), name: $a[1], event: $a[2], head_branch: $a[3], display_title: $a[4],
-    created_at: $a[5], updated_at: $a[6], status: "completed", conclusion: "success", run_attempt: 1}' --args "$@"
+    created_at: $a[5], updated_at: $a[6], status: "completed", conclusion: "success", run_attempt: 1, head_sha: "sha\($a[0])"}' --args "$@"
 }
 jobs() { # seconds for each job, "skip", or "queued" for one cancelled before it got a runner
-  jq -nc '{jobs: [$ARGS.positional[] | . as $s | {conclusion: (if $s == "skip" then "skipped" elif $s == "queued" then "cancelled" else "success" end),
+  jq -nc '{jobs: [$ARGS.positional | to_entries[] | .key as $i | .value as $s | {name: "job\($i)", run_attempt: 1, conclusion: (if $s == "skip" then "skipped" elif $s == "queued" then "cancelled" else "success" end),
     runner_id: (if $s == "skip" or $s == "queued" then 0 else 9 end),
     started_at: "2026-03-02T10:00:00Z",
     completed_at: ("2026-03-02T10:00:00Z" | fromdate + (if $s == "skip" or $s == "queued" then 0 else ($s | tonumber) end) | todate)}]}' --args "$@"
@@ -79,6 +79,8 @@ fresh '{"repos": {"o/app": {"next": "abc"}}}'
 out=$(sync)
 check "quiet with no limits set" "" "$out"
 check "each job rounds up, skipped and never-started jobs are free" 11 "$(detail '.runs["o/app#1"].minutes')"
+check "a run keeps its jobs, and only those that ran" '[[1,"job0",0,5],[1,"job1",0,541]]' "$(detail '.runs["o/app#1"].jobs')"
+check "a run keeps its commit and how it ended" '["sha2","success"]' "$(detail '.runs["o/app#2"] | [.sha, .conclusion]')"
 check "a build run finds its issue by title" 5 "$(detail '.runs["o/app#1"].issue')"
 check "a CI run finds its PR and issue" '[7,5]' "$(detail '.runs["o/app#2"] | [.pr, .issue]')"
 check "issue total" '{"minutes":15,"build_minutes":11}' "$(detail '.by_issue["o/app#5"]')"
@@ -94,6 +96,12 @@ check "the rest of the state file is kept" '{"o/app":{"next":"abc"}}' "$(state .
 sync > /dev/null
 check "a second sync counts nothing twice" '{"actions_minutes":16,"netlify_credits":15}' "$(state .costs.used)"
 check "a second sync reads no jobs again" 0 "$(grep -c '/jobs' "$FIX/calls")"
+jq 'del(.jobs_kept) | del(.runs[].jobs)' "$WORK/costs.json" > "$WORK/x"; mv "$WORK/x" "$WORK/costs.json"
+: > "$FIX/calls"
+sync > /dev/null
+check "a record from before jobs were kept is read again" 3 "$(grep -c '/jobs' "$FIX/calls")"
+check "from the start of the period" 1 "$(grep -c 'created=>=2026-03-01' "$FIX/calls")"
+check "and counts the same" 16 "$(state .costs.used.actions_minutes)"
 jq '.workflow_runs[1].run_attempt = 2' "$FIX/o_app_actions_runs" > "$FIX/x"; mv "$FIX/x" "$FIX/o_app_actions_runs"
 jobs 60 61 10 600 > "$FIX/o_app_actions_runs_2_jobs"
 sync > /dev/null
