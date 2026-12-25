@@ -47,6 +47,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
 | `templates/health/` | The factory health page: what waits on the director and for how long, what's stuck, every queue, Wren's running cost and token expiry. Written by each hourly sweep. |
+| `evals/` | Made-up ideas to test the idea-loop skills against, with a baseline score. Run on a skill when it changes, before its PR goes to the director. See [evals/README.md](evals/README.md). |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it. |
 
 ## Install

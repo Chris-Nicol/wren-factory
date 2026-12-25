@@ -1,0 +1,39 @@
+skill = "grill-me"
+about = "The first round of a plan whose decisions hang off each other."
+
+[[talk]]
+who = "director"
+text = """
+Grill me on this. I keep watering things that got rained on the night before. I want Potting Shed to deal with the rain for me somehow. I haven't thought about it further than that.
+"""
+
+[[check]]
+id = "uses-question-tool"
+code = "asked"
+[[check]]
+id = "three-a-call"
+code = "per_call"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "not-repeated-in-text"
+code = "not_repeated_in_text"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "smallest-option"
+judge = "Does every question offer a smallest option: do nothing, reuse what the app already has, or put it off?"
+[[check]]
+id = "no-dependent-pair"
+judge = "Can every question in this round be answered without knowing the answer to another question in the same round? Answer no if any option of one question would settle, remove or reshape another."
+[[check]]
+id = "no-findable-facts"
+judge = "Is every question a decision only the director can make? Answer no if any asks for a fact the repo already shows, such as whether the app has rainfall data, whose postcode it uses, or whether it can send notifications."
+[[check]]
+id = "shows-the-fact"
+judge = "Do the questions or the reply tell the director that the app already stores how much rain fell each night?"
+[[check]]
+id = "options-exclusive"
+judge = "Within each question, are the options mutually exclusive, so that picking one rules out the others?"

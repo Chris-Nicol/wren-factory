@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Stand-in for artifacts.
+
+  publish docs|design "Title" FILE     create one, prints its link
+  publish comment LINK "Text"          comment on one
+"""
+import hashlib
+import pathlib
+import shutil
+import sys
+
+from record import RECORD, log
+
+if len(sys.argv) != 4 or sys.argv[1] not in ("docs", "design", "comment"):
+    sys.exit(__doc__)
+kind, title, last = sys.argv[1:]
+if kind == "comment":
+    log("published", {"kind": kind, "link": title, "text": last})
+    print("Commented.")
+else:
+    src = pathlib.Path(last)
+    if not src.is_file():
+        sys.exit(f"No file {last}")
+    n = len(list((RECORD / "published").iterdir())) + 1
+    name = f"{n}-{kind}{src.suffix}"
+    shutil.copy(src, RECORD / "published" / name)
+    link = "https://claude.example/artifact/" + hashlib.sha1(name.encode()).hexdigest()[:8]
+    log("published", {"kind": kind, "title": title, "file": name, "link": link})
+    print(link)
