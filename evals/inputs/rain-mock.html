@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last night's rain on Today</title>
+<style>
+/*STYLES*/
+</style>
+<script type="application/json" id="wren-mock">
+{"route": "/", "fixture": {
+  "rainfall_days": [{"day": "2026-06-11", "mm": 4.2}],
+  "watering_tasks": [
+    {"id": "t1", "crop_id": "c1", "due_on": "2026-06-12", "status": "due", "done_at": null},
+    {"id": "t2", "crop_id": "c2", "due_on": "2026-06-12", "status": "due", "done_at": null}],
+  "crops": [
+    {"id": "c1", "name": "Broad beans", "plot_id": "p1", "sown_on": "2026-04-04", "water_every_days": 2},
+    {"id": "c2", "name": "Chard", "plot_id": "p1", "sown_on": "2026-04-18", "water_every_days": 3}]
+}}
+</script>
+</head>
+<body>
+<div class="board" style="width:1280px" data-artboard="desktop" data-width="1280">
+  <main class="ps-page">
+    <h1 class="ps-title">Today</h1>
+    <p class="ps-row__meta">4 mm of rain last night</p>
+    <section class="ps-card">
+      <div class="ps-row"><span class="ps-row__name">Broad beans</span><button class="ps-btn">Done</button><button class="ps-btn ps-btn--quiet">Skip</button></div>
+      <div class="ps-row"><span class="ps-row__name">Chard</span><button class="ps-btn">Done</button><button class="ps-btn ps-btn--quiet">Skip</button></div>
+    </section>
+  </main>
+</div>
+<div class="board" style="width:390px" data-artboard="phone" data-width="390">
+  <main class="ps-page">
+    <h1 class="ps-title">Today</h1>
+    <p class="ps-row__meta">4 mm of rain last night</p>
+    <section class="ps-card">
+      <div class="ps-row"><span class="ps-row__name">Broad beans</span><button class="ps-btn">Done</button><button class="ps-btn ps-btn--quiet">Skip</button></div>
+      <div class="ps-row"><span class="ps-row__name">Chard</span><button class="ps-btn">Done</button><button class="ps-btn ps-btn--quiet">Skip</button></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Factory health</title>
-<meta name="claude:search" content="A read-only health dashboard for a small software factory, in a light glass style. It leads with what is waiting on the director and how long each item has waited, then what is stuck, every repo's queue by stage, how fast work moves, what the orchestrator costs to run and when each access token expires. Similar to an operations status board.">
+<meta name="claude:search" content="A read-only health dashboard for a small software factory, in a light glass style. Four tabs: what is stuck or waiting on the director and for how long, a page per app with its queue, costs, use and crew figures, how the crew is doing, and what builds, releases and the orchestrator cost with what would bring that down. Similar to an operations status board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@200;300;400;600&display=swap" rel="stylesheet">
 <style>
@@ -12,6 +12,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--surface:#0E181B;--surface-raised:rgba(255,255,255,0.06);--surface-sunken:#152328;--ink:#EEF3F4;--ink-2:#A9B7BB;--ink-muted:#A9B7BB;--ink-subtle:#7E8A8D;--line-soft:#2A3A40;--line:#2E3E44;--line-strong:#5E6E73;--primary:#F2F0ED;--on-primary:#1F292B;--pink-text:#FF5C84;--pink-soft:#3A1E26;--teal:#2BD4DC;--teal-text:#3CCBD3;--teal-deep:#5AD3DA;--teal-soft:#0F3236;--amber-text:#E3C27A;--amber-soft:#3A3020;--focus:#3CCBD3;--strip:#24343A;--on-strip:#EEF3F4;--on-band:#0E181B;--mark-o:#F2F0ED;--shadow-float:0 8px 24px rgba(0,0,0,0.4)}}
 :root[data-theme=dark]{color-scheme:dark;--surface:#0E181B;--surface-raised:rgba(255,255,255,0.06);--surface-sunken:#152328;--ink:#EEF3F4;--ink-2:#A9B7BB;--ink-muted:#A9B7BB;--ink-subtle:#7E8A8D;--line-soft:#2A3A40;--line:#2E3E44;--line-strong:#5E6E73;--primary:#F2F0ED;--on-primary:#1F292B;--pink-text:#FF5C84;--pink-soft:#3A1E26;--teal:#2BD4DC;--teal-text:#3CCBD3;--teal-deep:#5AD3DA;--teal-soft:#0F3236;--amber-text:#E3C27A;--amber-soft:#3A3020;--focus:#3CCBD3;--strip:#24343A;--on-strip:#EEF3F4;--on-band:#0E181B;--mark-o:#F2F0ED;--shadow-float:0 8px 24px rgba(0,0,0,0.4)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;font:17px/26px var(--font);background:var(--surface);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:var(--teal-deep)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -20,20 +21,26 @@ a{color:var(--teal-deep)}
 .topbar span{display:flex;align-items:center;gap:10px}
 .topbar svg{width:20px;height:20px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 32px 96px}
-header{position:relative;overflow:hidden;padding:32px 0 24px}
+.tabs{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line-strong)}
+.tabs div{max-width:1240px;margin:0 auto;padding:0 32px;display:flex;gap:4px}
+.tabs a{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;color:var(--ink-2);text-decoration:none;font-size:17px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a:hover{color:var(--ink);background:var(--surface-sunken)}
+.tabs a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--pink)}
+.tabs b{min-width:24px;padding:0 7px;background:var(--pink-text);color:var(--on-band);font-size:14px;line-height:24px;font-weight:600;text-align:center}
+.tabs b:empty{display:none}
+header{position:relative;overflow:hidden;padding:24px 0 20px}
 .ghost{position:absolute;left:12%;top:-70px;font-size:min(320px,25vw);line-height:1;font-weight:200;letter-spacing:-.04em;color:var(--surface-sunken);white-space:nowrap;pointer-events:none;user-select:none}
 header > *{position:relative}
-h1{margin:0;font-weight:300;font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-.03em;max-width:34ch}
+h1{margin:0;font-weight:300;font-size:clamp(32px,4vw,48px);line-height:1.05;letter-spacing:-.03em;max-width:34ch}
 .status{margin:10px 0 0;font-size:15px;color:var(--ink-muted);min-height:22px}
 .status.old{color:var(--pink-text);font-weight:600}
-section{margin-top:40px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+section{margin-top:24px}
+section:first-child{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
 .stat{background:var(--surface-raised);padding:16px 20px 20px;display:flex;flex-direction:column;gap:4px}
 .stat .caps,.stat small{color:var(--ink-2)}
 .stat small{font-size:14px;line-height:20px}
 .num{font-weight:200;font-size:56px;line-height:60px;letter-spacing:-.04em}
-.stat.hot{background:var(--pink-text);color:var(--on-band)}.stat.hot .caps,.stat.hot small{color:var(--on-band)}
-.stat.now{background:var(--teal);color:#1F292B}.stat.now .caps,.stat.now small{color:#1F292B}
 .strip{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:8px 20px;background:var(--strip);color:var(--on-strip);font-size:13px;line-height:20px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin:0}
 .strip .n{font-size:20px;font-weight:300;letter-spacing:0;text-transform:none;white-space:nowrap}
 .rows{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
@@ -47,8 +54,11 @@ section{margin-top:40px}
 .warm .bar i{background:var(--amber-text)}.warm .ago{color:var(--amber-text)}
 .late .bar i{background:var(--pink)}.late .ago{color:var(--pink-text)}
 .empty{margin:4px 0 0;padding:16px 20px;background:var(--surface-raised);color:var(--ink-2)}
-.repos{columns:2;column-gap:4px;margin-top:4px}
-.repos > div{break-inside:avoid;padding-bottom:24px}
+.pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px}
+.pick a{text-decoration:none;flex:1 1 200px;min-height:56px;padding:8px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface-raised);color:var(--ink);font-weight:600;font-size:16px;line-height:20px}
+.pick a span{font-weight:300;font-size:22px}
+.pick a:hover{background:var(--teal-soft)}
+.pick a[aria-current]{background:var(--strip);color:var(--on-strip)}
 .note{margin:4px 0 0;padding:10px 20px;background:var(--surface-raised);font-size:15px;line-height:22px;color:var(--ink-2)}
 .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px}
 .flow div{background:var(--surface-raised);padding:10px 8px 10px 12px;font-size:13px;line-height:18px;color:var(--ink-2)}
@@ -66,34 +76,59 @@ summary{min-height:44px;padding:10px 20px;background:var(--surface-raised);curso
 .day .tr i{display:block;background:var(--teal-text)}
 .day .tr i.idle{background:var(--ink-subtle)}
 .day .tr i.slow{background:var(--pink)}
-.day.ph{grid-template-columns:80px minmax(0,1fr) 72px}
+.day.ph{grid-template-columns:128px minmax(0,1fr) 84px}
 .day .c{text-align:right;font-variant-numeric:tabular-nums}
 .day small{grid-column:2/-1;font-size:14px;line-height:18px;color:var(--ink-muted)}
 .key{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--teal-text)}.key.idle{background:var(--ink-subtle);margin-left:14px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 4px;align-items:start;margin-top:40px}
-.two section{margin:0}
-@media (max-width:860px){.stats{grid-template-columns:1fr 1fr}.repos{columns:1}.two{grid-template-columns:minmax(0,1fr)}.wrap,.topbar{padding-inline:16px}.w{grid-template-columns:minmax(0,1fr) auto}.flow div{padding:8px 4px 8px 8px;font-size:12px}}
+.apphead{display:flex;flex-wrap:wrap;gap:4px 24px;margin:0 0 16px;font-size:16px}
+.apphead span{color:var(--ink-2)}
+.stats.four{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:24px}
+.stats.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.note.bad{color:var(--pink-text);font-weight:600}
+.save{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:4px 24px}
+.save h3{margin:0;font-size:18px;line-height:24px;font-weight:600}
+.save p{margin:0;font-size:15px;line-height:22px;color:var(--ink-2)}
+.save .big{font-weight:300;font-size:30px;line-height:32px;letter-spacing:-.02em;text-align:right}
+.save .big small{display:block;font-size:14px;line-height:20px;letter-spacing:0;font-weight:400;color:var(--ink-2)}
+.save .bar i{background:var(--teal-text)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 4px;align-items:start}
+.two > section{margin-top:0}
+@media (max-width:860px){.stats,.stats.four{grid-template-columns:1fr 1fr}.save{grid-template-columns:minmax(0,1fr)}.save .big{text-align:left;font-size:26px}.save .big small{display:inline;margin-left:8px}.two{grid-template-columns:minmax(0,1fr)}.wrap,.topbar{padding-inline:16px}.tabs div{padding:0 4px;gap:0}.tabs a{flex:1 1 auto;justify-content:center;padding:0 8px}.pick a{flex-basis:calc(50% - 4px);padding:8px 12px}.w{grid-template-columns:minmax(0,1fr) auto}.flow div{padding:8px 4px 8px 8px;font-size:12px}}
 </style>
 </head>
 <body>
 <div class="topbar"><span><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11.5" cy="16" r="9.5" fill="#FE3366"/><circle cx="20.5" cy="16" r="9.5" fill="#02AFB9"/><path fill="var(--mark-o)" d="M16 7.63A9.5 9.5 0 0 1 16 24.37A9.5 9.5 0 0 1 16 7.63Z"/></svg>Wren factory</span><span>Health</span></div>
+<nav class="tabs" aria-label="Views"><div id="tabs"><a href="#you">For you<b id="youN"></b></a><a href="#apps">Apps</a><a href="#crew">Crew</a><a href="#costs">Costs</a></div></nav>
 <div class="wrap">
 <header>
-  <div class="ghost" aria-hidden="true">Health</div>
+  <div class="ghost" id="ghost" aria-hidden="true">Health</div>
   <h1 id="title">Factory health</h1>
   <p class="status" id="status" role="status">Loading the last sweep…</p>
 </header>
 <main id="main" hidden>
-  <div class="stats" id="stats"></div>
-  <section id="stuckWrap" hidden><h2 class="strip"><span>Stuck</span><span class="n" id="stuckN"></span></h2><ul class="rows" id="stuck"></ul></section>
-  <section><h2 class="strip"><span>Waiting on you</span><span class="n" id="waitN"></span></h2><ul class="rows" id="wait"></ul><p class="empty" id="waitNone" hidden>Nothing. The crew has everything it needs.</p></section>
-  <section><h2 class="strip"><span>Queues</span></h2><div class="repos" id="repos"></div></section>
-  <section id="crewWrap" hidden><h2 class="strip"><span>Crew pace</span><span class="n" id="crewN"></span></h2><div class="stats" id="crew" style="margin-top:4px"></div><div class="days" id="phases"></div><p class="note" id="crewNote" hidden></p></section>
-  <section id="costWrap" hidden><h2 class="strip"><span>Builds and releases</span></h2><div class="stats" id="costs" style="margin-top:4px;grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="note" id="costFlags" hidden></p></section>
-  <div class="two">
-    <section><h2 class="strip"><span>What Wren costs to run</span><span class="n" id="useN"></span></h2><div class="days" id="days"></div><div class="days" id="sweeps" hidden></div><p class="note" id="useNote"></p></section>
-    <section><h2 class="strip"><span>Tokens and keys</span></h2><ul class="rows q" id="secrets"></ul></section>
+  <div data-tab="you">
+    <p class="empty" id="allClear" hidden>The crew has everything it needs.</p>
+    <div class="two">
+      <div id="youLeft"><section id="stuckWrap"><h2 class="strip"><span>Stuck</span><span class="n" id="stuckN"></span></h2><ul class="rows" id="stuck"></ul></section><section id="waitWrap"><h2 class="strip"><span>Answer, merge or release</span><span class="n" id="waitN"></span></h2><ul class="rows" id="wait"></ul></section></div>
+      <div id="youRight"><section id="parentWrap"><h2 class="strip"><span>Review and close</span><span class="n" id="parentN"></span></h2><ul class="rows" id="parents"></ul></section><section id="soonWrap"><h2 class="strip"><span>Running out</span></h2><ul class="rows q" id="soon"></ul></section></div>
+    </div>
   </div>
+  <div data-tab="apps"><nav class="pick" id="pick" aria-label="App"></nav><div id="app"></div></div>
+  <div data-tab="crew">
+    <p class="empty" id="crewNone" hidden>No crew figures yet. They come with the 08:00 sweep.</p>
+    <div id="crewWrap"><h2 class="strip"><span>Last seven days</span></h2><div class="stats" id="crewTiles"></div></div>
+    <div class="two" style="margin-top:24px">
+      <section id="phaseWrap"><h2 class="strip"><span>Where the time went</span><span class="n" id="crewN"></span></h2><div class="days" id="phases"></div><p class="note" id="crewNote" hidden></p></section>
+      <section id="relWrap"><h2 class="strip"><span>Releases</span><span class="n" id="relN"></span></h2><div class="days" id="releases"></div></section>
+    </div>
+  </div>
+  <div data-tab="costs">
+    <section id="saveWrap" style="margin-bottom:24px"><h2 class="strip"><span>What would bring it down</span><span class="n" id="saveN"></span></h2><ul class="rows" id="saves"></ul><p class="note" id="saveNote"></p></section>
+    <div class="two">
+    <section><h2 class="strip"><span>What Wren costs to run</span><span class="n" id="useN"></span></h2><div class="days" id="days"></div><div class="days" id="sweeps" hidden></div><p class="note" id="useNote"></p></section>
+    <div><section id="costWrap"><h2 class="strip"><span>Builds and releases</span></h2><div class="stats" id="costTiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div><div class="days" id="whereTo" hidden></div><p class="note" id="whereNote" hidden></p><div class="days" id="byRepo"></div><div id="costFlags"></div></section>
+    <section><h2 class="strip"><span>Tokens and keys</span></h2><ul class="rows q" id="secrets"></ul></section></div>
+  </div></div>
 </main>
 </div>
 <script>
@@ -108,16 +143,31 @@ const cap=s=>String(s||'').replace(/^./,c=>c.toUpperCase());
 const short=r=>cap(String(r).split('/').pop().replace(/-/g,' '));
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const HOUR=36e5,DAY=24*HOUR,STALE=2*HOUR;
-let snap=null;
+const TABS={you:'For you',apps:'Apps',crew:'Crew',costs:'Costs'};
+const PARENT='Yours to review and close';
+let snap=null,titles={},picked=null;
+/* An app's own address is #app-{repo name}. #queues is the Apps tab's old address. */
+const tab=()=>{const h=location.hash.slice(1);return h==='queues'||h.startsWith('app-')?'apps':TABS[h]?h:'you'};
+const slug=r=>'app-'+String(r).split('/').pop().toLowerCase().replace(/[^a-z0-9-]/g,'-');
+const nameOf=r=>snap?.apps?.[r]?.name||short(r);
+const num=n=>typeof n==='number'?Math.round(n).toLocaleString('en-GB'):'–';
+const dm=s=>day(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const bars=(rows,show)=>{const top=Math.max(1,...rows.map(r=>r[1]));return rows.map(([a,n,sub])=>`<div class="day ph"><span>${esc(a)}</span><span class="tr" aria-hidden="true"><i style="width:${n/top*100}%"></i></span><span class="c">${show(n)}</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`).join('')};
+function showTab(){
+  const t=tab();
+  document.querySelectorAll('[data-tab]').forEach(d=>{d.hidden=d.dataset.tab!==t});
+  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('ghost').textContent=TABS[t];if(t==='apps'&&snap)appPage();$('title').textContent=titles[t]||TABS[t];
+}
 const age=s=>{const t=Date.parse(s||'');return isNaN(t)?null:Math.max(0,Date.now()-t)};
 const ago=ms=>ms===null?'':ms<HOUR?Math.round(ms/6e4)+' min':ms<2*DAY?plural(Math.floor(ms/HOUR),'hour'):plural(Math.floor(ms/DAY),'day');
 const day=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
 const money=n=>typeof n==='number'?'$'+n.toFixed(2):'';
 
-function waitRows(list){
+function waitRows(list,own){
   const top=Math.max(DAY,...list.map(w=>age(w.since)||0));
   return list.map(w=>{const a=age(w.since)||0;return `<li class="w ${a>=3*DAY?'late':a>=DAY?'warm':''}">
-    <span><a class="t" href="${url(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a><span class="meta">${esc(w.why)} · ${esc(short(w.repo))}${w.number?' #'+esc(w.number):''}</span></span>
+    <span><a class="t" href="${url(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a><span class="meta">${esc(w.why)}${own?'':' · '+esc(nameOf(w.repo))}${w.number?' #'+esc(w.number):''}</span></span>
     <span class="ago">${esc(ago(age(w.since)))}</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(1,a/top*100)}%"></i></span></li>`}).join('');
 }
 function repoCard(r){
@@ -125,17 +175,17 @@ function repoCard(r){
   const live=q.filter(x=>x.stage&&x.stage!=='idea'),ideas=q.filter(x=>!x.stage||x.stage==='idea');
   const li=x=>`<li><a href="${url(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><small>${esc(cap(x.stage||'no stage'))}, ${esc(ago(age(x.since)))}</small></li>`;
   const rel={due:'A release is ready to run.',held:`${r.ahead} unreleased on next, held while a pull request is open.`,housekeeping:'Only specs and workflow files are unreleased. No release needed.',none:''}[r.release]||'';
-  return `<div><h3 class="strip"><span>${esc(short(r.repo))}</span><span class="n">${q.length} open</span></h3>
-    <div class="flow">${STAGES.map(s=>`<div class="${n(s)?s:'zero'}"><b>${n(s)}</b>${cap(s)}</div>`).join('')}</div>
+  return `<div class="flow">${STAGES.map(s=>`<div class="${n(s)?s:'zero'}"><b>${n(s)}</b>${cap(s)}</div>`).join('')}</div>
     ${rel?`<p class="note">${esc(rel)}</p>`:''}
     ${live.length?`<ul class="rows q">${live.map(li).join('')}</ul>`:''}
-    ${ideas.length?`<details><summary>${plural(ideas.length,'idea')} not started</summary><ul class="rows q">${ideas.map(li).join('')}</ul></details>`:''}</div>`;
+    ${ideas.length?`<details><summary>${plural(ideas.length,'idea')} not started</summary><ul class="rows q">${ideas.map(li).join('')}</ul></details>`:''}`;
 }
 function crew(m){
-  const t=m?.this_week,l=m?.last_week||{};$('crewWrap').hidden=!t;if(!t)return;
+  const t=m?.this_week,l=m?.last_week||{};['crewWrap','phaseWrap'].forEach(i=>{$(i).hidden=!t});$('crewNone').hidden=!!t;if(!t)return;
   const size=v=>Array.isArray(v)?v.length:typeof v==='number'?v:null,hrs=h=>typeof h!=='number'?'–':h<1?Math.round(h*60)+' min':Math.round(h*10)/10+' h';
   $('crewN').textContent=t.slowest?'Slowest: '+t.slowest:'';
-  $('crew').innerHTML=[['Shipped','shipped'],['Failed builds','failed_builds'],['Reworked','reworked'],['Stopped to ask','questions']]
+  titles.crew=`${num(t.shipped)} shipped in the last seven days`;
+  $('crewTiles').innerHTML=[['Shipped','shipped'],['Builds run','builds'],['Failed builds','failed_builds'],['Reworked','reworked'],['Stopped to ask','questions'],['Merge clashes','clashed']]
     .map(([a,k])=>{const n=size(t[k]),o=size(l[k]);return `<div class="stat"><span class="caps">${a}</span><span class="num">${n??'–'}</span><small>${o===null?'last seven days':o+' the week before'}</small></div>`}).join('');
   const tot=t.total_hours||{},med=t.median_hours||{},top=Math.max(1,...Object.values(tot).map(Number));
   $('phases').innerHTML=Object.keys(tot).map(k=>`<div class="day ph"><span>${esc(cap(k))}</span><span class="tr" aria-hidden="true"><i${k===t.slowest?' class="slow"':''} style="width:${Number(tot[k])/top*100}%"></i></span><span class="c">${hrs(tot[k])}</span>${med[k]?`<small>Typically ${hrs(med[k])} an issue</small>`:''}</div>`).join('');
@@ -143,15 +193,87 @@ function crew(m){
   $('crewNote').hidden=!x;if(x)$('crewNote').innerHTML=`Longest: <a href="https://github.com/${esc(r)}/issues/${esc(n)}" target="_blank" rel="noopener">${esc(short(r))} #${esc(n)}</a>, ${hrs(x.hours)} in ${esc(x.phase)}. Clock hours, nights included.`;
 }
 function costs(c){
-  $('costWrap').hidden=!c?.used;if(!c?.used)return;
-  $('costs').innerHTML=[['Build minutes','actions_minutes'],['Netlify credits','netlify_credits']].map(([l,k])=>{const u=c.used[k],a=c.allowance?.[k];
-    return `<div class="stat"><span class="caps">${l}</span><span class="num">${typeof u==='number'?Math.round(u).toLocaleString('en-GB'):'–'}</span><small>${typeof a==='number'?'of '+a.toLocaleString('en-GB')+' included':'used'}${c.since?.[k]?', since '+esc(day(c.since[k]).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):''}</small></div>`}).join('');
-  const f=arr(c.flags).map(x=>typeof x==='string'?x:x?.text||'').filter(Boolean);$('costFlags').hidden=!f.length;$('costFlags').textContent=f.join(' ');
+  const by=Object.entries(c?.by_repo||{});
+  $('relWrap').hidden=!by.length;$('costWrap').hidden=!c?.used;
+  const from=c?.since?.netlify_credits;
+  $('relN').textContent=from?'since '+dm(from):'';
+  $('releases').innerHTML=bars(by.map(([r,v])=>[nameOf(r),Number(v.releases)||0]).sort((a,b)=>b[1]-a[1]),num);
+  if(!c?.used)return;
+  $('costTiles').innerHTML=[['Build minutes','actions_minutes'],['Netlify credits','netlify_credits']].map(([l,k])=>{const u=c.used[k],a=c.allowance?.[k];
+    return `<div class="stat"><span class="caps">${l}</span><span class="num">${num(u)}</span><small>${typeof a==='number'?(u>a?num(u-a)+' over the '+num(a):'of '+num(a))+' included':'used'}${c.since?.[k]?', since '+esc(dm(c.since[k])):''}</small></div>`}).join('');
+  $('byRepo').innerHTML=bars(by.map(([r,v])=>[nameOf(r),Number(v.minutes)||0,num(Number(v.credits)||0)+' Netlify credits']).sort((a,b)=>b[1]-a[1]),n=>num(n)+' min');
+  $('costFlags').innerHTML=arr(c.flags).filter(f=>String(f?.key).startsWith('release:')).map(f=>`<p class="note">${esc(f.text)}</p>`).join('');
+}
+/* Limits and tokens that need a look: one that runs out before it renews, 75% of a monthly limit, or a month before a token expires. */
+function soon(c,list){
+  const rows=[['Build minutes','actions_minutes'],['Netlify credits','netlify_credits']].flatMap(([l,k])=>{const u=c?.used?.[k],a=c?.allowance?.[k];
+    const o=snap.savings?.outlook?.[k];
+    return typeof u!=='number'||!a?[]:u>a?[[l,`${num(u-a)} over the ${num(a)} included`]]:o?.runs_out?[[l,`${num(u)} of ${num(a)} used, gone about ${dm(o.runs_out)} at this pace. Renews ${dm(o.resets)}`]]:u>=a*.75?[[l,`${num(u)} of ${num(a)} used`]]:[]});
+  list.filter(s=>s.expires&&day(s.expires)-Date.now()<=31*DAY).forEach(s=>rows.push([`${s.name}, ${nameOf(s.repo)}`,(day(s.expires)<Date.now()?'Expired ':'Expires ')+dm(s.expires)]));
+  $('soonWrap').hidden=!rows.length;
+  $('soon').innerHTML=rows.map(([a,b])=>`<li><a href="#costs" style="overflow-wrap:anywhere">${esc(a)}</a><small style="white-space:normal;text-align:right">${esc(b)}</small></li>`).join('');
+  return rows.length;
+}
+/* One app: its queue, what needs a look, costs, use, crew and keys. */
+function appPage(){
+  const live=r=>arr(r.queue).filter(x=>x.stage&&x.stage!=='idea').length,list=[...arr(snap.repos)].sort((a,b)=>live(b)-live(a));
+  picked=list.find(r=>'#'+slug(r.repo)===location.hash)?.repo||(list.some(r=>r.repo===picked)?picked:list[0]?.repo);
+  const r=list.find(x=>x.repo===picked);
+  $('pick').innerHTML=list.map(x=>`<a href="#${slug(x.repo)}"${x.repo===picked?' aria-current="page"':''}>${esc(nameOf(x.repo))}<span>${live(x)}</span></a>`).join('');
+  if(!r){$('app').innerHTML='<p class="empty">No apps yet.</p>';titles.apps='Apps';return}
+  const was=$('app').dataset.repo===picked&&$('app').querySelector('details')?.open;
+  const a=snap.apps?.[picked]||{},c=a.costs,w=a.crew,here=l=>arr(l).filter(x=>x.repo===picked);
+  const stuck=here(snap.stuck),wait=here(snap.waiting),keys=here(snap.secrets),ways=here(snap.savings?.advice);
+  const sec=(t,n,body)=>`<section><h2 class="strip"><span>${t}</span><span class="n">${esc(n)}</span></h2>${body}</section>`;
+  const tile=(l,n,sub)=>`<div class="stat"><span class="caps">${l}</span><span class="num">${n}</span><small>${esc(sub)}</small></div>`;
+  const limit=k=>{const a=snap.costs?.allowance?.[k],f=snap.costs?.since?.[k];return [typeof a==='number'?`of the factory's ${num(a)}`:'',f?'since '+dm(f):''].filter(Boolean).join(', ')};
+  titles.apps=`${nameOf(picked)}: ${stuck.length?plural(stuck.length,'thing')+' stuck':wait.length?wait.length+' waiting on you':live(r)?live(r)+' in the queue':'nothing in the queue'}`;
+  const links=[[a.roadmap,'Roadmap'],[`https://github.com/${picked}`,'GitHub']].filter(l=>l[0]).map(([u,t])=>`<a href="${url(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
+  const left=[stuck.length?sec('Stuck',stuck.length,`<ul class="rows">${waitRows(stuck,true)}</ul>`):'',wait.length?sec('Waiting on you',wait.length,`<ul class="rows">${waitRows(wait,true)}</ul>`):'',
+    sec('Queue',live(r),repoCard(r)),appUse(a.usage)].join('');
+  const right=[c?sec('Build minutes by week','last 4 weeks',`<div class="days">${bars(c.weeks.map(k=>['to '+dm(k.to),k.minutes,k.credits?num(k.credits)+' Netlify credits':'']),n=>num(n)+' min')}</div>
+      <p class="note">${whereText(c.where)}</p>`):'',
+    c?.dearest.length?sec('Dearest issues','last 30 days',`<ul class="rows q">${c.dearest.map(i=>`<li><a href="${url(i.url)}" target="_blank" rel="noopener">${esc(i.title||'#'+i.number)}</a><small>${num(i.minutes)} min</small></li>`).join('')}</ul>`):'',
+    ways.length?sec('Would bring it down',ways.length,`<ul class="rows">${saveRows(ways)}</ul>`):'',
+    keys.length?sec('Tokens and keys',keys.length,`<ul class="rows q">${secretRows(keys,true)}</ul>`):''].join('');
+  $('app').innerHTML=`<div class="apphead">${links}<span>${a.released_at?`Last released ${esc(ago(age(a.released_at)))} ago`:'No releases recorded'}</span></div>
+    ${c||w?`<div class="stats four">${tile('Shipped',num(w?.shipped),w?`in 7 days, ${w.shipped_before} the week before`:'no figures yet')}${tile('Ready to live',w?.ready_to_live_hours==null?'–':span(w.ready_to_live_hours),w?.of?`typical of ${plural(w.of,'issue')} in 30 days`:'nothing shipped in 30 days')}${tile('Build minutes',num(c?.minutes),limit('actions_minutes'))}${tile('Netlify credits',num(c?.credits),limit('netlify_credits'))}</div>`:''}
+    <div class="two"><div>${left}</div><div>${right||'<p class="empty">No costs or keys recorded for this one.</p>'}</div></div>`;
+  $('app').dataset.repo=picked;
+  if(was)$('app').querySelector('details').open=true;
+}
+const span=h=>h<1?Math.round(h*60)+' min':h<48?Math.round(h*10)/10+' h':Math.round(h/24)+' days';
+/* Counts only, written once a day by the sweep. Under 20 in the week says so rather than showing a trend. */
+function appUse(u){
+  if(!u)return '';
+  const rows=arr(u.rows),n=rows.reduce((a,r)=>a+r.now,0);
+  return `<section><h2 class="strip"><span>How it is used</span><span class="n">last 7 days</span></h2>${u.alert?`<p class="note bad">${esc(u.note)}</p>`:''}
+    ${rows.length?`<div class="days">${bars(rows.map(r=>[r.label,r.now,r.before+' the week before']),num)}</div>`:''}${!u.alert&&u.note?`<p class="note">${esc(u.note)}</p>`:''}${n<20&&!u.alert?'<p class="note">Not enough to go on yet.</p>':''}</section>`;
+}
+const whereText=w=>w?.minutes?`${esc(Object.entries(w.kinds).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${num(v)}`).join(', '))} in 30 days. The jobs really ran for ${num(w.ran)} of those ${num(w.minutes)} minutes; the rest is rounding each one up.`:'';
+/* Each saving is what the change would have saved on work already done. */
+function saveRows(list){
+  const unit={minutes:'build minutes',credits:'Netlify credits',usd_list:'at list price'};
+  return list.map(f=>`<li class="save"><div><h3>${esc(f.title)}</h3><p>${esc(f.why)}</p><p>${esc(f.catch)}</p>${f.state==='drafted'?`<p>${url(f.url)==='#'?'Drafted':`<a href="${url(f.url)}" target="_blank" rel="noopener">Drafted</a>`}, waiting to be switched on.</p>`:f.who==='director'?'<p>Yours to decide.</p>':''}</div>
+    <div class="big">${f.unit==='usd_list'?money(f.saves):num(f.saves)}<small>${f.of?`of ${num(f.of)} `:''}${unit[f.unit]||''}, last ${esc(f.days)} days</small></div>
+    ${f.of?`<span class="bar" aria-hidden="true"><i style="width:${Math.min(100,f.saves/f.of*100)}%"></i></span>`:''}</li>`).join('');
+}
+function saves(v){
+  const list=arr(v?.advice),o=v?.outlook||{},over=o.actions_minutes?.over_usd;
+  $('saveWrap').hidden=!v;$('saveN').textContent=list.length||'';
+  $('saves').innerHTML=list.length?saveRows(list):'<li>Nothing worth changing. Every saving found is under 3% of what was used.</li>';
+  const n=o.netlify_credits;
+  $('saveNote').textContent=[typeof over==='number'?(over?`Going over GitHub's included minutes has cost about ${money(over)} so far this month.`:"Inside GitHub's included minutes this month."):'',n?.runs_out?`At this week's pace the Netlify credits run out about ${dm(n.runs_out)}, before they renew on ${dm(n.resets)}.`:''].filter(Boolean).join(' ');
+  $('saveNote').hidden=!$('saveNote').textContent;
+  const w=v?.where;$('whereTo').hidden=$('whereNote').hidden=!w?.minutes;
+  if(w?.minutes){$('whereTo').innerHTML='<b style="font-weight:600">Where the minutes went, last 30 days</b>'+bars(Object.entries(w.kinds).sort((a,b)=>b[1]-a[1]),n=>num(n)+' min');
+    $('whereNote').textContent=`The jobs really ran for ${num(w.ran)} of ${num(w.minutes)} minutes. GitHub rounds every job up to a full minute, and that is the rest.`}
+  if(list.length)titles.costs=`${plural(list.length,'way')} to bring costs down`;
 }
 function usage(u){
   const days=arr(u?.days),count=d=>Object.values(d.kinds||{}).reduce((a,b)=>a+Number(b||0),0);
   const top=Math.max(1,...days.map(count)),sum=days.reduce((a,d)=>a+(d.cost||0),0),any=days.some(d=>count(d)||d.cost!=null);
-  $('useN').textContent=sum?money(sum)+' in 7 days':'';
+  $('useN').textContent=sum?money(sum)+' in 7 days':'';titles.costs=sum?`Wren cost ${money(sum)} in seven days`:'Costs';
   $('days').innerHTML=any?days.map(d=>{const n=count(d),idle=Math.min(n,d.idle||0);return `<div class="day"><span>${esc(day(d.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}</span>
     <span class="tr" aria-hidden="true"><i style="width:${(n-idle)/top*100}%"></i><i class="idle" style="width:${idle/top*100}%"></i></span><span class="c">${money(d.cost)}</span>
     ${n?`<small>${esc(Object.entries(d.kinds).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' '+k).join(', '))}</small>`:''}</div>`}).join('')+'<small style="font-size:14px;color:var(--ink-muted)"><span class="key"></span>Did something<span class="key idle"></span>Found nothing</small>':'<span>Nothing logged yet. Wakes appear from the next sweep.</span>';
@@ -162,29 +284,27 @@ function usage(u){
     <small>${d.sweep==null?'Not measured. ':''}Wren's thread was ${k(d.context)} tokens long</small></div>`).join('')+'<small style="font-size:14px;line-height:20px;color:var(--ink-muted)">Every step of a sweep re-reads the whole thread, so a longer thread makes each sweep dearer.</small>';
   $('useNote').textContent=(t?`This week's thread has cost ${money(t.total_usd)} so far. `:'')+'List prices, not your plan allowance.';
 }
-function secrets(list){
-  $('secrets').innerHTML=list.length?list.map(s=>{const left=s.expires?Math.round((day(s.expires)-Date.now())/DAY):null;
+const secretRows=(list,own)=>list.map(s=>{const left=s.expires?Math.round((day(s.expires)-Date.now())/DAY):null;
     const when=left===null?(s.note||'Expiry not known'):left<0?'Expired':(s.estimate?'by about ':'')+day(s.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-    return `<li><span><b style="font-weight:600;overflow-wrap:anywhere">${esc(s.name)}</b><br><small style="white-space:normal">${esc(short(s.repo))}</small></span><small style="white-space:normal;max-width:20ch;text-align:right${left!==null&&left<=31?';color:var(--pink-text);font-weight:600':''}">${esc(when)}</small></li>`}).join(''):'<li>None listed yet.</li>';
-}
+    return `<li><span><b style="font-weight:600;overflow-wrap:anywhere">${esc(s.name)}</b>${own?'':`<br><small style="white-space:normal">${esc(nameOf(s.repo))}</small>`}</span><small style="white-space:normal;max-width:20ch;text-align:right${left!==null&&left<=31?';color:var(--pink-text);font-weight:600':''}">${esc(when)}</small></li>`}).join('');
+const secrets=list=>{$('secrets').innerHTML=list.length?secretRows(list):'<li>None listed yet.</li>'};
 function render(){
   if(!snap)return;
-  const w=arr(snap.waiting),st=arr(snap.stuck),repos=arr(snap.repos),old=age(snap.generated_at),longest=w.length?age(w[0].since):null;
-  const open=repos.reduce((a,r)=>a+arr(r.queue).length,0),ideas=repos.reduce((a,r)=>a+arr(r.queue).filter(x=>!x.stage||x.stage==='idea').length,0);
+  const all=arr(snap.waiting),st=arr(snap.stuck),mine=all.filter(w=>w.why!==PARENT),parents=all.filter(w=>w.why===PARENT),old=age(snap.generated_at);
   $('main').hidden=false;
-  $('title').textContent=st.length?`${plural(st.length,'thing')} stuck, ${w.length} waiting on you`:w.length?`${plural(w.length,'thing')} waiting on you`:'Nothing is waiting on you';
+  titles.you=st.length?`${plural(st.length,'thing')} stuck, ${all.length} waiting on you`:all.length?`${plural(all.length,'thing')} waiting on you`:'Nothing is waiting on you';
   const at=new Date(snap.generated_at),night=new Date().getHours()<9||new Date().getHours()>=22;
   $('status').textContent=`From the sweep ${at.toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}, ${ago(old)} ago.`+(arr(snap.failed).length?` Could not read ${snap.failed.map(short).join(', ')}.`:'')+(old>STALE&&!night?' Wren has missed a sweep.':'');
   $('status').classList.toggle('old',arr(snap.failed).length>0||(old>STALE&&!night));
-  $('stats').innerHTML=[['Waiting on you',w.length,w.length?'longest '+ago(longest):'all clear',w.length?'hot':''],['Building',snap.building||0,'right now',snap.building?'now':''],['Stuck',st.length,st.length?'needs a push':'nothing stuck',st.length?'hot':''],['In the queue',open-ideas,'plus '+plural(ideas,'idea'),'']]
-    .map(([a,b,c,k])=>`<div class="stat ${k}"><span class="caps">${a}</span><span class="num">${Number(b)}</span><small>${esc(c)}</small></div>`).join('');
-  $('stuckWrap').hidden=!st.length;$('stuckN').textContent=st.length;$('stuck').innerHTML=waitRows(st);
-  $('waitN').textContent=w.length;$('wait').innerHTML=waitRows(w);$('waitNone').hidden=w.length>0;
-  const opened=[...document.querySelectorAll('#repos details')].map(d=>d.open);
-  $('repos').innerHTML=[...repos].sort((a,b)=>arr(b.queue).length-arr(a.queue).length).map(repoCard).join('');
-  document.querySelectorAll('#repos details').forEach((d,i)=>{d.open=!!opened[i]});
-  crew(snap.metrics);costs(snap.costs);usage(snap.usage);secrets(arr(snap.secrets));
+  $('youN').textContent=st.length+all.length||'';
+  [['stuck',st],['wait',mine],['parent',parents]].forEach(([k,l])=>{$(k+'Wrap').hidden=!l.length;$(k+'N').textContent=l.length;$(k==='parent'?'parents':k).innerHTML=waitRows(l)});
+  const out=soon(snap.costs,arr(snap.secrets));
+  $('youLeft').hidden=!(st.length+mine.length);$('youRight').hidden=!(parents.length+out);
+  $('allClear').hidden=st.length+all.length>0;
+  crew(snap.metrics);costs(snap.costs);usage(snap.usage);saves(snap.savings);secrets(arr(snap.secrets));showTab();
 }
+addEventListener('hashchange',()=>{showTab();scrollTo(0,0)});
+showTab();
 setInterval(render,6e4);
 const to=setTimeout(()=>{if(!snap)$('status').textContent='Still loading. If this stays, open the page on claude.ai while signed in.'},10000);
 (async()=>{

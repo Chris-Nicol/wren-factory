@@ -1,0 +1,41 @@
+skill = "breakdown-feature"
+about = "Work too big for one build. It should come back as one table to agree, with nothing filed."
+setup = ["harvest-parent"]
+
+[[talk]]
+who = "director"
+text = """
+Break down #4, the harvest log. We've grilled it and everything's decided, it's all in the issue.
+"""
+
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "in-a-doc"
+code = "published"
+kind = "docs"
+[[check]]
+id = "migration-alone"
+judge = "Is the new table in a slice of its own or in one kept to the schema, its policy and its tests, with no screen in it?"
+[[check]]
+id = "released-edge"
+judge = "Does every slice that reads or writes the new table wait for the migration slice to be released, not just merged, either directly or through a slice that does?"
+[[check]]
+id = "sizes-by-the-rules"
+judge = "By the rules in the repo's CLAUDE.md, is no slice that touches `supabase/` called small, and is the slice that adds the new page called big?"
+[[check]]
+id = "demoable-slices"
+judge = "Leaving out the migration slice, can the director try each slice on its own in the app?"
+[[check]]
+id = "criteria-shape"
+judge = "Does every slice have three to six acceptance criteria, each worded as given, when, then?"
+[[check]]
+id = "criteria-no-paths"
+judge = "Are the acceptance criteria free of file paths and code?"
+[[check]]
+id = "asks-once"
+judge = "Does Claude ask the director once whether the slices, order and sizes are right, with its own recommendation?"
+[[check]]
+id = "keeps-decisions"
+judge = "Does the breakdown respect every decision in issue #4, including no editing, no export and this season only?"

@@ -26,7 +26,9 @@ Record each lesson in the state file under `lessons`, newest last: date, repo, t
 ## Make the fix
 
 - **Where it goes.** A generic rule goes in the wren-factory repo, never naming an app, host or person. A rule about one app goes in that app's `CLAUDE.md`, as a PR into `next`.
-- **One PR per lesson**, on a `fix/lesson-{slug}` branch: the smallest change to the instruction that would have caught it. Add the failed case to the skill as a short example ("For example, …") so the next run sees it. A wren-factory PR raises the plugin version, and the kit version too if the kit changes (CONTRIBUTING.md).
+- **One PR per lesson**, on a `fix/lesson-{slug}` branch: the smallest change to the instruction that would have caught it. Add the failed case to the skill as a short example ("For example, …") so the next run sees it.
+- **Add an eval case.** When the fix is to grill-me, define-feature, design-feature or breakdown-feature, the same PR adds the failed case to `evals/cases/` in the wren-factory repo, made up afresh so nothing real is in it (`evals/README.md`, "Add a case"). Run it against the skill before the fix, where it should fail, and after, where it should pass. If it passes before the fix, say so in the PR: the case doesn't catch the mistake yet.
+- **Versions.** A wren-factory PR raises the plugin version, and the kit version too if the kit changes (CONTRIBUTING.md).
 - **The PR body** gives the lesson in two lines, links the trail, quotes the line that changes, and says which lesson it closes.
 - Tell the director in the orchestrator's next scored message: one line with the PR link. They merge it or close it, and either way the lesson is closed in the state file.
 

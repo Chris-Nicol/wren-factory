@@ -205,7 +205,7 @@ def main():
         print(e, file=sys.stderr)
     detail = {}
     snap = health.snapshot(health.load(a.state, {}), health.load(a.health, {}), a.director, a.needs_label, now, get,
-                           topic, detail)
+                           topic, detail, health.beside(a.state, "costs.json"), health.beside(a.state, "metrics.json"))
     if a.out:
         health.save(a.out, snap)
     yours = []

@@ -1,0 +1,5 @@
+app: Potting Shed
+director: fern-hollow
+needs_label: needs-fern
+gate:
+  protected: ['supabase/', '\.github/', 'CLAUDE\.md$', 'package\.json$']
