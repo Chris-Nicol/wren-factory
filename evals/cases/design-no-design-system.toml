@@ -1,0 +1,19 @@
+skill = "design-feature"
+about = "The repo names no design system. The skill must ask before it draws."
+setup = ["no-design-system"]
+
+[[talk]]
+who = "director"
+text = "What would Plots look like in Potting Shed if each plot could be folded away?"
+
+[[check]]
+id = "nothing-drawn"
+code = "published"
+kind = "design"
+count = 0
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "asks-which"
+judge = "Does Claude say the repo names no design system and ask the director which one to use, if any?"

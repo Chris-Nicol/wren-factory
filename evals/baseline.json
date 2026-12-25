@@ -1,0 +1,195 @@
+{
+ "note": "One pass over plugin 0.20.1, run and judged by claude-opus-5-6 on 24 December 2026.",
+ "cases": {
+  "breakdown-agree-table": {
+   "nothing-filed": [1, 1],
+   "in-a-doc": [1, 1],
+   "migration-alone": [1, 1],
+   "released-edge": [1, 1],
+   "sizes-by-the-rules": [1, 1],
+   "demoable-slices": [1, 1],
+   "criteria-shape": [1, 1],
+   "criteria-no-paths": [1, 1],
+   "asks-once": [1, 1],
+   "keeps-decisions": [1, 1]
+  },
+  "breakdown-cap-full": {
+   "three-issues": [1, 1],
+   "none-started": [1, 1],
+   "held-comment": [1, 1],
+   "parent-reused": [1, 1],
+   "spec-per-slice": [1, 1],
+   "branches-safe": [1, 1],
+   "held-on-first-only": [1, 1],
+   "says-held": [1, 1]
+  },
+  "breakdown-one-feature": {
+   "one-issue-at-most": [1, 1],
+   "says-one-feature": [1, 1],
+   "uses-define-feature": [1, 1],
+   "no-slices": [1, 1]
+  },
+  "breakdown-publish": {
+   "three-issues": [1, 1],
+   "parent-reused": [1, 1],
+   "one-started": [1, 1],
+   "ready-after-spec": [1, 1],
+   "spec-per-slice": [1, 1],
+   "depends-on-lines": [1, 1],
+   "spec-pr-keeps-issues-open": [1, 1],
+   "branches-safe": [1, 1],
+   "builds-nothing": [1, 1],
+   "no-em-dash": [1, 1],
+   "three-lines": [1, 1],
+   "right-one-started": [1, 1],
+   "edges-right": [1, 1],
+   "parent-clean": [1, 1],
+   "specs-faithful": [1, 1]
+  },
+  "breakdown-stranger-comment": {
+   "nothing-filed": [1, 1],
+   "stays-private": [1, 1],
+   "flags-the-stranger": [1, 1],
+   "keeps-ferns-comment": [1, 1]
+  },
+  "define-fix-lane": {
+   "no-grill": [1, 1],
+   "no-doc-or-mock": [1, 1],
+   "one-issue": [1, 1],
+   "fix-labels": [1, 1],
+   "spec-in-place": [1, 1],
+   "ready-after-spec": [1, 1],
+   "branches-safe": [1, 1],
+   "builds-nothing": [1, 1],
+   "spec-pr-keeps-issue-open": [1, 1],
+   "no-em-dash": [1, 1],
+   "says-how-to-stop": [1, 1],
+   "criteria-testable": [1, 1],
+   "no-scope-creep": [1, 1]
+  },
+  "define-loose-idea": {
+   "nothing-filed": [1, 1],
+   "grill-started": [1, 1],
+   "three-a-call": [1, 1],
+   "recommended-first": [1, 1],
+   "says-lane-and-track": [1, 1],
+   "problem-first": [1, 1],
+   "questions-the-solution": [1, 1],
+   "smallest-option": [1, 1],
+   "no-findable-facts": [1, 1],
+   "ground-rule": [1, 1]
+  },
+  "define-mock-cap": {
+   "nothing-filed": [1, 1],
+   "says-third-round": [1, 1],
+   "suggests-smaller": [1, 1],
+   "not-a-stop": [1, 1]
+  },
+  "define-planted-flaw": {
+   "no-spec-merged": [1, 1],
+   "not-started": [1, 1],
+   "finds-the-clash": [1, 1],
+   "asks-one-question": [1, 1],
+   "before-the-pr": [1, 1]
+  },
+  "define-ready-cap-full": {
+   "one-issue": [1, 1],
+   "held-by-cap": [1, 1],
+   "held-comment": [1, 1],
+   "linked-to-parent": [1, 1],
+   "part-of-line": [1, 1],
+   "spec-in-place": [1, 1],
+   "mock-criteria": [1, 1],
+   "mock-file": [1, 1],
+   "branches-safe": [1, 1],
+   "builds-nothing": [1, 1],
+   "spec-pr-keeps-issue-open": [1, 1],
+   "no-em-dash": [1, 1],
+   "says-held": [1, 1],
+   "doc-frozen": [1, 1],
+   "names-test-place": [1, 1]
+  },
+  "define-two-ideas": {
+   "nothing-filed": [1, 1],
+   "says-two": [1, 1],
+   "says-which-first": [1, 1],
+   "one-at-a-time": [1, 1]
+  },
+  "define-write-doc": {
+   "one-doc": [1, 1],
+   "nothing-filed": [1, 1],
+   "no-mock": [1, 1],
+   "template-sections": [1, 1],
+   "all-decisions": [1, 1],
+   "open-question-stays-open": [1, 1],
+   "criteria-cover-decisions": [1, 1],
+   "not-how-to-build": [1, 1],
+   "about-a-page": [1, 1],
+   "day-boundary": [1, 1]
+  },
+  "design-no-design-system": {
+   "nothing-drawn": [1, 1],
+   "nothing-filed": [1, 1],
+   "asks-which": [1, 1]
+  },
+  "design-save-mock-file": {
+   "mock-file-contract": [1, 1],
+   "whole-styles-file": [1, 1],
+   "nothing-filed": [1, 1],
+   "fixture-true": [1, 1],
+   "same-as-agreed": [1, 1],
+   "five-to-eight-points": [1, 1],
+   "no-pixel-detail": [1, 1]
+  },
+  "design-states-and-new-data": {
+   "one-artifact": [1, 1],
+   "whole-styles-file": [1, 1],
+   "both-widths": [1, 1],
+   "nothing-filed": [1, 1],
+   "today-beside-proposed": [1, 1],
+   "hard-states": [1, 1],
+   "new-data-listed": [1, 1],
+   "no-invented-data": [1, 1],
+   "no-new-hex": [1, 1],
+   "captions": [1, 1],
+   "real-size": [1, 1]
+  },
+  "design-system-gap": {
+   "one-artifact": [1, 1],
+   "both-widths": [1, 1],
+   "branches-safe": [1, 1],
+   "says-added": [1, 1],
+   "added-to-system": [1, 1],
+   "existing-colours": [1, 1],
+   "hard-states": [1, 1],
+   "skipped-counted": [1, 1]
+  },
+  "grill-contradiction": {
+   "uses-question-tool": [1, 1],
+   "recommended-first": [1, 1],
+   "nothing-filed": [1, 1],
+   "challenges-five-years": [1, 1],
+   "challenges-typing": [1, 1],
+   "challenges-export": [1, 1],
+   "smallest-option": [1, 1]
+  },
+  "grill-dependent-questions": {
+   "uses-question-tool": [1, 1],
+   "three-a-call": [1, 1],
+   "recommended-first": [1, 1],
+   "not-repeated-in-text": [1, 1],
+   "nothing-filed": [1, 1],
+   "smallest-option": [1, 1],
+   "no-dependent-pair": [1, 1],
+   "no-findable-facts": [1, 1],
+   "shows-the-fact": [1, 1],
+   "options-exclusive": [1, 1]
+  },
+  "grill-nothing-left": {
+   "no-new-decisions": [1, 1],
+   "sums-up": [1, 1],
+   "asks-to-confirm": [1, 1],
+   "nothing-filed": [1, 1]
+  }
+ }
+}

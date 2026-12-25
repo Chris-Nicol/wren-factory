@@ -26,6 +26,8 @@ jobs:
         run: tests/costs.sh
       - name: Explain-CI tests
         run: python3 tests/explain_ci.py
+      - name: Eval case and script tests (no model runs)
+        run: python3 tests/evals.py
       - name: Shellcheck
         run: shellcheck kit/*.sh tests/*.sh skills/*/*.sh
       - name: Actionlint

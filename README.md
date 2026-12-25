@@ -46,6 +46,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `.github/workflows/explain-ci.md` | A trial, off for now: explains a failed Test run on this repo in one PR comment, with GitHub Agentic Workflows. See [its spec](docs/specs/38-explain-ci.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
 | `templates/health/` | The factory health page: what waits on the director and for how long, what's stuck, every queue, Wren's running cost and token expiry. Written by each hourly sweep. |
+| `evals/` | Made-up ideas to test the idea-loop skills against, with a baseline score. Run on a skill when it changes, before its PR goes to the director. See [evals/README.md](evals/README.md). |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it. |
 
 ## Install

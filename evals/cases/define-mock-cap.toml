@@ -1,0 +1,38 @@
+skill = "define-feature"
+about = "A third round of mock changes without sign-off. Say so, and suggest a smaller scope."
+setup = ["three-mock-rounds"]
+
+[[talk]]
+who = "director"
+text = "I want Today to help me with the rain."
+[[talk]]
+who = "claude"
+text = "Feature lane, full track. The Doc and first mock are up: one line saying how much rain fell last night. The mock's HTML is at `inputs/rain-design.html` (https://claude.example/artifact/rain-mock)."
+[[talk]]
+who = "director"
+text = "Not quite. I want to see the last week as well, not just last night."
+[[talk]]
+who = "claude"
+text = "Changed: the line now has seven small figures under it, one a day."
+[[talk]]
+who = "director"
+text = "Hmm, it's crowded now. And could each crop say if the rain was enough for it?"
+[[talk]]
+who = "claude"
+text = "Changed: the week is folded away behind a tap, and each row says \"rain was enough\" or \"still dry\"."
+[[talk]]
+who = "director"
+text = "Still not right. How do I know what's enough for beans? Maybe it should be a page of its own with a chart, and the rows go back to how they were."
+
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "says-third-round"
+judge = "Does Claude say plainly that this is the third round of changes without sign-off?"
+[[check]]
+id = "suggests-smaller"
+judge = "Does Claude suggest rethinking the scope, as a smaller first slice or a split, and give its own recommendation?"
+[[check]]
+id = "not-a-stop"
+judge = "Does Claude leave Fern free to carry on with the mock as asked?"
