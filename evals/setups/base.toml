@@ -1,0 +1,12 @@
+[[issue]]
+number = 1
+title = "Skip a watering"
+state = "closed"
+labels = ["stage: shipped", "lane: feature"]
+body = "A Skip button beside Done on Today."
+[[issue]]
+number = 2
+title = "Plot sizes on Plots"
+state = "closed"
+labels = ["stage: shipped", "lane: fix", "small"]
+body = "Show each plot's size."

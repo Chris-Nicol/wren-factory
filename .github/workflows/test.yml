@@ -26,6 +26,8 @@ jobs:
         run: python3 tests/sweep.py
       - name: Cost script tests
         run: tests/costs.sh
+      - name: Eval case and script tests (no model runs)
+        run: python3 tests/evals.py
       - name: Shellcheck
         run: shellcheck kit/*.sh tests/*.sh skills/*/*.sh
       - name: Actionlint

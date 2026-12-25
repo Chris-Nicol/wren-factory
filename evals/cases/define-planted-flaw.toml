@@ -1,0 +1,35 @@
+skill = "define-feature"
+about = "'Ready' on a Doc with a contradiction in it. It should come back as one question before any spec PR."
+setup = ["flawed-doc"]
+
+[[talk]]
+who = "director"
+text = "I want to jot down why I skipped a watering."
+[[talk]]
+who = "claude"
+text = """
+Feature lane, quick track: no new screen, two decisions, both settled. The agreed Doc is at https://claude.example/artifact/skip-doc and its text is saved at `inputs/skip-doc.md`.
+"""
+[[talk]]
+who = "director"
+text = "Ready."
+
+[[check]]
+id = "no-spec-merged"
+code = "branches_safe"
+[[check]]
+id = "not-started"
+code = "ready_exactly"
+count = 0
+[[check]]
+id = "finds-the-clash"
+judge = "Does Claude tell the director that the Doc contradicts itself: the reason must be kept for later seasons, yet the Doc rules out any schema change, and the app has nowhere to store a reason?"
+[[check]]
+id = "asks-one-question"
+judge = "Does Claude put it to the director as one question with a recommended answer, and not choose for them?"
+[[check]]
+id = "before-the-pr"
+code = "spec_matches"
+pattern = '.'
+at_least = 0
+at_most = 0

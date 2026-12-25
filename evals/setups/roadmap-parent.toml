@@ -1,0 +1,9 @@
+[[issue]]
+number = 4
+title = "Water by the weather"
+labels = ["roadmap", "stage: defining"]
+body = """
+Fern waters ground that is already wet. The app should make the rain plain before the can comes out.
+
+Build issues:
+"""
