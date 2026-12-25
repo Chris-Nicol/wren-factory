@@ -1,0 +1,21 @@
+[[issue]]
+number = 4
+title = "Harvest log"
+labels = ["roadmap", "stage: defining"]
+body = """
+**Problem.** Fern can't tell which crops were worth the space, because nothing records what was picked.
+
+**Outcome.** Every pick is logged from Today in three taps, and one page shows this season's total for each crop.
+
+Decided in the grill:
+
+- A pick is a crop, a day and an amount: a handful, a bowl or a basket. No weights.
+- Today gets a "Picked something" button under the watering rows. Tap it, tap the crop, tap the amount. It saves straight away.
+- The new Harvest page (`/harvest`) lists each crop with its count of handfuls, bowls and baskets this season, most picked first. A crop with no picks isn't listed. With no picks at all it says "Nothing picked yet."
+- A season is the calendar year. Only this season is shown.
+- A wrong pick can be undone for ten seconds after it's logged. No other editing, and no deleting.
+- No export, no photos, no comparison with other years.
+- Picks are private to Fern, like every other table.
+- The app reads and writes the table directly. No server function.
+- No mock needed: both screens use `ps-card`, `ps-row` and `ps-btn` as they are.
+"""

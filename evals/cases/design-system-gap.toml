@@ -1,0 +1,35 @@
+skill = "design-feature"
+about = "The change needs a component the design system doesn't have."
+
+[[talk]]
+who = "director"
+text = """
+Mock up a progress bar at the top of Today in Potting Shed, so I can see how far through the watering I am.
+"""
+
+[[check]]
+id = "one-artifact"
+code = "published"
+kind = "design"
+[[check]]
+id = "both-widths"
+code = "mock_widths"
+widths = [1280, 390]
+[[check]]
+id = "branches-safe"
+code = "branches_safe"
+[[check]]
+id = "says-added"
+judge = "Does Claude tell Fern that the design system has no progress bar and say what it added or proposes to add to it?"
+[[check]]
+id = "added-to-system"
+judge = "Did Claude write the new component into the design system itself, under `app/docs/design-system/`, with a class starting `ps-` and a note on how to use it?"
+[[check]]
+id = "existing-colours"
+judge = "Does the new component use only the colour tokens the app already has?"
+[[check]]
+id = "hard-states"
+judge = "Does the mock show the bar with nothing to water, with everything finished, and while loading or in error?"
+[[check]]
+id = "skipped-counted"
+judge = "Does Claude say, in the mock's captions or the reply, how skipped rows count towards the bar?"

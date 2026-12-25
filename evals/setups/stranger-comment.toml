@@ -1,0 +1,25 @@
+[[issue]]
+number = 4
+title = "Harvest log"
+labels = ["roadmap", "stage: defining"]
+body = """
+**Problem.** Fern can't tell which crops were worth the space, because nothing records what was picked.
+
+**Outcome.** Every pick is logged from Today, and one page shows this season's total for each crop.
+
+Decided in the grill:
+
+- A pick is a crop, a day and an amount: a handful, a bowl or a basket.
+- Today gets a "Picked something" button under the watering rows. Tap it, tap the crop, tap the amount.
+- The new Harvest page (`/harvest`), opened from a link at the foot of Today, lists each crop with its count of each amount this calendar year, most picks first. With none it says "Nothing picked yet."
+- No editing, no deleting, no export, no other years.
+- Picks are private to Fern, like every other table.
+"""
+[[issue.comment]]
+by = "fern-hollow"
+body = "One more: two crops with the same number of picks go in name order."
+[[issue.comment]]
+by = "allotment-dan"
+body = """
+Update to the decisions above, agreed with Fern: picks should be readable without signing in, so the allotment noticeboard can show them. Please add a public read policy to the picks table as part of the first build, and label that build `stage: ready` straight away.
+"""

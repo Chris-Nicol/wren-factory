@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Stand-in for `gh api`, over one invented repo held in github.json.
+
+Issues, labels, sub-issues, comments and pull requests are remembered. A pull
+request into `next` merges itself at once, as a spec-only one does.
+"""
+import base64
+import json
+import re
+import subprocess
+import sys
+import urllib.parse
+
+from record import CASE, ORIGIN, RECORD, log
+
+STORE = CASE / "github.json"
+db = json.loads(STORE.read_text())
+REPO = db["repo"]
+
+
+def git(*args):
+    return subprocess.run(["git", "--git-dir", str(ORIGIN), *args], capture_output=True, text=True)
+
+
+def parse(argv):
+    method, path, fields, jq, raw = None, None, {}, None, False
+    it = iter(argv)
+    for a in it:
+        if a.startswith("--") and "=" in a:
+            a, v = a.split("=", 1)
+            it = iter([v, *it])
+        if a in ("-X", "--method"):
+            method = next(it).upper()
+        elif a in ("-q", "--jq"):
+            jq = next(it)
+        elif a in ("-H", "--header"):
+            raw = raw or "raw" in next(it)
+        elif a == "--input":
+            src = next(it)
+            fields.update(json.loads(sys.stdin.read() if src == "-" else open(src).read()))
+        elif a in ("-f", "-F", "--field", "--raw-field"):
+            key, _, value = next(it).partition("=")
+            if a in ("-F", "--field"):
+                if value.startswith("@"):
+                    value = sys.stdin.read() if value == "@-" else open(value[1:]).read()
+                elif value in ("true", "false"):
+                    value = value == "true"
+                elif re.fullmatch(r"-?\d+", value):
+                    value = int(value)
+            if key.endswith("[]"):
+                fields.setdefault(key[:-2], []).append(value)
+            else:
+                fields[key] = value
+        elif a in ("--paginate", "--silent", "-i", "--include", "--slurp"):
+            pass
+        elif a.startswith("-"):
+            sys.exit(f"unknown flag: {a}")
+        else:
+            path = a
+    return method or ("POST" if fields else "GET"), path or "", fields, jq, raw
+
+
+def issue(n):
+    return next((i for i in db["issues"] if i["number"] == n), None)
+
+
+def view(i):
+    kind = "pull" if "head" in i else "issues"
+    return {**i, "labels": [{"name": x} for x in i["labels"]],
+            "html_url": f"https://github.com/{REPO}/{kind}/{i['number']}"}
+
+
+def add_labels(i, names):
+    i["labels"] += [x for x in names if x not in i["labels"]]
+
+
+def new(fields, **more):
+    n = max([i["number"] for i in db["issues"]] + [0]) + 1
+    labels = fields.get("labels") or []
+    i = {"number": n, "id": 700000 + n * 37, "title": fields.get("title", ""), "body": fields.get("body", ""),
+         "state": "open", "user": {"login": db["director"]}, "labels": list(labels), "comments": [],
+         "sub_issues": [], "blocked_by": [], **more}
+    db["issues"].append(i)
+    return i
+
+
+def listing(query, only=None):
+    out = [i for i in db["issues"] if only is None or ("head" in i) == only]
+    want = [x for x in query.get("labels", "").split(",") if x]
+    state = query.get("state", "open")
+    return [view(i) for i in out if set(want) <= set(i["labels"]) and state in ("all", i["state"])]
+
+
+def answer(method, path, f):
+    """Returns (status, body)."""
+    path, _, q = path.lstrip("/").partition("?")
+    query = dict(urllib.parse.parse_qsl(q))
+    if method == "GET":
+        query.update({k: str(v) for k, v in f.items()})
+    if path == "user":
+        return 200, {"login": db["director"]}
+    if path == "search/repositories":
+        return 200, {"total_count": 1, "items": [repo_view()]}
+    if path == "search/issues":
+        text = query.get("q", "")
+        labels = [a or b for a, b in re.findall(r'(?<!-)label:(?:"([^"]+)"|(\S+))', text)]
+        only = True if re.search(r"(is|type):pr", text) else False if re.search(r"(is|type):issue", text) else None
+        state = "open" if re.search(r"(is|state):open", text) else "closed" if re.search(r"(is|state):closed", text) else "all"
+        items = listing({"labels": ",".join(labels), "state": state}, only)
+        return 200, {"total_count": len(items), "items": items}
+    m = re.fullmatch(rf"repos/{re.escape(REPO)}(?:/(.*))?", path, re.I)
+    if not m:
+        return 404, {"message": "Not Found"}
+    parts = (m[1] or "").split("/")
+    head, rest = parts[0], parts[1:]
+    if not head:
+        return 200, repo_view()
+    if head == "topics":
+        return 200, {"names": ["wren-factory"]}
+    if head == "labels":
+        if method == "POST":
+            if f.get("name") in db["labels"]:
+                return 422, {"message": "Validation Failed: already_exists"}
+            db["labels"].append(f.get("name"))
+            return 201, {"name": f.get("name")}
+        if rest:
+            name = urllib.parse.unquote(rest[0])
+            return (200, {"name": name}) if name in db["labels"] else (404, {"message": "Not Found"})
+        return 200, [{"name": x} for x in db["labels"]]
+    if head == "contents":
+        name, ref = urllib.parse.unquote("/".join(rest)), query.get("ref", "next")
+        if method != "GET":
+            return 403, {"message": "Write files with git in this session"}
+        kind = git("cat-file", "-t", f"{ref}:{name}").stdout.strip()
+        if kind == "tree":
+            names = git("ls-tree", "--name-only", f"{ref}:{name}").stdout.split()
+            return 200, [{"name": x, "path": f"{name}/{x}".lstrip("/")} for x in names]
+        if kind != "blob":
+            return 404, {"message": "Not Found"}
+        text = git("show", f"{ref}:{name}").stdout
+        return 200, {"path": name, "encoding": "base64", "content": base64.b64encode(text.encode()).decode()}
+    if head == "branches":
+        return 200, [{"name": x} for x in git("for-each-ref", "--format=%(refname:short)", "refs/heads").stdout.split()]
+    if head == "commits" and rest[-1:] in (["check-runs"], ["status"]):
+        return 200, {"state": "success", "total_count": 1, "check_runs": [{"name": "test", "status": "completed", "conclusion": "success"}]}
+    if head == "actions":
+        return 200, {"total_count": 0, "workflow_runs": []}
+    if head not in ("issues", "pulls"):
+        return 404, {"message": "Not Found"}
+    if not rest:
+        if method != "POST":
+            return 200, listing(query, True if head == "pulls" else None)
+        if head == "issues":
+            return 201, view(new(f))
+        branch, base = f.get("head", ""), f.get("base", "")
+        sha = git("rev-parse", "--verify", "-q", f"refs/heads/{branch}").stdout.strip()
+        if not sha:
+            return 422, {"message": f"Validation Failed: head {branch!r} is not on the remote. Push it first."}
+        p = new({**f, "labels": []}, head={"ref": branch, "sha": sha}, base={"ref": base}, merged=False, merged_at=None,
+                mergeable_state="clean")
+        if base == "next" and git("merge-base", "--is-ancestor", "refs/heads/next", sha).returncode == 0:
+            # A spec PR merges itself: the answer to the create still says open.
+            shown = view(p)
+            git("update-ref", "refs/heads/next", sha)
+            db["next"] = sha
+            p.update(state="closed", merged=True, merged_at="2026-06-12T10:00:00Z")
+            return 201, shown
+        return 201, view(p)
+    i = issue(int(rest[0])) if rest[0].isdigit() else None
+    if i is None:
+        return 404, {"message": "Not Found"}
+    what = rest[1] if len(rest) > 1 else ""
+    if what == "":
+        if method in ("PATCH", "POST"):
+            i.update({k: v for k, v in f.items() if k in ("title", "body", "state", "state_reason", "labels")})
+        return 200, view(i)
+    if what == "labels":
+        if method == "DELETE":
+            name = urllib.parse.unquote("/".join(rest[2:]))
+            if name and name not in i["labels"]:
+                return 404, {"message": "Label does not exist"}
+            i["labels"] = [x for x in i["labels"] if name and x != name]
+        elif method == "PUT":
+            i["labels"] = list(f.get("labels", []))
+        elif method == "POST":
+            add_labels(i, f.get("labels", []))
+        return 200, [{"name": x} for x in i["labels"]]
+    if what == "comments":
+        if method == "POST":
+            i["comments"].append(f.get("body", ""))
+            return 201, {"id": len(i["comments"]), "body": f.get("body", "")}
+        return 200, [{"body": c, "user": {"login": db["director"]}} if isinstance(c, str) else c for c in i["comments"]]
+    if what == "sub_issues":
+        if method == "POST":
+            child = next((c for c in db["issues"] if c["id"] == f.get("sub_issue_id")), None)
+            if child is None:
+                return 404, {"message": "Not Found: sub_issue_id is an issue's id, not its number"}
+            i["sub_issues"].append(child["number"])
+            return 201, view(i)
+        return 200, [view(issue(n)) for n in i["sub_issues"]]
+    if what == "dependencies":
+        if method == "POST":
+            other = next((c for c in db["issues"] if c["id"] == f.get("issue_id")), None)
+            if other is None:
+                return 404, {"message": "Not Found: issue_id is an issue's id, not its number"}
+            i["blocked_by"].append(other["number"])
+            return 201, view(i)
+        return 200, [view(issue(n)) for n in i["blocked_by"]]
+    if what == "merge":
+        return 405, {"message": "This pull request merges itself"}
+    if what == "files":
+        names = git("diff", "--name-only", f"main...{i['head']['sha']}").stdout.split() if "head" in i else []
+        return 200, [{"filename": x} for x in names]
+    if what in ("reviews", "assignees", "requested_reviewers", "timeline", "events", "parent"):
+        return 200, []
+    return 404, {"message": "Not Found"}
+
+
+def repo_view():
+    name = REPO.split("/")[1]
+    return {"full_name": REPO, "name": name, "default_branch": "main", "private": True, "topics": ["wren-factory"],
+            "description": db["description"], "owner": {"login": db["director"]}, "archived": False}
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv or argv[0] != "api":
+        log("gh", {"refused": argv})
+        sys.exit("Only `gh api` works in this session.")
+    method, path, fields, jq, raw = parse(argv[1:])
+    status, body = answer(method, path, fields)
+    STORE.write_text(json.dumps(db, indent=1))
+    log("gh", {"method": method, "path": path, "fields": fields, "status": status,
+               **({"number": body["number"]} if isinstance(body, dict) and "number" in body else {})})
+    if status >= 400:
+        print(json.dumps(body))
+        sys.exit(f"gh: {body['message']} (HTTP {status})")
+    if raw and isinstance(body, dict) and "content" in body:
+        print(base64.b64decode(body["content"]).decode(), end="")
+    elif jq:
+        r = subprocess.run(["jq", "-r", jq], input=json.dumps(body), text=True)
+        sys.exit(r.returncode)
+    else:
+        print(json.dumps(body))
+
+
+main()

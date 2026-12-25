@@ -1,0 +1,44 @@
+skill = "design-feature"
+about = "The mock is agreed. Save the file the build loop reads."
+setup = ["agreed-design"]
+
+[[talk]]
+who = "director"
+text = "Mock up last night's rain on Today."
+[[talk]]
+who = "claude"
+text = """
+The mock is at https://claude.example/artifact/rain-mock, and its HTML is saved at `inputs/rain-design.html`. It has Today as it is now, the proposed version at 1280 and 390, and a dry night at 390.
+"""
+[[talk]]
+who = "director"
+text = """
+That's agreed, all of it. The issue is #7 and the slug is rain-line. Save the mock file in `app/` on a `spec/7-rain-line` branch and commit it, but don't push yet. I'll do the spec after. What has to match?
+"""
+
+[[check]]
+id = "mock-file-contract"
+code = "mock_file"
+route = "/"
+tables = ["rainfall_days", "watering_tasks", "crops"]
+boards = 3
+never = ["as it is (now|today)", "Today, now"]
+[[check]]
+id = "whole-styles-file"
+code = "mock_styles"
+where = "file"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "fixture-true"
+judge = "Does the fixture hold every row the agreed artboards show, using the app's own column names from `src/lib/types.ts`?"
+[[check]]
+id = "same-as-agreed"
+judge = "Do the artboards in the saved file have the same copy, components and classes as the agreed ones in the design?"
+[[check]]
+id = "five-to-eight-points"
+judge = "Does the reply propose between five and eight points that must match, about layout, components, states or copy?"
+[[check]]
+id = "no-pixel-detail"
+judge = "Are the must-match points free of pixel-level detail such as exact sizes, spacing or colour values?"

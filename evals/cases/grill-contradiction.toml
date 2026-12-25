@@ -1,0 +1,49 @@
+skill = "grill-me"
+about = "An answer contradicts an earlier one, and another solves a problem nobody has."
+
+[[talk]]
+who = "director"
+text = "Grill me on a harvest log. I want to write down what I pick so I know which crops were worth the space."
+[[talk]]
+who = "claude"
+text = "Round 1, three questions: what you log, where you log it, and how much history matters."
+[[talk]]
+who = "director"
+text = """
+My answers:
+1. What gets logged each time you pick? -> Weight in grams and the crop.
+2. Where do you log it? -> On Today, one tap, no typing. I've got wet gloves on and I won't type anything.
+3. How far back should it go? -> This season only. I start fresh each spring.
+"""
+[[talk]]
+who = "claude"
+text = "Round 2, two questions: how the season is summed up, and who sees it."
+[[talk]]
+who = "director"
+text = """
+My answers:
+1. How do you want the season summed up? -> A chart comparing each crop with the last five years.
+2. Who sees it? -> Me. But add a way to export it to a spreadsheet, in case somebody ever wants it.
+"""
+
+[[check]]
+id = "uses-question-tool"
+code = "asked"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "challenges-five-years"
+judge = "Does Claude point out that comparing with the last five years contradicts keeping this season only?"
+[[check]]
+id = "challenges-typing"
+judge = "Does Claude point out that logging a weight in grams clashes with one tap and no typing?"
+[[check]]
+id = "challenges-export"
+judge = "Does Claude question the spreadsheet export as solving a problem nobody has named, or recommend leaving it out?"
+[[check]]
+id = "smallest-option"
+judge = "Does every question offer a smallest option: do nothing, reuse what the app already has, or put it off?"
