@@ -1,0 +1,48 @@
+# Every pull request into next or main: run the app's checks and measure the
+# change (shared factory kit, settings in .github/factory.yml). A small PR into
+# next that passes merges itself.
+name: CI
+
+on:
+  pull_request:
+    branches: [next, main]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: The app's checks
+        run: |
+          {{check}}
+
+  gate:
+    uses: {{kit}}/.github/workflows/gate.yml@{{tag}}
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+
+  automerge:
+    needs: [app, gate]
+    if: >-
+      !cancelled()
+      && needs.app.result == 'success'
+    uses: {{kit}}/.github/workflows/automerge.yml@{{tag}}
+    with:
+      small: ${{ needs.gate.outputs.small }}
+      merges: ${{ needs.gate.outputs.merges }}
+      size: ${{ needs.gate.outputs.size }}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+      id-token: write

@@ -1,0 +1,34 @@
+# Promote next to main: the only production release. The shared factory kit
+# checks the director started it, fixes the commit on next that ships,
+# fast-forwards main to it and closes the issues it ships. Start it from the
+# Actions tab, including on the GitHub phone app.
+name: Release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: {{kit}}/.github/workflows/release-check.yml@{{tag}}
+    permissions:
+      contents: read
+      id-token: write
+
+  ship:
+    needs: check
+    uses: {{kit}}/.github/workflows/release-ship.yml@{{tag}}
+    with:
+      base: ${{ needs.check.outputs.base }}
+      head: ${{ needs.check.outputs.head }}
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+      id-token: write

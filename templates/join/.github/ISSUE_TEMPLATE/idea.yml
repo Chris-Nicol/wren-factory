@@ -1,0 +1,25 @@
+name: Idea
+description: Something to change or add
+labels: ["stage: idea"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What should change? A sentence is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What's annoying or missing today, and when does it bite?
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size guess
+      options:
+        - Don't know
+        - Small (copy, styling, a tweak)
+        - Medium (a new screen element or behaviour)
+        - Big (new data, a new area)
