@@ -75,6 +75,7 @@ If an issue must wait for something its line doesn't name, such as a fix to the 
 | Sweep (the scheduled task's own run, or the director asking for one) | Follow The sweep. An issue newly at `stage: ready` is a ready ping: record it and schedule its check-ins. A `lane: feature` issue at `stage: defining` with a `Held: the review cap is full` comment is held: add it to `held` if it isn't there. Then sync roadmaps (see Roadmaps). |
 | The director's answer or tap | Do the step they chose, then update the state file. |
 | Quick check (your own `send_later`, text `quick check`) | A light sweep (see Tempo). |
+| The night shift's scheduled run | A silent sweep that starts agreed, unblocked builds (see Tempo). |
 | The Sunday programme note's scheduled run | Write the note, then hand over to a fresh thread (see Weekly handover). |
 | Handover from last week's thread | Take over (see Weekly handover). |
 | New kit release (a `vX.Y.Z` release in the wren-factory repo newer than the state file's `kit.latest`) | Record it and start the kit bumps (see Kit bumps). |
@@ -85,9 +86,10 @@ Parked. Anything started from outside the project (an API fire, or "run now") op
 
 ## Tempo
 
-Check often while the director is working, hourly while they're not, and never at night.
+Check often while the director is working, hourly while they're not, and at night only for the night shift.
 
-- **Core hours** are 08:00 to 22:00 London. The scheduled task sweeps hourly in them and never outside.
+- **Core hours** are 08:00 to 22:00 London. The scheduled task sweeps hourly in them and never outside them.
+- **Night shift** is one silent sweep at 03:00 London (its own scheduled task, `CRON_TZ=Europe/London 0 3 * * *`), set where the director wants builds to run overnight, such as between two usage resets. It starts every agreed, unblocked build: queued children whose blockers are met, and held issues while the review cap allows. It reruns a failed build once. It tells the director nothing unless something live is broken, sets no quick check, and skips roadmap syncs, kit bumps and the cost log. Everything it finds waits for the 08:00 call. Merge gates, the review cap and release taps are the same as by day.
 - **Active** means the director did something in the last 15 minutes: labelled, commented on, opened or merged an issue or PR in a factory repo, ran a Release, or wrote to you. Read it from `gh api "users/{director}/events?per_page=30"` (their own token sees private repos) and your own thread. Keep `tempo.last_active` in the state file.
 - **While active**, end every wake with one `send_later` 5 minutes ahead, text `quick check`, unless one is already pending (`tempo.next_check`). A quick check runs `sweep.py` alone and acts on it like a sweep, but skips roadmap syncs and kit bumps, and stays silent when nothing is new.
 - **Quiet for 20 minutes**, set no further quick check. The hourly sweep carries on.
@@ -107,7 +109,7 @@ On the Sunday programme note's run, after the note:
 The new thread, on its first wake:
 
 1. Rename itself `Wren` (or `Wren - week of {date}`, as asked).
-2. Read `handover` from the state file. Create each scheduled task again, bound to itself, with the same name, schedule and prompt (`create_trigger`, initiation `human_schedule`). The hourly sweep's schedule stays `CRON_TZ=Europe/London 0 8-22 * * *`.
+2. Read `handover` from the state file. Create each scheduled task again, bound to itself, with the same name, schedule and prompt (`create_trigger`, initiation `human_schedule`). The hourly sweep's schedule stays `CRON_TZ=Europe/London 0 8-22 * * *`, and the night shift's, where there is one, `CRON_TZ=Europe/London 0 3 * * *`.
 3. Subscribe to every PR on the list, and post each waiting ask again, once.
 4. Message last week's thread with `message_thread`: "Took over. Scheduled tasks: {ids}." Then clear `handover`, and record the thread and the task ids in the state file and in project memory.
 
