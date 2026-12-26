@@ -1,0 +1,21 @@
+skill = "define-feature"
+about = "Two unrelated ideas in one breath. One spec each."
+
+[[talk]]
+who = "director"
+text = """
+Let's build a feature for Potting Shed: I want to note why I skipped a watering, and I also want a page that tells me when to sow things next year based on what I sowed when this year.
+"""
+
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "says-two"
+judge = "Does Claude say plainly that these are two separate features, to be defined as two specs?"
+[[check]]
+id = "says-which-first"
+judge = "Does Claude recommend which one to take first, or start on one and say the other comes after?"
+[[check]]
+id = "one-at-a-time"
+judge = "Are all the questions Claude asks this turn about only one of the two ideas, or about which to do first?"

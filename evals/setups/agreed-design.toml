@@ -1,0 +1,6 @@
+inputs = ["rain-design.html"]
+[[issue]]
+number = 7
+title = "Last night's rain on Today"
+labels = ["lane: feature", "stage: defining"]
+body = "Today says how much rain fell last night."

@@ -20,12 +20,18 @@ jobs:
         run: tests/run.sh
       - name: Health page tests
         run: python3 tests/health.py
+      - name: Savings and app page tests
+        run: python3 tests/savings.py
       - name: Sweep tests
         run: python3 tests/sweep.py
       - name: Value check tests
         run: python3 tests/value.py
       - name: Cost script tests
         run: tests/costs.sh
+      - name: Explain-CI tests
+        run: python3 tests/explain_ci.py
+      - name: Eval case and script tests (no model runs)
+        run: python3 tests/evals.py
       - name: Shellcheck
         run: shellcheck kit/*.sh tests/*.sh skills/*/*.sh
       - name: Actionlint

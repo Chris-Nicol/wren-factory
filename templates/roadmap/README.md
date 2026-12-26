@@ -8,7 +8,7 @@ The standard roadmap artefact. Each app keeps one in its own Claude project; the
 - **Status.** A read-only mirror of the issue's stage label, with a Needs you flag for `needs-chris`. Shipped tickets fold into a dated Shipped list.
 - **Lessons.** What an app's agents learnt from its weekly signal run, with the evidence behind each and the last run's result. The director strikes a lesson to stop it being used. Shown only once signals have run.
 - **Value.** Two weeks after an item ships, the app's weekly value check marks it Used, Unused or Unclear, with one line of evidence. It shows in the Shipped list, on the ticket and in its details.
-- **Look.** The Chris Nicol Coaching design system: Source Sans 3, light glass, slate strips, teal for Now. It follows light and dark mode.
+- **Look.** Daybreak: Plus Jakarta Sans, white cards on a pale sky, a dawn-coloured summary bar, teal for what is moving, pink for what needs a person, and light only on Now. It follows light and dark mode.
 
 ## Starting a roadmap for an app
 

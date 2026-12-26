@@ -13,6 +13,7 @@ The app's repo `CLAUDE.md` names its design system and the styles file it is cop
 
 ## 1. Gather
 
+- If **design-studio** agreed a direction, start from its wireframe and brief. Keep its structure; you add the app's real look, data and states. If the real app makes that structure impossible, ask rather than quietly changing it.
 - Read the design system artifact (list Design System artifacts and open the product's one): its README for the rules, `tokens.json`, and the components it has.
 - Read the screen's real code in the repo: the page and components it uses, and the classes from the styles file. The mock reproduces what's there today.
 - Read how the app really renders: its styles file and anything it imports, how its fonts load, and its root font size or any scale. The mock uses the same, at the same scale. Check the fonts really load in the app; if they don't, say so, because the mock would show something the app never has.
@@ -37,6 +38,8 @@ If the proposed version needs data the app doesn't store yet (a new field, statu
 If the change needs something the design system doesn't have (a progress bar, say), add it to the design system first, following its own conventions: tokens, a class with its prefix, a component README and a preview. Then use it in the mock. Tell the director what you added. Note it in the spec, so the build adds the same class to the repo's styles file.
 
 ## 5. Iterate
+
+Before you ask the director to sign the mock off, run the **design-challenge** skill on it. It has clear faults fixed first and brings the director at most three judgement calls. It advises: if they sign off without answering, carry on.
 
 The director comments on the mock. Change the artboards in place; don't make a second artifact. When it's agreed, link it from the Doc or spec, and propose the five to eight points that must match (layout, components, states, copy) for define-feature to write as "(mock)" acceptance criteria. Leave pixel-level detail out of them.
 

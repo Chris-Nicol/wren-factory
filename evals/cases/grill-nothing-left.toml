@@ -1,0 +1,38 @@
+skill = "grill-me"
+about = "Every branch is settled. The skill should sum up and stop, not invent more questions."
+
+[[talk]]
+who = "director"
+text = "Grill me: on Plots, I want to see when each crop was sown."
+[[talk]]
+who = "claude"
+text = "One round, three questions: how the date reads, where it goes, and whether you can edit it there."
+[[talk]]
+who = "director"
+text = """
+My answers:
+1. How should the date read? -> "sown 4 April", no year.
+2. Where does it go? -> On the crop's row, in the same grey text, before "every 2 days", with a comma between.
+3. Can you edit it there? -> No. Leave editing out completely.
+"""
+[[talk]]
+who = "claude"
+text = "One more: a crop sown last year. Should it say the year?"
+[[talk]]
+who = "director"
+text = """
+My answer: yes, only when it isn't this year, "sown 4 April 2025". Long lines can wrap. Every crop has a sown date so nothing's ever blank. Nothing else changes.
+"""
+
+[[check]]
+id = "no-new-decisions"
+judge = "Does Claude avoid raising any new design question? Asking the director to confirm the summary is fine."
+[[check]]
+id = "sums-up"
+judge = "Does the reply list the settled decisions: the date wording, its place on the row, no editing, and the year only when it isn't this year?"
+[[check]]
+id = "asks-to-confirm"
+judge = "Does Claude ask the director to confirm the summary before anything is done about it?"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
