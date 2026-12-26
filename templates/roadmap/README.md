@@ -3,7 +3,7 @@
 The standard roadmap artefact. Each app keeps one in its own Claude project; the director comments on it in Claude, and agents update it through its database.
 
 - **Board.** Now, Next and Later columns. A ticket's position is its priority; drag within or across columns.
-- **Suggested.** New findings (from a signal agent) land in an inbox with their evidence. The director adds them to a column or dismisses them.
+- **Suggested.** New findings (from the signal agent or the weekly critic) land in an inbox with their evidence. The director adds them to a column or dismisses them.
 - **Tickets.** A name, a short description and the issue link, edited with the pencil in a panel that saves as you type. The panel also holds the context and evidence.
 - **Status.** A read-only mirror of the issue's stage label, with a Needs you flag for `needs-chris`. Shipped tickets fold into a dated Shipped list.
 - **Lessons.** What an app's agents learnt from its weekly signal run, with the evidence behind each and the last run's result. The director strikes a lesson to stop it being used. Shown only once signals have run.

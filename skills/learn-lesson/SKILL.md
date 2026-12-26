@@ -13,6 +13,7 @@ The factory gets better by fixing the instructions that let a mistake through. A
 - **A reworked PR.** A PR that took new commits after the director's review comments or a "changes requested" review.
 - **A cap hit.** An idea-loop cap from define-feature or orchestrate-factory: three mock rounds without sign-off, or a second round of build questions.
 - **A correction.** The director telling Wren, in a thread or on an issue, that it got something wrong.
+- **A critic repeat.** The same `cause` in two weekly critic findings, in one app or across apps, leaving out any the director dismissed. The factory keeps building the same fault in.
 - **Friction.** In the session that hit the lesson, repeated tool errors, denials, retries or corrections of the same kind. Count the repeats before calling anything recurring.
 
 Record each lesson in the state file under `lessons`, newest last: date, repo, the issue or PR, the kind (from the list above), one line on what went wrong, and a short `cause` tag (such as `spec-missing-edge-case` or `mock-scale`). Leave out client data and personal details.
