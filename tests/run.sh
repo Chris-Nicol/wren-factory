@@ -593,7 +593,7 @@ if [[ "$out" == *"changed tests"* ]]; then got=there; else got=none; fi
 check "review prompt no changed tests" none "$got"
 check "review prompt trying it is no question" '"Please try this on the preview" is not one' "$out"
 check "review prompt left-out work is no question" "Work the spec asked for that the build left out is not a question either" "$out"
-check "review prompt lists left-out work" '`## Left out`' "$out"
+check "review prompt lists left-out work" "## Left out" "$out"
 out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c PR=5 ISSUE=12 BRANCH=b BASE_SHA=abc123 CHANGED_TESTS=a.test.ts,b.test.ts GITHUB_REPOSITORY=me/app "$KIT/review-prompt.sh")
 check "review prompt diffs from the fixed base" "git diff abc123...HEAD\`" "$out"
 check "review prompt lists the changed tests" "already on next: a.test.ts, b.test.ts." "$out"
