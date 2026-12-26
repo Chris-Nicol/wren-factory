@@ -15,7 +15,7 @@ Two weeks after something ships, say once whether it gets used, on its roadmap i
 
 - **`skills/value-check/SKILL.md`**: set up, the weekly run, a dry run that writes nothing, and the rules. Reads the app's PostHog map, as `read-signals` and `posthog-reports` do.
 - **`skills/value-check/value.py`**: the two parts that must be the same every week. `due` works out which items have been live for two weeks. `mark` turns counts into a mark. Choosing which data shows use of a feature stays with the agent, because it needs reading.
-- **Roadmap template**: `value` fields on an item, a `value_checks/` record per run, a chip and a line of evidence in the Shipped list and the details panel, and the last run above the list.
+- **Roadmap template**: `value` fields on an item, a `value_checks/` record per run, a chip and a line of evidence in the Shipped list and the ticket's panel, and the last run above the list.
 - **Orchestrator**: one short section for the Sunday note. It speaks only when a check was missed or failed.
 
 ## The rules that matter
