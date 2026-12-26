@@ -3,11 +3,12 @@
 # than as it was when the run started. A kit bump or a small PR labelled
 # `small` goes through on the gate's word. Any other PR must have no question
 # open for the director, and, where the reviewer is on and it measures medium,
-# a finished review of exactly this commit that passed. Anything missing or
+# a finished review of exactly this commit that passed. A PR that changes
+# existing tests needs that review whatever its size. Anything missing or
 # unreadable holds the PR; nothing here ever counts as a pass by default.
 #
 # Environment: PR, HEAD_SHA (the commit the checks ran on), SMALL and MERGES
-# (the gate's outputs), SIZE (its measured size), KIT_BUMP, LABELS (the PR's
+# (the gate's outputs), SIZE (its measured size), TESTS_CHANGED (tests.sh), KIT_BUMP, LABELS (the PR's
 # labels when the run started, comma list), SELF_MERGE, REVIEW_ON (the app's
 # review.serve, empty when off), NEEDS (the director's label), GH_TOKEN and
 # GITHUB_REPOSITORY. Prints ok=true|false and reason (also to GITHUB_OUTPUT).
@@ -49,7 +50,10 @@ for n in $issues; do
   if has "$issue" "$NEEDS"; then finish false "issue #$n has a question waiting for the director"; fi
 done
 
-if [ -n "${REVIEW_ON:-}" ] && [ "${SIZE:-}" != "small" ]; then
+if [ "${TESTS_CHANGED:-}" = "true" ] && [ -z "${REVIEW_ON:-}" ]; then
+  finish false "it changes existing tests and no reviewer checks them"
+fi
+if [ -n "${REVIEW_ON:-}" ] && { [ "${SIZE:-}" != "small" ] || [ "${TESTS_CHANGED:-}" = "true" ]; }; then
   review=$("$HERE/review-read.sh" "$PR" 2>/dev/null) || finish false "couldn't read the review"
   sha=$(sed -n 's/^sha=//p' <<<"$review")
   verdict=$(sed -n 's/^verdict=//p' <<<"$review")

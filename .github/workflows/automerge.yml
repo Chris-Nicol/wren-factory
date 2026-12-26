@@ -89,6 +89,17 @@ jobs:
           KIT_SHA: ${{ steps.kit.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
         run: .wren-kit/kit/pin.sh origin/next "$HEAD_SHA"
+      - name: Check for changed tests
+        id: tests
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TESTS: ${{ steps.config.outputs.tests }}
+          CHANGED_TESTS: ${{ steps.config.outputs.changed_tests }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # An empty setting keeps the script's default.
+          if [ -z "$TESTS" ]; then unset TESTS; fi
+          .wren-kit/kit/tests.sh origin/next "$HEAD_SHA"
       - name: Take a last look at the PR as it is now
         id: check
         if: steps.trust.outputs.ok == 'true'
@@ -99,6 +110,7 @@ jobs:
           SMALL: ${{ inputs.small }}
           MERGES: ${{ inputs.merges }}
           SIZE: ${{ inputs.size }}
+          TESTS_CHANGED: ${{ steps.tests.outputs.changed }}
           KIT_BUMP: ${{ steps.pin.outputs.kit_bump }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           SELF_MERGE: ${{ steps.config.outputs.self_merge }}

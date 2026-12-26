@@ -253,6 +253,7 @@ The kit merges these into `next` with nothing from the director, once CI is gree
 
 A PR that would merge itself still stops for the director when it is labelled `tests changed`, `settings changed` or `needs-chris`, when its issue has an open `needs-chris` question, or when the reviewer asked one. The automerge job's summary says why it held a PR.
 
+- **Changed tests.** Where an app sets `gate.changed_tests: reviewer`, the reviewer judges changes to existing tests and the PR carries no `tests changed` label. Treat it like any other. Only a PR with the label waits for the director.
 - **Say nothing about it.** Don't escalate a PR that will merge itself, and don't count it as waiting. When it has merged, record it; the release message is where the director hears about it.
 - **The reviewer fixed something.** The review comment says "passed, after fixes" for the current head, and that head has no CI run, because a fix pushed by a workflow starts none. Add the label `reviewed` to the PR (take it off first if it's there; make it if the repo has none). That starts CI, and the PR merges itself when it's green.
 - **No finished review.** The reviewer is on, CI is green and there is no verdict for the head. Rerun the review job once. If it still doesn't finish, escalate it as PR ready and say plainly that nobody has reviewed it. Never treat a missing review as a pass.
@@ -273,7 +274,7 @@ One card or message per item, with the action on it, so the director can act fro
 - **Stranded children.** A blocker was closed or parked without shipping. One card names the children it held and offers park them, or start them anyway. Nothing moves until the director taps.
 - **Release due.** A product's `next` is ahead of `main`, and nothing else for it is in review. This is the director's one look at most of the work, so one message, in plain English, from `git log main..next` and the merged PRs:
   - **What's new:** a line per change, as they'd notice it, not as the code changed.
-  - **Where to look:** the `next` deploy or a preview link where the app has one, and the screens to try. Include everything the reviewer marked "Check on preview".
+  - **Where to look:** the `next` deploy or a preview link where the app has one, and the screens to try. Include everything the reviewer marked "Check on preview", on every PR in the release: this is the only place the director hears it.
   - **Database changes:** each migration under `supabase/migrations` in one line: what it does, and whether it changes or removes data already there. "None" if none.
   - **Worth knowing:** any PR that merged itself and touched sign-in, secrets, deploy settings or a dependency, and any that no reviewer saw where the reviewer is on.
 

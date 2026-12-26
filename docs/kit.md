@@ -44,7 +44,7 @@ The director's gate is the release, and the preview of a big PR. Merging into `n
 With `medium`, these still wait for the director:
 
 - a PR that measures big;
-- one that changes existing tests (below);
+- one that changes existing tests, unless the reviewer judges them (below);
 - one that changes the factory's own rules or checks: anything under `.github/`, any `CLAUDE.md`, the `scripts` in a `package.json`, or a path in `gate.ask`. The gate labels it `settings changed` and says so in one comment. A kit bump doesn't count;
 - one with the director's label on it or on an issue it closes;
 - one the reviewer has a question about, or never finished reviewing.
@@ -57,7 +57,11 @@ To turn it on, set `gate.self_merge: medium`, pass the gate's `merges` and `size
 
 ## Changed tests
 
-A build mustn't pass its own checks by rewriting them. On every push the gate looks for tests that were already on the base branch and that the PR edits, renames or deletes. New tests are fine. If it finds any, the PR is never small, gets the `tests changed` label and the director's label, and one comment lists the tests. It waits for the director, who checks each change is intended and merges it. Test paths come from `gate.tests`. The default covers `__tests__/`, `tests/`, `test/`, `e2e/` and `spec/` folders, and `*.test.*`, `*.spec.*` and `*_test.*` files.
+A build mustn't pass its own checks by rewriting them. On every push the gate looks for tests that were already on the base branch and that the PR edits, renames or deletes. New tests are fine. If it finds any, the PR is never small, gets the `tests changed` label and the director's label, and one comment lists the tests. It waits for the director, who checks each change is intended and merges it.
+
+With `gate.changed_tests: reviewer` the pre-ask reviewer judges them instead, and the director hears only when it can't tie a change to the spec. It needs `gate.self_merge: medium` and `review.serve`. The PR gets no label and no comment. The reviewer runs on it even when it is small, says for each file what the test demanded, what it demands now and which line of the spec asks for that, and automerge waits for its pass. A review that leaves that out doesn't count, and neither does one whose own fixes change an old test. A PR that closes no issue has nothing to be judged against, so it still waits for the director.
+
+Test paths come from `gate.tests`. The default covers `__tests__/`, `tests/`, `test/`, `e2e/` and `spec/` folders, and `*.test.*`, `*.spec.*` and `*_test.*` files.
 
 ## Settings: `.github/factory.yml`
 
@@ -73,6 +77,7 @@ gate:
   max_files: 5                # default 5
   max_lines: 300              # default 300, tests included
   self_merge: small           # small (default) or medium: the biggest PR that may merge itself
+  changed_tests: director     # director (default) or reviewer: who judges a change to an existing test
   ask:                        # with medium, extra paths that always wait for the director,
     - 'eslint\.config'        # matched from the start: put the config of your checks here
   big_files: 20               # measured big over this many files (default 20)
@@ -142,17 +147,19 @@ A mock the director signs off is built to come out like it: the same layout, com
 
 Before a PR goes into `next`, one fresh agent checks it. It is never the builder: it starts from the spec, the issue and the diff, with three hats.
 
-- **Does it work.** Every acceptance criterion, seen on the built app. A criterion passes only on a screenshot or a captured request, never on green tests or a read of the code. What can't be seen without real data is marked for the director's check on the preview.
+- **Does it work.** Every acceptance criterion, seen on the built app. A criterion passes only on a screenshot or a captured request, never on green tests or a read of the code. What can't be seen here is marked Check on preview and goes to the director with the release, never as a question.
 - **Does it look right.** On a screen change with no signed-off mock: conformance with `review.design` or, without one, the app's own tokens, components and sibling screens. Missing empty, loading, error and long-text states count. Taste is a note, never applied.
 - **Is the code sound.** The diff against the spec and the app's ground rules: security, every data write, plain bugs.
 
 **Seeing signed-in screens.** `kit/review-serve.sh` builds and serves the app with `review.env`, which points its Supabase address at `review.stub`, a dead local address. `kit/review-shoot.cjs` opens it in a browser that holds a pretend session and answers every Supabase call from the scenario's stubs, shaped from `review.types`. A call no stub answers fails that scenario, and the browser fetches nothing from other hosts but fonts, styles and images. Nothing changes in the app, and the reviewer never touches a deploy preview or the live database. It proves the screen, not the database behind it: that stays with the app's database tests and the director's look at the preview.
 
-**Fixing.** Clear faults (a failing criterion, design conformance, a plain bug) are fixed on the PR's branch, with the app's `build.check` passing, at most two rounds. Its commits end with `Wren-Review: fix`. They are pushed with the run's own token, so they start no CI: the orchestrator adds a `reviewed` label to the PR, which does, and the fixed commit isn't reviewed again. It never changes a test already on `next`. What it can't settle goes on the issue as one comment with the director's label.
+**Fixing.** Clear faults (a failing criterion, design conformance, a plain bug) are fixed on the PR's branch, with the app's `build.check` passing, at most two rounds. Its commits end with `Wren-Review: fix`. They are pushed with the run's own token, so they start no CI: the orchestrator adds a `reviewed` label to the PR, which does, and the fixed commit isn't reviewed again. It never changes a test already on `next`. What it can't settle goes on the issue as one comment with the director's label. Only a decision is a question: "please try it" never is.
+
+**Its brief.** `kit/review-issue.sh` saves the issue and the director's own comments for it, and the diff is taken from the commit the PR branched from, so a PR merged while the review runs is still reviewed whole. One merged before the review starts is skipped.
 
 **The report.** One comment on the PR (replaced on each review), headed passed, passed after fixes, or one question first, with Works, Looks right and Code sections. Screenshots are saved to the app repo's `wren-shots` branch, one folder per PR, and shown inline.
 
-**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs, PRs from anyone else and apps without `review.serve` skip it, and a commit it has given a verdict on is never reviewed twice, however many times CI reruns (a label added, say). A review that didn't finish has no verdict and runs again. Don't skip label events in the app: the build loop opens its PR and labels it at once, and the labelled run cancels the opened one. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The comment's second line names the verdict and the exact commit; automerge goes by that line, and only when the workflow's own account wrote it.
+**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs (unless they change existing tests it judges), PRs from anyone else and apps without `review.serve` skip it, and a commit it has given a verdict on is never reviewed twice, however many times CI reruns (a label added, say). A review that didn't finish has no verdict and runs again. Don't skip label events in the app: the build loop opens its PR and labels it at once, and the labelled run cancels the opened one. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The comment's second line names the verdict and the exact commit; automerge goes by that line, and only when the workflow's own account wrote it.
 
 ```yaml
   review:
