@@ -4,7 +4,7 @@ A fixed set of made-up ideas to run **grill-me**, **define-feature**, **design-s
 
 ## Run a pass
 
-**When.** A PR that changes grill-me, define-feature, design-feature or breakdown-feature gets a pass over that skill before it goes to the director. The session that wrote the change runs it, with the changed skill only, and puts the score and anything that got worse in the PR. Run more, design-studio and design-challenge included, only when the director asks: it uses their allowance. Nothing runs on a schedule or in CI.
+**When.** A PR that changes grill-me, define-feature, design-studio, design-feature, design-challenge or breakdown-feature gets a pass over that skill before it goes to the director. The session that wrote the change runs it, with the changed skill only, and puts the score and anything that got worse in the PR. Run more only when the director asks: it uses their allowance. Nothing runs on a schedule or in CI.
 
 It takes a Claude session with this repo and sub-agents.
 
