@@ -40,6 +40,7 @@ Act on each section it prints:
 |---|---|
 | `CHANGED` | A new `stage: ready` is a ready ping. A PR you aren't watching: subscribe. Anything else, handle as its row under Wakes or Escalations says. |
 | `YOURS` | Do it now, with nothing to tap: start each issue named (see Starting queued issues) and open the kit bumps, canary first (see Kit bumps), unless the director or the state file says to hold that release. A line that is still here next sweep means you didn't. |
+| `PUSHED PAST THE RULES` | Someone changed `main` or `next` without a PR or a Release. Tell the director now: who, which branch, what the commits change, and the link. If it was you or one of your sessions, say so plainly. Agents use the director's login, so the name alone doesn't prove it was the director: ask. Never undo it without their word. |
 | `BLOCKED ON THE DIRECTOR` | Each line is one step only the director can take, and every issue it clears. Bring it to them with the step first (see Escalations, "Blocked"). |
 | `STUCK` | Red checks, a failed run, a ready issue with no PR, a PR that should have merged itself, a PR nobody has reviewed. Handle it, or escalate it. Never offer a PR for sign-off, or say what merging it would clear, while it's listed here as unreviewed: rerun the review first. |
 | `WAITING ON THE DIRECTOR` | Their PRs, questions and releases. |

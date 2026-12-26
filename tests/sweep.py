@@ -204,6 +204,16 @@ class Report(unittest.TestCase):
             "- app: next is 0 ahead of main (was 1)"])
         self.assertIn("ROADMAPS TO SYNC: app", text)
 
+    def test_a_stray_push_is_new_once_and_never_quiet_when_new(self):
+        f = Factory([issue(1, "stage: idea")], ahead=0)
+        _, seen = f.sweep()
+        stray = [("push owner/app 1", "app: Owner pushed straight to main")]
+        text, seen = sweep.report(f.snap, f.detail, seen, NOW, (), stray)
+        self.assertEqual(section(text, "PUSHED PAST THE RULES"), ["- NEW app: Owner pushed straight to main"])
+        self.assertNotIn("Nothing new", text)
+        text, _ = sweep.report(f.snap, f.detail, seen, NOW, (), stray)
+        self.assertEqual(section(text, "PUSHED PAST THE RULES"), ["- app: Owner pushed straight to main"])
+
     def test_parents_in_review_are_listed_every_time(self):
         f = Factory([issue(44, "roadmap", "stage: review")], ahead=0)
         text, seen = f.sweep()

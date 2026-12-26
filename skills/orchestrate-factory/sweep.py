@@ -19,6 +19,7 @@ import sys
 
 import blockers
 import health
+import pushes
 
 IDLE_HOURS = 24
 
@@ -147,16 +148,17 @@ def standing(snap, detail, now):
     return out
 
 
-SECTIONS = ["YOURS", "BLOCKED ON THE DIRECTOR", "STUCK", "WAITING ON THE DIRECTOR", "PARENTS TO REVIEW AND CLOSE",
+SECTIONS = ["YOURS", "PUSHED PAST THE RULES", "BLOCKED ON THE DIRECTOR", "STUCK", "WAITING ON THE DIRECTOR", "PARENTS TO REVIEW AND CLOSE",
             "DEFINED, NEVER STARTED", "QUEUED, NOTHING TO ASK"]
 
 
-def report(snap, detail, seen, now, yours=()):
+def report(snap, detail, seen, now, yours=(), strays=()):
     """(text, the new record)."""
     new = record(snap, detail["facts"])
     old = seen.get("repos", {})
     lines, roadmaps = changes(old, new) if old else (["First sweep: everything below is new."], list(new))
-    items = [("YOURS", y, y) for y in yours] + standing(snap, detail, now)
+    items = ([("YOURS", y, y) for y in yours] + [("PUSHED PAST THE RULES", k, l) for k, l in strays]
+             + standing(snap, detail, now))
     known = seen.get("items", {})
 
     parents = sum(s == "PARENTS TO REVIEW AND CLOSE" for s, _, _ in items)
@@ -213,7 +215,15 @@ def main():
         except (RuntimeError, health.NotFound) as e:
             trouble.append("the kit's releases")
             print(e, file=sys.stderr)
-    text, seen = report({**snap, "failed": snap["failed"] + trouble}, detail, health.load(a.seen, {}), now, yours)
+    old, strays = health.load(a.seen, {}), []
+    repos = {r.lower(): r for r in [r["repo"] for r in snap["repos"]] + ([a.kit] if a.kit else [])}
+    for repo in repos.values():
+        try:
+            strays += pushes.stray(repo, a.director, pushes.since(old.get("at"), now), get)
+        except (RuntimeError, health.NotFound) as e:
+            trouble.append(f"{short(repo)}'s push history")
+            print(e, file=sys.stderr)
+    text, seen = report({**snap, "failed": snap["failed"] + trouble}, detail, old, now, yours, strays)
     health.save(a.seen, seen)
     print(text)
     return 1 if snap["failed"] or trouble else 0

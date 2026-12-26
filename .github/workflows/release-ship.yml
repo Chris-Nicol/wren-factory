@@ -16,11 +16,10 @@ on:
 jobs:
   ship:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: read
-      id-token: write
+    # No permissions block: the job takes what the calling job grants. It needs
+    # contents, issues and id-token write and pull-requests read, plus statuses
+    # write where main is protected. Asking for statuses here would stop the
+    # Release of every app that doesn't grant it.
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -46,6 +45,7 @@ jobs:
           persist-credentials: false
       - name: Fast-forward main
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ inputs.base }}
           HEAD: ${{ inputs.head }}
         run: |
@@ -53,6 +53,12 @@ jobs:
           if [ "$(git rev-parse origin/main)" != "$BASE" ]; then
             echo "main moved during the release. Run Release again."
             exit 1
+          fi
+          # A protected main takes only a commit that carries this status, set by
+          # GitHub Actions (protection/rules/app-main.json). Elsewhere it does nothing.
+          if ! gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=success -f context=release \
+              -f description="Released by the director" --silent 2>/dev/null; then
+            echo "No release status set (the ship job has no statuses: write). Only a protected main needs it."
           fi
           git push origin "$HEAD:refs/heads/main"
           {

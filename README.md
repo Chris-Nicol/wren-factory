@@ -45,6 +45,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/stamp-roadmap/` | Starts a repo's roadmap from the template, seeded from its open `roadmap` issues, and registers it for the sweep. |
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
+| `protection/` | GitHub branch and tag rules as files, and the script that compares or applies them. See [Protected branches](docs/kit.md#protected-branches). |
 | `.github/workflows/explain-ci.md` | A trial, off for now: explains a failed Test run on this repo in one PR comment, with GitHub Agentic Workflows. See [its spec](docs/specs/38-explain-ci.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
 | `templates/health/` | The factory health page, in four tabs: what's stuck or waiting on the director, a page per app (queue, costs, use, crew, keys), how the crew is doing, and what it all costs with what would bring it down. Written by each hourly sweep. |
