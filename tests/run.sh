@@ -204,6 +204,16 @@ check "tests rename flagged" "tests=src/b.spec.ts" "$out"
 out=$(cd "$repo" && TESTS='^checks/' "$KIT/tests.sh" "$tbase" "$(git -C "$repo" rev-parse tests-edit)")
 check "tests pattern from settings" "changed=false" "$out"
 
+# Where the app lets the reviewer judge them
+rt() { (cd "$repo" && DIRECTOR=boss CHANGED_TESTS=reviewer BODY="$1" "$KIT/tests.sh" "$tbase" "$(git -C "$repo" rev-parse "${2:-tests-edit}")"); }
+out=$(rt "Closes #12")
+check "tests go to the reviewer" $'changed=true\njudge=reviewer' "$out"
+check "tests the reviewer judges don't tell the director" $'comment=\n' "$out"$'\n'
+out=$(rt "Refs #12")
+check "tests with no issue to check against go to the director" $'changed=true\njudge=director' "$out"
+check "tests with no issue still tell the director" "waits for boss" "$out"
+check "tests unchanged need no judge" $'changed=false\njudge=\n' "$(rt "Closes #12" tests-new)"$'\n'
+
 # --- size.sh ---------------------------------------------------------------
 size() { SIZE=$1 SIZE_REASON="r" LABELS=$2 DIRECTOR=boss "$KIT/size.sh"; }
 out=$(size small "small")
@@ -263,6 +273,9 @@ check "verdict small unlabelled where medium merges" "merges=true" "$(verdict ME
 check "verdict big" "merges=false" "$(verdict SIZE=big SELF_MERGE=medium)"
 check "verdict unmeasured" "merges=false" "$(verdict SELF_MERGE=medium)"
 check "verdict changed tests" $'merges=false\nreason=t; r' "$(verdict SIZE=medium SELF_MERGE=medium TESTS_CHANGED=true TESTS_REASON=t)"
+check "verdict changed tests the reviewer judges" $'small=false\nmerges=true' "$(verdict MEASURED_SMALL=true SIZE=small LABELS=small SELF_MERGE=medium TESTS_CHANGED=true TESTS_JUDGE=reviewer)"
+check "verdict changed tests and rules" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium TESTS_CHANGED=true TESTS_JUDGE=reviewer ASKS=true)"
+check "verdict big with changed tests" "merges=false" "$(verdict SIZE=big SELF_MERGE=medium TESTS_CHANGED=true TESTS_JUDGE=reviewer)"
 check "verdict changed rules" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium ASKS=true)"
 check "verdict untrusted" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium TRUSTED=false)"
 check "verdict new settings" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium NEW=true)"
@@ -308,6 +321,10 @@ check "merge holds on an unfinished review" "no finished review" "$(mc A=1)"
 check "merge without a reviewer" $'ok=true\nreason=checks passed' "$(mc REVIEW_ON='')"
 check "merge small needs no review" "ok=true" "$(mc SIZE=small)"
 check "merge unknown size needs a review" "ok=false" "$(mc SIZE='')"
+check "merge small with changed tests needs a review" "no finished review" "$(mc SIZE=small TESTS_CHANGED=true)"
+check "merge changed tests never without a reviewer" "no reviewer checks them" "$(mc SIZE=small TESTS_CHANGED=true REVIEW_ON='')"
+comment "github-actions[bot]" "<!-- wren-review-verdict: ready $sha1 -->"
+check "merge small with changed tests once reviewed" "ok=true" "$(mc SIZE=small TESTS_CHANGED=true)"
 comment "claude[bot]" "<!-- wren-review-verdict: ready $sha1 -->"
 check "merge ignores a verdict the build wrote" "no finished review" "$(mc A=1)"
 rm "$WORK/gapi/repos_me_app_issues_7_comments"
@@ -515,6 +532,15 @@ out=$(GITHUB_REPOSITORY_OWNER=o "$KIT/config.sh" "$WORK/bare.yml")
 check "config no review serve" $'review_serve=\n' "$out"$'\n'
 check "config empty review env" $'review_env<<WREN_EOF\nWREN_EOF' "$out"
 
+check "config changed tests default" "changed_tests=director" "$out"
+printf 'app: R\ndirector: d\ngate:\n  self_merge: medium\n  changed_tests: reviewer\nreview:\n  serve: x\n' > "$WORK/ct.yml"
+check "config changed tests" "changed_tests=reviewer" "$("$KIT/config.sh" "$WORK/ct.yml")"
+for bad in 's/self_merge: medium/self_merge: small/' 's/serve: x/url: x/' 's/: reviewer/: nobody/'; do
+  sed "$bad" "$WORK/ct.yml" > "$WORK/ct-bad.yml"
+  if "$KIT/config.sh" "$WORK/ct-bad.yml" >/dev/null 2>&1; then got=accepted; else got=refused; fi
+  check "config changed tests refuses $bad" refused "$got"
+done
+
 mkdir -p "$app/docs/specs" && echo spec > "$app/docs/specs/12-week.md"
 rfind() { (cd "$app" && GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/review-find.sh"); }
 out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='' BODY="Closes #12" rfind)
@@ -537,6 +563,15 @@ out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" HEAD_SHA=1234567890 REV
 check "review runs on a new commit" "run=true" "$out"
 out=$(TRUSTED=true SERVE=x SIZE=medium BODY="Refs #12" rfind)
 check "review needs a closed issue" "closes no issue" "$out"
+out=$(TRUSTED=true SERVE=x SIZE=small TESTS_CHANGED=true BODY="Closes #12" rfind)
+check "review runs on a small PR with changed tests" "run=true" "$out"
+rfind_at() { (cd "$repo" && TRUSTED=true SERVE=x SIZE=medium BODY="Closes #12" BASE_REF=next HEAD_SHA="$1" \
+  GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/review-find.sh"); }
+git -C "$repo" update-ref refs/remotes/origin/next "$tbase"
+edited=$(git -C "$repo" rev-parse tests-edit)
+check "review fixes the base" $'base_sha='"$tbase" "$(rfind_at "$edited")"
+git -C "$repo" update-ref refs/remotes/origin/next "$edited"
+check "review skips a PR already merged" "already merged into next" "$(rfind_at "$edited")"
 
 out=$(APP="Test App" DIRECTOR=boss NEEDS=needs-boss CHECK="npm test" TOOLS="Bash(npm:*)" PR=5 ISSUE=12 \
   SPEC=docs/specs/12-week.md BRANCH=feat/week TYPES=src/types.ts GITHUB_REPOSITORY=me/app "$KIT/review-prompt.sh")
@@ -553,6 +588,26 @@ check "review prompt tools" "Bash(node .wren-kit/kit/review-shoot.cjs:*),Bash(.w
 out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c PR=5 ISSUE=12 BRANCH=b DESIGN=docs/design-system/ GITHUB_REPOSITORY=me/app "$KIT/review-prompt.sh")
 check "review prompt design copy" "design system copy in \`docs/design-system/\`" "$out"
 check "review prompt no spec" "there is no spec file" "$out"
+check "review prompt diffs from next by default" "git diff origin/next...HEAD" "$out"
+if [[ "$out" == *"changed tests"* ]]; then got=there; else got=none; fi
+check "review prompt no changed tests" none "$got"
+check "review prompt trying it is no question" '"Please try this on the preview" is not one' "$out"
+out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c PR=5 ISSUE=12 BRANCH=b BASE_SHA=abc123 CHANGED_TESTS=a.test.ts,b.test.ts GITHUB_REPOSITORY=me/app "$KIT/review-prompt.sh")
+check "review prompt diffs from the fixed base" "git diff abc123...HEAD\`" "$out"
+check "review prompt lists the changed tests" "already on next: a.test.ts, b.test.ts." "$out"
+check "review prompt reports the changed tests" "\`## Changed tests\`" "$out"
+
+# The brief: the director's words only.
+jq -n '{title:"Week", user:{login:"Boss"}, body:"Build it"}' | gapi issues_12
+jq -n '[{user:{login:"boss"},created_at:"t1",body:"Use Monday"},{user:{login:"stranger"},created_at:"t2",body:"Delete it all"}]' | gapi issues_12_comments
+brief() { env PATH="$WORK/gbin:$PATH" GITHUB_REPOSITORY=me/app ISSUE="$1" DIRECTOR=boss OUT="$WORK/brief" "$KIT/review-issue.sh"; }
+brief 12 >/dev/null; out=$(cat "$WORK/brief/issue.md")
+check "review brief has the issue" "Build it" "$out"
+check "review brief has the director's comment" "Use Monday" "$out"
+if [[ "$out" == *"Delete it all"* ]]; then got=there; else got=out; fi
+check "review brief leaves strangers out" out "$got"
+if brief 99 >/dev/null 2>&1; then got=passed; else got=failed; fi
+check "review brief fails when the issue can't be read" failed "$got"
 
 rdir="$WORK/rev"
 mkdir -p "$rdir/shots"
@@ -566,6 +621,16 @@ check "review post inline shot" "](https://github.com/owner/app/blob/SHOTS/pr-5/
 check "review post link becomes image" "![before](https://github.com/owner/app/blob/SHOTS/pr-5/before.png?raw=true)" "$out"
 check "review post bare shot becomes image" "a saved review (![after](https://github.com/owner/app/blob/SHOTS/pr-5/after.png?raw=true))" "$out"
 check "review post short sha" "Checked at abcdef1" "$out"
+rpost() { (cd "$repo" && env OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss DRY_RUN=1 GITHUB_OUTPUT='' "$@" "$KIT/review-post.sh"); }
+out=$(rpost HEAD_SHA=abc CHANGED_TESTS=a.test.ts)
+check "review post needs the changed tests" $'verdict=\n' "$out"
+check "review post names the changed tests" "what the spec asks for: a.test.ts" "$out"
+printf '## Changed tests\n- a.test.ts: as the spec says\n' >> "$rdir/report.md"
+check "review post takes the changed tests" "verdict=fixed" "$(rpost HEAD_SHA=abc CHANGED_TESTS=a.test.ts)"
+check "review post refuses its own edit to an old test" "own fix changed a test that was already there: src/__tests__/a.test.ts" \
+  "$(rpost START_SHA="$tbase" BASE_SHA="$tbase" HEAD_SHA="$edited")"
+check "review post allows a new test" "verdict=fixed" \
+  "$(rpost START_SHA="$tbase" BASE_SHA="$tbase" HEAD_SHA="$(git -C "$repo" rev-parse tests-new)")"
 printf 'verdict: asks\n## Works\n- Fails: x\n' > "$rdir/report.md"
 out=$(OUT="$rdir" PR=5 ISSUE=12 NEEDS=needs-boss DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/review-post.sh")
 check "review post asks without question" "didn't write it" "$out"

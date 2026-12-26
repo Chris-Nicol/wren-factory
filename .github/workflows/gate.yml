@@ -7,7 +7,8 @@
 # comes off. A PR that only moves the app's kit pins up to a published kit
 # release counts as small, protected .github/ paths or not (kit/pin.sh).
 # A PR that edits, renames or deletes a test already on the base branch is
-# never small and waits for the director (kit/tests.sh).
+# never small and waits for the director or, where the app sets
+# gate.changed_tests: reviewer, needs the reviewer's pass (kit/tests.sh).
 #
 # Where the app sets gate.self_merge: medium, a PR that measures medium may
 # merge itself too (kit/verdict.sh), unless it changes existing tests or the
@@ -122,6 +123,8 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           TESTS: ${{ steps.config.outputs.tests }}
+          CHANGED_TESTS: ${{ steps.config.outputs.changed_tests }}
+          BODY: ${{ github.event.pull_request.body }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           DIRECTOR: ${{ steps.config.outputs.director }}
         run: |
@@ -151,6 +154,7 @@ jobs:
           KIT_BUMP: ${{ steps.pin.outputs.kit_bump }}
           KIT_REASON: ${{ steps.pin.outputs.kit_reason }}
           TESTS_CHANGED: ${{ steps.tests.outputs.changed }}
+          TESTS_JUDGE: ${{ steps.tests.outputs.judge }}
           TESTS_REASON: ${{ steps.tests.outputs.reason }}
           ASKS: ${{ steps.ask.outputs.asks }}
           ASKS_REASON: ${{ steps.ask.outputs.reason }}
@@ -178,7 +182,8 @@ jobs:
           DROP_SMALL: ${{ steps.measure.outputs.drop_small }}
           COMMENT: ${{ steps.measure.outputs.comment }}
           NEEDS: ${{ steps.config.outputs.needs_label }}
-          TESTS_CHANGED: ${{ steps.tests.outputs.changed }}
+          TESTS_JUDGE: ${{ steps.tests.outputs.judge }}
+          TESTS_LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'tests changed') }}
           TESTS_COMMENT: ${{ steps.tests.outputs.comment }}
           ASKS: ${{ steps.ask.outputs.asks }}
           ASKS_COMMENT: ${{ steps.ask.outputs.comment }}
@@ -192,7 +197,13 @@ jobs:
           if [ -n "$STALE" ]; then args+=(--remove-label "$STALE"); fi
           if [ "$OVER" = true ]; then args+=(--add-label "$NEEDS"); fi
           if [ "$DROP_SMALL" = true ]; then args+=(--remove-label small); fi
-          if [ "$TESTS_CHANGED" = true ]; then args+=(--add-label "tests changed"); fi
+          # The label means the director has tests to check. Where the reviewer
+          # checks them, or none are changed any more, it comes off.
+          if [ "$TESTS_JUDGE" = director ]; then
+            args+=(--add-label "tests changed")
+          elif [ "$TESTS_LABELLED" = true ]; then
+            args+=(--remove-label "tests changed")
+          fi
           if [ "$ASKS" = true ]; then args+=(--add-label "settings changed"); fi
           if [ "$OVER" != true ] && [ -n "$TESTS_COMMENT$ASKS_COMMENT" ]; then args+=(--add-label "$NEEDS"); fi
           gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" "${args[@]}"

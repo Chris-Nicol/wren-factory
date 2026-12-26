@@ -5,7 +5,11 @@
 # with the director's label. Prints verdict=... (also to GITHUB_OUTPUT).
 #
 # Environment: PR, ISSUE, NEEDS (the director's label), HEAD_SHA, RUN_URL,
-# GH_TOKEN, GITHUB_REPOSITORY. Reads OUT (default .wren-review): report.md,
+# GH_TOKEN, GITHUB_REPOSITORY; CHANGED_TESTS (existing tests the review had to
+# judge, comma list), START_SHA (the commit it started from), BASE_SHA (the
+# commit the PR branched from) and TESTS (the app's test paths). A review that
+# leaves out the changed tests, or whose own fixes change a test already on the
+# base, didn't finish. Reads OUT (default .wren-review): report.md,
 # whose first line is `verdict: ready|fixed|asks`, shots/*.png and, when the
 # verdict is asks, question.md. DRY_RUN=1 prints instead of posting.
 set -euo pipefail
@@ -17,6 +21,7 @@ MARK='<!-- wren-review -->'
 REPO=${GITHUB_REPOSITORY:-owner/app}
 HEAD_SHA=${HEAD_SHA:-}
 PR=${PR:-0}
+HERE=$(cd "$(dirname "$0")" && pwd)
 
 if [ -s "$REPORT" ]; then
   verdict=$(head -1 "$REPORT" | sed -nE 's/^verdict: *(ready|fixed|asks).*/\1/p')
@@ -30,6 +35,25 @@ if [ "$verdict" = "asks" ] && [ ! -s "$QUESTION" ]; then
   details="$details
 
 The reviewer said it has a question but didn't write it. See the [run](${RUN_URL:-})."
+fi
+
+if [ -n "$verdict" ] && [ -n "${CHANGED_TESTS:-}" ] && ! grep -q '^## Changed tests' <<<"$details"; then
+  verdict=""
+  details="$details
+
+The reviewer didn't say whether the changed tests are what the spec asks for: ${CHANGED_TESTS//,/, }."
+fi
+if [ -n "$verdict" ] && [ -n "${START_SHA:-}" ] && [ -n "${BASE_SHA:-}" ] && [ "$START_SHA" != "$HEAD_SHA" ]; then
+  if [ -z "${TESTS:-}" ]; then unset TESTS; fi
+  touched=$(GITHUB_OUTPUT='' "$HERE/tests.sh" "$START_SHA" "$HEAD_SHA" | sed -n 's/^tests=//p')
+  while IFS= read -r f; do
+    if [ -n "$f" ] && git cat-file -e "$BASE_SHA:$f" 2>/dev/null; then
+      verdict=""
+      details="$details
+
+The reviewer's own fix changed a test that was already there: $f. A fresh review has to check it."
+    fi
+  done < <(tr ',' '\n' <<<"$touched")
 fi
 
 case "$verdict" in
