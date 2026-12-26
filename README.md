@@ -33,7 +33,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 
 | Path | What it is |
 | --- | --- |
-| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out; its `savings.py` works out what would bring that down. |
+| `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out; its `savings.py` works out what would bring that down. Its `design.py` notices a change to the design system the apps share and opens an issue in each app that needs it. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |

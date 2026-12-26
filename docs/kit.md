@@ -177,6 +177,8 @@ Before a PR goes into `next`, one fresh agent checks it. It is never the builder
 
 Apps pin an exact tag, such as `@v1.0.0`. Every job that calls the kit grants `id-token: write`: the kit reads its own version from the job's OIDC token, so its scripts always match the workflow the app pinned.
 
+The kit's own workflows call outside actions (checkout, setup-node, the Claude Code action and the rest) by exact commit, with the version in a comment, so a moved tag can't change what runs with an app's secrets. Dependabot proposes newer commits monthly (`.github/dependabot.yml`).
+
 Build loop:
 
 ```yaml
