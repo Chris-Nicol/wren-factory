@@ -62,7 +62,7 @@ def attempts(run):
 def kind_of(workflow, job):
     if job.split(" / ")[0] == "review":
         return "Reviews"
-    return {"CI": "Checks", "Build": "Builds", "Release": "Releases", "Deploy": "Releases"}.get(workflow, "Other")
+    return {"CI": "Checks", "Build": "Builds", "Release": "Releases", "Deploy": "Releases"}.get(workflow.removesuffix(" (live)"), "Other")
 
 
 def where(runs):

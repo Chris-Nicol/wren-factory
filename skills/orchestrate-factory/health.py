@@ -154,13 +154,18 @@ def review_of(comments, sha):
     return "unfinished"
 
 
+def workflow(run):
+    """A run's workflow. An app with a test site calls its Release "Release (live)"."""
+    return run["name"].removesuffix(" (live)")
+
+
 def failed_runs(runs, open_titles, now):
     """The latest Build of each issue, and the latest Release and Deploy, if it failed today."""
     latest = {}
     for r in runs:
-        if r["name"] not in ("Build", "Release", "Deploy") or r.get("conclusion") == "skipped":
+        if workflow(r) not in ("Build", "Release", "Deploy") or r.get("conclusion") == "skipped":
             continue
-        key = (r["name"], r["display_title"] if r["name"] == "Build" else "")
+        key = (workflow(r), r["display_title"] if r["name"] == "Build" else "")
         if key not in latest or r["id"] > latest[key]["id"]:
             latest[key] = r
     return [r for (name, title), r in latest.items()
@@ -265,7 +270,7 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
             "name": repo, "prs": seen_prs,
             "issues": {x["number"]: x for x in raw if "pull_request" not in x},
             "merged": [(p.get("body") or "") + " " + p["title"] for p in closed if p.get("merged_at")],
-            "releasing": any(r["name"] == "Release" and r["status"] != "completed" for r in runs)}
+            "releasing": any(workflow(r) == "Release" and r["status"] != "completed" for r in runs)}
 
     # A release waits on the director once nothing else is in review.
     ahead, release = 0, "none"
