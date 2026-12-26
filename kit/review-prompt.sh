@@ -91,6 +91,8 @@ Fix clear faults only: a criterion that fails, design conformance, a plain bug. 
 
 What you can't fix in two rounds, or anything that needs a decision (the spec is unclear, or a fix would change what was agreed), goes in \`.wren-review/question.md\`: one comment for $DIRECTOR on the issue, holding every question, each with what you found, why it matters and a proposed answer. Every question must need a decision. "Please try this on the preview" is not one: those lines stay in the report as Check on preview, and $DIRECTOR gets them with the release.
 
+Work the spec asked for that the build left out is not a question either: it was already agreed. Build what is small as part of your fixes (a missing test, a document, a generated file). If what is left changes nothing anyone sees, does or stores, list it under \`## Left out\` and don't let it change your verdict. If it does change one of those, it is a failing criterion: fix it, or ask.
+
 ## The report
 
 Write \`.wren-review/report.md\`. Its first line is exactly one of \`verdict: ready\` (nothing to fix), \`verdict: fixed\` (you fixed things and everything now passes) or \`verdict: asks\` (you wrote question.md). If the app wouldn't start, you couldn't read the brief or the diff, or the PR changes a screen and you saw none of its criteria, that is never ready or fixed: write \`verdict: asks\` and say what stopped you. If you saw some criteria but not others, try one more scenario for each, then mark what is left Check on preview, saying what you did see, and give your verdict on the rest. Then these sections, short, in plain words:
@@ -98,6 +100,7 @@ Write \`.wren-review/report.md\`. Its first line is exactly one of \`verdict: re
 - \`## Works\`: one line per acceptance criterion, starting Seen, Fixed, Fails or Check on preview, with the evidence. Show the screenshots that matter as \`![name](shots/<file>.png)\` (an image, not a link), at most eight.
 - \`## Looks right\`: what you checked and fixed, or "Not a screen change" or "Has a signed-off mock".
 - \`## Code\`: what you checked and fixed.$tests_report
+- \`## Left out\`: agreed work still missing that changes nothing anyone sees, does or stores, one line each. Leave the section out if there is none.
 - \`## Notes\`: taste ideas, not applied. Leave the section out if there are none.
 
 British English, no em dashes. Write nothing else outside \`.wren-review/\` except your fixes.
