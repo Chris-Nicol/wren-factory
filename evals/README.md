@@ -1,10 +1,10 @@
 # Evals for the idea-loop skills
 
-A fixed set of made-up ideas to run **grill-me**, **define-feature**, **design-feature** and **breakdown-feature** against, so a change to one of them shows what it broke. `baseline.json` holds the last agreed pass.
+A fixed set of made-up ideas to run **grill-me**, **define-feature**, **design-studio**, **design-feature**, **design-challenge** and **breakdown-feature** against, so a change to one of them shows what it broke. `baseline.json` holds the last agreed pass.
 
 ## Run a pass
 
-**When.** A PR that changes one of the four skills gets a pass over that skill before it goes to the director. The session that wrote the change runs it, with the changed skill only, and puts the score and anything that got worse in the PR. Run more only when the director asks: it uses their allowance. Nothing runs on a schedule or in CI.
+**When.** A PR that changes grill-me, define-feature, design-feature or breakdown-feature gets a pass over that skill before it goes to the director. The session that wrote the change runs it, with the changed skill only, and puts the score and anything that got worse in the PR. Run more, design-studio and design-challenge included, only when the director asks: it uses their allowance. Nothing runs on a schedule or in CI.
 
 It takes a Claude session with this repo and sub-agents.
 
@@ -23,8 +23,8 @@ Each case is two agents, one to run and one to judge, and each uses about 90,000
 
 | Pass | Agents | Time | At API prices, estimated |
 |---|---|---|---|
-| One skill | 6 to 14 | 2 to 3 minutes | $2 to $12 |
-| Everything | 38 | about 5 minutes | $13 to $31 |
+| One skill | 4 to 14 | 2 to 3 minutes | $2 to $12 |
+| Everything | 52 | about 5 minutes | $18 to $42 |
 
 The range is wide because a sub-agent's exact bill isn't visible to the session that starts it. The low end has the set-up already cached, the high end pays for it in full every time. On a Claude plan it comes out of the usage allowance, not a bill.
 
@@ -35,6 +35,7 @@ A score is the share of a skill's rules that were kept. Every check counts once.
 - Agents run in the session's own set-up, so they see its tools and house rules. The brief tells them to ignore those.
 - The judge is the same model as the agent. Its evidence is there to be checked.
 - A rule written in two skills may survive being cut from one. The review cap is one of these.
+- Cases run without sub-agents, so design-studio's separate drafts and design-challenge's fresh reviewer aren't tested.
 - Whether a skill triggers, and how a whole conversation goes, aren't tested.
 
 ## What's in here
