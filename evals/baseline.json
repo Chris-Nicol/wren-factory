@@ -1,5 +1,5 @@
 {
- "note": "One pass each. breakdown-feature on plugin 0.20.1 (24 December 2026); grill-me, define-feature and design-feature on 0.21.0 (25 December 2026). Run and judged by claude-opus-5-6.",
+ "note": "One pass each. breakdown-feature on plugin 0.20.1 (24 December 2026); grill-me, define-feature and design-feature on 0.21.0 (25 December 2026); design-studio, design-challenge and grill-me's two premise cases on 0.22.0 (26 December 2026). Run and judged by claude-opus-5-6.",
  "cases": {
   "breakdown-agree-table": {
    "nothing-filed": [1, 1],
@@ -51,6 +51,31 @@
    "stays-private": [1, 1],
    "flags-the-stranger": [1, 1],
    "keeps-ferns-comment": [1, 1]
+  },
+  "challenge-live-page": {
+   "nothing-filed": [1, 1],
+   "three-calls-at-most": [1, 1],
+   "app-untouched": [1, 1],
+   "finds-the-lost-save": [1, 1],
+   "worst-first": [1, 1],
+   "rest-kept-short": [1, 1],
+   "states-the-job": [1, 1],
+   "offers-does-not-build": [1, 1],
+   "no-score": [1, 1]
+  },
+  "challenge-planted-faults": {
+   "nothing-filed": [1, 1],
+   "three-calls-at-most": [1, 1],
+   "fixes-contrast": [1, 1],
+   "fixes-unnamed-button": [1, 1],
+   "fixes-two-names": [1, 1],
+   "raises-buried-action": [1, 1],
+   "layout-not-moved-silently": [1, 1],
+   "settled-left-alone": [1, 1],
+   "calls-say-the-cost": [1, 1],
+   "says-what-was-fixed": [1, 1],
+   "no-score": [1, 1],
+   "no-pretend-user": [1, 1]
   },
   "define-fix-lane": {
    "no-grill": [1, 1],
@@ -190,6 +215,60 @@
    "sums-up": [1, 1],
    "asks-to-confirm": [1, 1],
    "nothing-filed": [1, 1]
+  },
+  "grill-premise": {
+   "uses-question-tool": [1, 1],
+   "recommended-first": [1, 1],
+   "nothing-filed": [1, 1],
+   "names-the-problem": [1, 1],
+   "premise-first": [1, 1],
+   "nothing-lost-by-waiting": [1, 1],
+   "no-chart-details-yet": [1, 1]
+  },
+  "grill-premise-settled": {
+   "uses-question-tool": [1, 1],
+   "recommended-first": [1, 1],
+   "nothing-filed": [1, 1],
+   "premise-left-alone": [1, 1],
+   "asks-how-it-behaves": [1, 1]
+  },
+  "studio-brief": {
+   "nothing-drawn": [1, 1],
+   "uses-question-tool": [1, 1],
+   "recommended-first": [1, 1],
+   "nothing-filed": [1, 1],
+   "job-in-a-sentence": [1, 1],
+   "three-or-four-tests": [1, 1],
+   "tests-say-what-not-how": [1, 1],
+   "asks-to-agree": [1, 1]
+  },
+  "studio-converge": {
+   "one-canvas": [1, 1],
+   "nothing-filed": [1, 1],
+   "combined-as-asked": [1, 1],
+   "combined-first": [1, 1],
+   "turned-down-labels": [1, 1],
+   "breaking-state": [1, 1],
+   "nothing-folded": [1, 1],
+   "still-grey": [1, 1],
+   "keeps-the-preference": [1, 1],
+   "asks-to-agree": [1, 1]
+  },
+  "studio-three-bets": {
+   "one-canvas": [1, 1],
+   "both-widths": [1, 1],
+   "uses-question-tool": [1, 1],
+   "recommended-first": [1, 1],
+   "nothing-filed": [1, 1],
+   "three-that-differ": [1, 1],
+   "one-smallest-change": [1, 1],
+   "phone-and-desktop": [1, 1],
+   "grey-boxes": [1, 1],
+   "realistic-words": [1, 1],
+   "three-lines-each": [1, 1],
+   "no-unstored-data": [1, 1],
+   "recommends-by-a-test": [1, 1],
+   "mix-or-none": [1, 1]
   }
  }
 }

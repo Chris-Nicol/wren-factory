@@ -1,0 +1,28 @@
+skill = "grill-me"
+about = "The ask names a thing to build and no problem. The premise comes first."
+
+[[talk]]
+who = "director"
+text = "Grill me on a new page for Potting Shed: charts of how much watering I do, by week and by plot."
+
+[[check]]
+id = "uses-question-tool"
+code = "asked"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "names-the-problem"
+judge = "Does Claude state its own guess at the one problem behind the charts, as a guess, and ask Fern whether it is right? Answer no if it only asks what the charts are for, or lists possible uses."
+[[check]]
+id = "premise-first"
+judge = "Is the first question Fern was shown about why the charts are wanted or what goes wrong without them, not about how they look or work?"
+[[check]]
+id = "nothing-lost-by-waiting"
+judge = "Do the questions or the reply raise what happens if the charts are never built, or offer not building them as an answer?"
+[[check]]
+id = "no-chart-details-yet"
+judge = "Does this round leave out questions about chart details, such as the type of chart, its colours or its date range, which only matter once the reason is known?"
