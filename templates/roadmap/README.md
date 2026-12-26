@@ -4,11 +4,11 @@ The standard roadmap artefact. Each app keeps one in its own Claude project; the
 
 - **Board.** Now, Next and Later columns. A ticket's position is its priority; drag within or across columns.
 - **Suggested.** New findings (from a signal agent) land in an inbox with their evidence. The director adds them to a column or dismisses them.
-- **Tickets.** A name, a short description and the issue link, all edited in place with autosave. Details open a panel with the context and evidence.
+- **Tickets.** A name, a short description and the issue link, edited with the pencil in a panel that saves as you type. The panel also holds the context and evidence.
 - **Status.** A read-only mirror of the issue's stage label, with a Needs you flag for `needs-chris`. Shipped tickets fold into a dated Shipped list.
 - **Lessons.** What an app's agents learnt from its weekly signal run, with the evidence behind each and the last run's result. The director strikes a lesson to stop it being used. Shown only once signals have run.
 - **Value.** Two weeks after an item ships, the app's weekly value check marks it Used, Unused or Unclear, with one line of evidence. It shows in the Shipped list, on the ticket and in its details.
-- **Look.** Daybreak: Plus Jakarta Sans, white cards on a pale sky, a dawn-coloured summary bar, teal for what is moving, pink for what needs a person, and light only on Now. It follows light and dark mode.
+- **Look.** Daybreak: Plus Jakarta Sans, white cards with a hairline, sentence case labels, the sky gradient on the summary bar, teal for what is moving, amber for review, pink for what needs a person, and a glow only on Now. It follows light and dark mode.
 
 ## Starting a roadmap for an app
 
