@@ -1,0 +1,12 @@
+# The shared workflows call outside actions by exact commit, so a moved tag
+# can't change what runs with an app's secrets. Dependabot proposes the next
+# commit once a month, as one pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

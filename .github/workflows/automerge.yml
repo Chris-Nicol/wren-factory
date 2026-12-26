@@ -47,7 +47,7 @@ jobs:
     # gate.self_merge is medium. Asking for issues here would stop the CI of
     # every app that doesn't grant it.
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -64,7 +64,7 @@ jobs:
           ref=$(jq -r .job_workflow_ref <<<"$claims")
           echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
           echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ steps.kit.outputs.repo }}
           ref: ${{ steps.kit.outputs.sha }}
