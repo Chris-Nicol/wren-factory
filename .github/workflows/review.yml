@@ -54,7 +54,7 @@ jobs:
       needs_label: ${{ steps.config.outputs.needs_label }}
       bots: ${{ steps.config.outputs.bots }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -69,7 +69,7 @@ jobs:
           ref=$(jq -r .job_workflow_ref <<<"$claims")
           echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
           echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ steps.kit.outputs.repo }}
           ref: ${{ steps.kit.outputs.sha }}
@@ -138,11 +138,11 @@ jobs:
     outputs:
       verdict: ${{ steps.post.outputs.verdict }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ needs.find.outputs.kit_repo }}
           ref: ${{ needs.find.outputs.kit_sha }}
@@ -150,7 +150,7 @@ jobs:
           persist-credentials: false
       - name: Keep the kit and the review out of commits
         run: printf '.wren-kit/\n.wren-review/\n' >> .git/info/exclude
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: ${{ needs.find.outputs.node || '22' }}
           cache: ${{ needs.find.outputs.node != '' && 'npm' || '' }}
@@ -169,7 +169,7 @@ jobs:
           (cd .wren-review/.pw && npx playwright install --with-deps chromium >/dev/null)
           echo "NODE_PATH=$PWD/.wren-review/.pw/node_modules" >> "$GITHUB_ENV"
       - name: Review
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         env:
           SERVE: ${{ needs.find.outputs.serve }}
           URL: ${{ needs.find.outputs.url }}
@@ -210,7 +210,7 @@ jobs:
           NEEDS: ${{ needs.find.outputs.needs_label }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: HEAD_SHA=$(git rev-parse HEAD) .wren-kit/kit/review-post.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: pre-ask-review
