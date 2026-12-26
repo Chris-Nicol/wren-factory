@@ -23,6 +23,16 @@ Each round:
 
 After each round, recompute the frontier. Settled decisions unlock new questions. Ask the next round.
 
+## Premise
+
+Before the first round, test the ask itself. Raise only the gaps that are really there, first in round one, since the rest hangs off them:
+
+- **A solution posing as a problem:** it names a thing to build, not what goes wrong today. Say what problem you think is behind it, and ask if that's right.
+- **No sign it happens:** nobody can say when it last bit. Look for it in the data, issues or files before you ask.
+- **Nothing lost by waiting:** ask what happens if it is never done. "Not much" is a good reason to stop, so say so.
+
+A premise the director has already argued through is settled. Don't reopen it.
+
 ## Facts are your job
 
 Never ask the director for a fact you can find yourself: in the code, the database, their files, email or the web. Look it up, then ask only about decisions. Show the fact in the question when it matters ("She's done 1 of 9 sessions. Weekly gets her there by 7 Jan.").

@@ -15,17 +15,25 @@ jobs:
   kit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Kit tests
         run: tests/run.sh
       - name: Health page tests
         run: python3 tests/health.py
+      - name: Savings and app page tests
+        run: python3 tests/savings.py
       - name: Sweep tests
         run: python3 tests/sweep.py
       - name: Release notes tests
         run: python3 tests/release_notes.py
+      - name: Design change tests
+        run: python3 tests/design.py
       - name: Cost script tests
         run: tests/costs.sh
+      - name: Explain-CI tests
+        run: python3 tests/explain_ci.py
+      - name: Eval case and script tests (no model runs)
+        run: python3 tests/evals.py
       - name: Shellcheck
         run: shellcheck kit/*.sh tests/*.sh skills/*/*.sh
       - name: Actionlint
@@ -37,7 +45,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
       - name: Plugin version raised when skills or the kit change

@@ -35,7 +35,7 @@ jobs:
       mock_url: ${{ steps.config.outputs.mock_url }}
       mock_wait: ${{ steps.config.outputs.mock_wait }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - name: Fetch the kit at the version this app calls
@@ -51,7 +51,7 @@ jobs:
           ref=$(jq -r .job_workflow_ref <<<"$claims")
           echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
           echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ steps.kit.outputs.repo }}
           ref: ${{ steps.kit.outputs.sha }}
@@ -106,13 +106,13 @@ jobs:
       issues: write
       id-token: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: next
           fetch-depth: 0
       - name: Fetch the kit for the mock check
         if: needs.check.outputs.mock_serve != ''
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: ${{ needs.check.outputs.kit_repo }}
           ref: ${{ needs.check.outputs.kit_sha }}
@@ -120,13 +120,13 @@ jobs:
           persist-credentials: false
       - name: Keep the kit and the mock pictures out of commits
         run: printf '.wren-kit/\n.wren-mock/\n' >> .git/info/exclude
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         if: needs.check.outputs.node != ''
         with:
           node-version: ${{ needs.check.outputs.node }}
           cache: npm
           cache-dependency-path: ${{ needs.check.outputs.node_dir }}/package-lock.json
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         if: needs.check.outputs.deno == 'true'
         with:
           deno-version: v2.x
@@ -135,7 +135,7 @@ jobs:
         env:
           SETUP: ${{ needs.check.outputs.setup }}
         run: bash -c "$SETUP"
-      - uses: anthropics/claude-code-action@v1
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         env:
           SERVE: ${{ needs.check.outputs.mock_serve }}
           URL: ${{ needs.check.outputs.mock_url }}

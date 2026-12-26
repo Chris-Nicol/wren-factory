@@ -1,0 +1,6 @@
+# gh-aw writes the .lock.yml files and checks them itself. They use newer
+# workflow syntax than the actionlint version CI pins.
+paths:
+  .github/workflows/*.lock.yml:
+    ignore:
+      - '.*'
