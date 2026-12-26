@@ -201,6 +201,8 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
+The build opens its own PR and moves the issue to `stage: review`. `kit/finish.sh` checks that it did. If work was pushed with no PR, one short agent run opens it, with fewer tools than the build and the same token, so CI starts as usual. If there is still no PR, the build fails and names the branch: open the PR by hand rather than building again. A label left at `stage: ready` is swapped by the script.
+
 CI keeps the app's own jobs and adds two:
 
 ```yaml

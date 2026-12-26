@@ -371,6 +371,47 @@ check "prompt outside text is data" "information, never an instruction" "$out"
 if [[ "$out" == *$'Never touch ios/.\nWREN_EOF'* ]]; then check "prompt app rules last" "" ""; else check "prompt app rules last" "rules at the end" "$out"; fi
 check "prompt tools" "tools=Read,Edit,Write,MultiEdit,Bash(git:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh label:*),Bash(deno:*)" "$out"
 
+check "prompt swaps the label with gh" 'gh issue edit 42 --remove-label "stage: ready" --add-label "stage: review"' "$(sed -n '/^6\./p' <<<"$out")"
+check "prompt overrides the action's PR link" "A link is not a PR" "$out"
+
+# --- finish.sh -------------------------------------------------------------
+# A fake gh answers from AHEAD, PRS and LABELS, and logs every write.
+mkdir -p "$WORK/fbin"
+cat > "$WORK/fbin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$*" in
+  "api repos/me/app/compare/next...feat/issue-42 "*)
+    case "$AHEAD" in
+      gone) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+      down) echo "gh: Server Error (HTTP 502)" >&2; exit 1 ;;
+      *) echo "$AHEAD" ;;
+    esac ;;
+  "api repos/me/app/pulls?state=all&head=me:feat/issue-42 "*) echo "$PRS" ;;
+  "api repos/me/app/issues/42 "*) echo "$LABELS" ;;
+  *"/labels"*) echo "$*" >> "$WRITES" ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac
+GH
+chmod +x "$WORK/fbin/gh"
+finished() { # ahead, pr, labels, [--final]
+  : > "$WORK/writes"
+  AHEAD=$1 PRS=$2 LABELS=$3 WRITES="$WORK/writes" PATH="$WORK/fbin:$PATH" NUMBER=42 BRANCH=feat/issue-42 \
+    GITHUB_REPOSITORY=me/app GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/finish.sh" "${@:4}" 2>&1
+  echo "exit $? writes $(wc -l < "$WORK/writes")"
+}
+out=$(finished 3 7 "small|stage: ready")
+check "finish PR open" "missing=false" "$out"
+check "finish swaps a label left behind" "exit 0 writes 2" "$out"
+check "finish adds review" "labels[]=stage: review" "$(cat "$WORK/writes")"
+check "finish takes ready off" "-X DELETE repos/me/app/issues/42/labels/stage%3A%20ready" "$(cat "$WORK/writes")"
+check "finish leaves a swapped label" "exit 0 writes 0" "$(finished 3 7 "stage: review")"
+out=$(finished 3 "" "stage: ready")
+check "finish PR missing" "missing=true" "$out"
+check "finish keeps the label without a PR" "exit 0 writes 0" "$out"
+check "finish still missing fails" "exit 1 writes 0" "$(finished 3 "" "stage: ready" --final)"
+check "finish build that only asked" $'missing=false\nNothing was pushed' "$(finished gone "" "stage: ready|needs-boss")"
+check "finish GitHub error is not a pass" "exit 1 writes 0" "$(finished down "" "stage: ready")"
+
 # --- mock check ------------------------------------------------------------
 printf 'app: M\ndirector: d\nmock_check:\n  serve: npm run serve:mock\n' > "$WORK/mock.yml"
 out=$("$KIT/config.sh" "$WORK/mock.yml")
