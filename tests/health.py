@@ -166,6 +166,8 @@ class Stuck(unittest.TestCase):
         self.assertEqual(go(r(1, "Build", "failure"), stage="stage: review"), [])
         self.assertEqual(go(r(1, "Release", "failure", "x")), ["Release failed"])
         self.assertEqual(go(r(1, "Release", "failure", "x", "2026-01-08T11:00:00Z")), [])
+        self.assertEqual(go(r(1, "Release (live)", "failure", "x")), ["Release (live) failed"])
+        self.assertEqual(go(r(1, "Release (test)", "failure", "x")), [])
 
 
 class Release(unittest.TestCase):
