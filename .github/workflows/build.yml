@@ -35,7 +35,7 @@ jobs:
       mock_url: ${{ steps.config.outputs.mock_url }}
       mock_wait: ${{ steps.config.outputs.mock_wait }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Fetch the kit at the version this app calls
@@ -51,7 +51,7 @@ jobs:
           ref=$(jq -r .job_workflow_ref <<<"$claims")
           echo "repo=${ref%%/.github/*}" >> "$GITHUB_OUTPUT"
           echo "sha=$(jq -r .job_workflow_sha <<<"$claims")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ steps.kit.outputs.repo }}
           ref: ${{ steps.kit.outputs.sha }}
@@ -106,13 +106,13 @@ jobs:
       issues: write
       id-token: write
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: next
           fetch-depth: 0
       - name: Fetch the kit for the mock check
         if: needs.check.outputs.mock_serve != ''
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.check.outputs.kit_repo }}
           ref: ${{ needs.check.outputs.kit_sha }}
@@ -120,7 +120,7 @@ jobs:
           persist-credentials: false
       - name: Keep the kit and the mock pictures out of commits
         run: printf '.wren-kit/\n.wren-mock/\n' >> .git/info/exclude
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: needs.check.outputs.node != ''
         with:
           node-version: ${{ needs.check.outputs.node }}
@@ -153,7 +153,7 @@ jobs:
             --max-turns 80
             --allowedTools "${{ needs.check.outputs.tools }}"
       - name: Fetch the kit to check the build finished
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.check.outputs.kit_repo }}
           ref: ${{ needs.check.outputs.kit_sha }}
