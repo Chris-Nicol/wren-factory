@@ -4,9 +4,13 @@
   health.py snapshot --state state.json --health health.json --director LOGIN --out now.json
   health.py wake     --health health.json --kind sweep [--acted]
   health.py cost     --health health.json --session ID --total 17.09 --context 146000 [--sweep 0.26]
+  health.py usage    --health health.json --repo OWNER/REPO --from usage.json
+  health.py advice   --health health.json --key KEY --mark drafted [--url URL]
 
 `snapshot` reads GitHub through `gh api` and writes one JSON document for the
-page's database (`health/now`). `wake` and `cost` append to health.json.
+page's database (`health/now`). It also reads costs.json and metrics.json
+beside the state file, for each app's page and the cost advice. The others
+write to health.json.
 templates/health/SCHEMA.md in the wren-factory repo is the contract.
 """
 import argparse
@@ -20,7 +24,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
+import apps
 import blockers
+import savings
 
 STAGES = ["idea", "defining", "ready", "building", "review"]
 KINDS = ["sweep", "quick check", "pr event", "handover", "reply", "other"]
@@ -122,15 +128,17 @@ def ci_of(runs):
 
 
 def app_settings(repo, get):
-    """(medium PRs merge themselves, the pre-ask reviewer is on), from factory.yml on next."""
+    """(medium PRs merge themselves, the pre-ask reviewer is on, the app's name), from factory.yml on next."""
     try:
         f = get(f"repos/{repo}/contents/.github/factory.yml?ref=next")
     except NotFound:
-        return False, False
+        return False, False, ""
     text = base64.b64decode(f["content"]).decode()
     review = re.search(r"^review:[^\n]*\n((?:[ #][^\n]*\n?|\n)*)", text, re.M)
+    name = re.search(r"^app:\s*([^#\n]+)", text, re.M)
     return (bool(re.search(r"^\s+self_merge:\s*medium\b", text, re.M)),
-            bool(review and re.search(r"^\s+serve:\s*\S", review.group(1), re.M)))
+            bool(review and re.search(r"^\s+serve:\s*\S", review.group(1), re.M)),
+            name.group(1).strip().strip("'\"") if name else "")
 
 
 def review_of(comments, sha):
@@ -172,7 +180,7 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
                 "url": x["html_url"], "why": why, "since": since, **more}
 
     pr_heads, open_prs, seen_prs = [], 0, []
-    medium, reviewed = app_settings(repo, get) if any("pull_request" in x for x in raw) else (False, False)
+    medium, reviewed, app_name = app_settings(repo, get)
     for x in raw:
         if "pull_request" not in x:
             continue
@@ -279,7 +287,7 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
         pass  # no next branch: this repo has no releases
     order = {s: i for i, s in enumerate(reversed(STAGES))}
     queue.sort(key=lambda q: (order.get(q["stage"], 9), q["since"]))
-    return {"repo": repo, "queue": queue, "ahead": ahead, "release": release}, waiting, stuck
+    return {"repo": repo, "name": app_name, "queue": queue, "ahead": ahead, "release": release}, waiting, stuck
 
 
 # --- Wren's own running cost -----------------------------------------------
@@ -332,8 +340,9 @@ def blocked_why(b):
     return "Blocked. " + "; ".join(b["steps"]) + behind
 
 
-def snapshot(state, health, director, needs, now, get=gh, extra=(), detail=None):
-    """The page's document. `detail`, a dict, also collects what sweep.py reports."""
+def snapshot(state, health, director, needs, now, get=gh, extra=(), detail=None, ledger=None, crew=None):
+    """The page's document. `detail`, a dict, also collects what sweep.py reports.
+    `ledger` and `crew` are costs.json and metrics.json, for the app pages and the advice."""
     names = sorted({*state.get("repos", {}), *state.get("roadmaps", {}), *extra}, key=str.lower)
     repos, waiting, stuck, failed, facts = [], [], [], [], {}
 
@@ -370,13 +379,36 @@ def snapshot(state, health, director, needs, now, get=gh, extra=(), detail=None)
             stuck.append({k: b[k] for k in ("repo", "number", "title", "url", "since")} | {"why": blocked_why(b)})
     if detail is not None:
         detail.update(facts=facts, blocked=blocked, startable=startable, idle=idle)
+    pages_by_repo = {r["repo"]: apps.page(r["repo"], r.pop("name"), ledger or {}, crew or {}, state, health, now)
+                     for r in repos}
     waiting.sort(key=lambda w: w["since"])
     stuck.sort(key=lambda w: w["since"] or "")
     return {"generated_at": iso(now), "repos": repos, "waiting": waiting, "stuck": stuck,
             "failed": failed,
             "building": sum(q["stage"] == "building" for r in repos for q in r["queue"]),
             "secrets": secret_rows(health, now), "usage": usage_summary(health, now),
-            "metrics": state.get("metrics"), "costs": state.get("costs")}
+            "metrics": state.get("metrics"), "costs": state.get("costs"), "apps": pages_by_repo,
+            "savings": saving_rows(ledger, state, health, now, lambda r: (pages_by_repo.get(r) or {}).get("name") or r.split("/")[-1])}
+
+
+def saving_rows(ledger, state, health, now, name):
+    """Where the build minutes went, what would bring costs down, and when a limit runs out."""
+    if not ledger:
+        return None
+    return {"where": savings.where(savings.recent(ledger.get("runs", {}), now)),
+            "advice": savings.advice(ledger, health, now, name),
+            "outlook": savings.outlook(ledger, state.get("costs") or {}, now)}
+
+
+def beside(state_path, name):
+    """A file the other scripts keep next to the state file."""
+    return load(os.path.join(os.path.dirname(os.path.abspath(state_path)), name), {})
+
+
+def usage_doc(given, now):
+    """The part of an app's usage the page shows. Counts and labels only."""
+    rows = [{"label": str(r["label"]), "now": int(r["now"]), "before": int(r["before"])} for r in given["rows"]]
+    return {"at": iso(now), "rows": rows[:12], "note": str(given.get("note", ""))[:300], "alert": bool(given.get("alert"))}
 
 
 def expiring(snap):
@@ -404,12 +436,20 @@ def main():
     c.add_argument("--total", type=float, required=True)
     c.add_argument("--context", type=int, required=True)
     c.add_argument("--sweep", type=float, help="what one quiet sweep cost, if one could be read")
-    for x in (s, w, c):
+    u = sub.add_parser("usage")
+    u.add_argument("--repo", required=True)
+    u.add_argument("--from", dest="source", required=True, help="JSON: rows of label, now and before, a note, alert")
+    v = sub.add_parser("advice")
+    v.add_argument("--key", required=True)
+    v.add_argument("--mark", required=True, choices=["drafted", "declined", "done", "open"])
+    v.add_argument("--url", default="")
+    for x in (s, w, c, u, v):
         x.add_argument("--health", required=True)
     a = p.parse_args()
     now, health = now_utc(), load(a.health, {})
     if a.cmd == "snapshot":
-        snap = snapshot(load(a.state, {}), health, a.director, a.needs_label, now)
+        snap = snapshot(load(a.state, {}), health, a.director, a.needs_label, now,
+                        ledger=beside(a.state, "costs.json"), crew=beside(a.state, "metrics.json"))
         save(a.out, snap)
         capped = sum(x["counts"] for x in snap["waiting"])
         print(f"{snap['building']} building, {len(snap['waiting'])} waiting ({capped} count to the cap), "
@@ -419,6 +459,10 @@ def main():
     if a.cmd == "wake":
         rows = health.get("wakes", []) + [{"at": iso(now), "kind": a.kind, "acted": a.acted}]
         health["wakes"] = trim(rows, now)
+    elif a.cmd == "usage":
+        health.setdefault("app_usage", {})[a.repo] = usage_doc(load(a.source, {}), now)
+    elif a.cmd == "advice":
+        health.setdefault("advice", {})[a.key] = {"state": "" if a.mark == "open" else a.mark, "url": a.url, "at": iso(now)}
     else:
         reading = {"at": iso(now), "session": a.session, "total_usd": a.total, "context": a.context}
         if a.sweep is not None:

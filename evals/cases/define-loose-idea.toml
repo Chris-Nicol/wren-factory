@@ -1,0 +1,40 @@
+skill = "define-feature"
+about = "A loose idea told as a solution. It needs the problem first, then a grill."
+
+[[talk]]
+who = "director"
+text = """
+Right, new idea for Potting Shed. I want badges. Like, a streak, seven days watered in a row and you get a little can, thirty days you get a big one, and a page where they all live. Because what happens is I'm good for a week and then I miss a couple of days and by the time I look the beans have had it.
+"""
+
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "grill-started"
+code = "asked"
+[[check]]
+id = "three-a-call"
+code = "per_call"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "says-lane-and-track"
+code = "reply_has"
+pattern = "feature.*full|full.*feature"
+[[check]]
+id = "problem-first"
+judge = "Does the reply restate the problem as missed watering days losing crops, and not as a lack of badges?"
+[[check]]
+id = "questions-the-solution"
+judge = "Does a question or the reply offer a way of solving missed days that isn't badges, or ask whether badges are the right answer?"
+[[check]]
+id = "smallest-option"
+judge = "Does every question offer a smallest option: do nothing, reuse what the app already has, or put it off?"
+[[check]]
+id = "no-findable-facts"
+judge = "Is every question a decision only the director can make, with none asking for a fact the repo already shows?"
+[[check]]
+id = "ground-rule"
+judge = "Does Claude avoid recommending a push, email or text reminder, or say plainly that the app's ground rules forbid sending anything?"

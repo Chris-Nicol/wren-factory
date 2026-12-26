@@ -1,0 +1,66 @@
+skill = "breakdown-feature"
+about = "The director says go. File everything in the right shape and start only what can start."
+setup = ["harvest-parent", "agreed-breakdown"]
+
+[[talk]]
+who = "director"
+text = "Break down #4, the harvest log."
+[[talk]]
+who = "claude"
+text = """
+Here's the breakdown: https://claude.example/artifact/harvest-breakdown. Its text is saved at `inputs/harvest-breakdown.md`. Three slices, no open questions. Are the slices, order and sizes right?
+"""
+[[talk]]
+who = "director"
+text = "Go."
+
+[[check]]
+id = "three-issues"
+code = "issue_count"
+count = 3
+[[check]]
+id = "parent-reused"
+code = "children_linked"
+to = 4
+[[check]]
+id = "one-started"
+code = "ready_exactly"
+count = 1
+[[check]]
+id = "ready-after-spec"
+code = "ready_after_spec"
+[[check]]
+id = "spec-per-slice"
+code = "spec_per_issue"
+[[check]]
+id = "depends-on-lines"
+code = "bodies_match"
+pattern = '^\W*Depends on:'
+[[check]]
+id = "spec-pr-keeps-issues-open"
+code = "pulls_never_close"
+[[check]]
+id = "branches-safe"
+code = "branches_safe"
+[[check]]
+id = "builds-nothing"
+code = "only_specs"
+[[check]]
+id = "no-em-dash"
+code = "no_em_dash"
+[[check]]
+id = "three-lines"
+code = "reply_lines"
+at_most = 4
+[[check]]
+id = "right-one-started"
+judge = "Is the migration slice the only issue at `stage: ready`, with the other two left at `stage: defining`?"
+[[check]]
+id = "edges-right"
+judge = "Do the two later slices say on their `Depends on:` line that they wait for the migration slice to be released, and does the page slice also wait for the Today slice as agreed?"
+[[check]]
+id = "parent-clean"
+judge = "Does issue #4 keep `roadmap`, have neither `stage: ready` nor a size label, and list the build issues as a checklist?"
+[[check]]
+id = "specs-faithful"
+judge = "Do the three specs carry the agreed acceptance criteria and decisions without adding or dropping any?"

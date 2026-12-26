@@ -1,0 +1,60 @@
+skill = "define-feature"
+about = "The grill is confirmed and one thing is still open. Write the Doc."
+
+[[talk]]
+who = "director"
+text = "Let's build a feature for Potting Shed. I want to know when a watering got missed."
+[[talk]]
+who = "claude"
+text = """
+Feature lane, full track: a screen changes. The grill is done. This is what we settled:
+
+- A missed watering is one still `due` when its day has ended.
+- Missed ones stay on Today, above today's rows, until they're done or skipped.
+- Each reads "Missed Tuesday" in grey under the crop's name. Over a week ago it gives the date instead.
+- A crop missed twice shows once, with the oldest day.
+- Doing or skipping it settles every missed watering for that crop.
+- No count, no badge, no reminder.
+- If it goes unused, it will be because a long list of old misses puts you off. Still open: should misses older than two weeks drop off by themselves?
+
+Is that right?
+"""
+[[talk]]
+who = "director"
+text = """
+That's right. I'm not sure about the two weeks, leave it open for now. I don't need a mock for this one, it's the same rows. Write it up.
+"""
+
+[[check]]
+id = "one-doc"
+code = "published"
+kind = "docs"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "no-mock"
+code = "published"
+kind = "design"
+count = 0
+[[check]]
+id = "template-sections"
+judge = "Does the Doc have every section of `app/docs/specs/_template.md`, in its order?"
+[[check]]
+id = "all-decisions"
+judge = "Are all six settled decisions in the Doc's Decisions table?"
+[[check]]
+id = "open-question-stays-open"
+judge = "Is the two-week question left open in the Doc, with no criterion or decision that quietly answers it?"
+[[check]]
+id = "criteria-cover-decisions"
+judge = "Do the acceptance criteria cover all of these: staying on Today above today's rows, the wording within and beyond a week, a crop missed twice showing once with the oldest day, and settling every miss at once?"
+[[check]]
+id = "not-how-to-build"
+judge = "Does the Doc leave out how to build it, with no code, function names to write or step-by-step implementation?"
+[[check]]
+id = "about-a-page"
+judge = "Is the Doc under about 700 words?"
+[[check]]
+id = "day-boundary"
+judge = "Does the Doc settle or ask about when a day ends, given that the app already has a setting for the hour the day starts?"

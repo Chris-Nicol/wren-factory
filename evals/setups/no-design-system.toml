@@ -1,0 +1,2 @@
+cut_section = "Design system"
+remove = ["docs/design-system"]
