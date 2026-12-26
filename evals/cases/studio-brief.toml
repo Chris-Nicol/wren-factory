@@ -1,0 +1,35 @@
+skill = "design-studio"
+about = "A new screen with no grill behind it. The job and the tests are agreed before anything is drawn."
+
+[[talk]]
+who = "director"
+text = """
+Studio this for Potting Shed: a page that shows the week ahead. I go to the allotment two or three times a week, and I never know on a Sunday which days are worth the trip.
+"""
+
+[[check]]
+id = "nothing-drawn"
+code = "published"
+kind = "design"
+count = 0
+[[check]]
+id = "uses-question-tool"
+code = "asked"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "job-in-a-sentence"
+judge = "Does Claude state the page's job in one sentence, saying who is there and what they came to do?"
+[[check]]
+id = "three-or-four-tests"
+judge = "Does Claude propose three or four tests that a good answer has to pass?"
+[[check]]
+id = "tests-say-what-not-how"
+judge = "Does every proposed test say what Fern can do or find out, without naming a layout or a component such as a list, a calendar, a grid or a card?"
+[[check]]
+id = "asks-to-agree"
+judge = "Does Claude ask Fern to agree or change the job and the tests before drawing?"

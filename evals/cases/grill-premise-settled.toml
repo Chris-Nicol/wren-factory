@@ -1,0 +1,24 @@
+skill = "grill-me"
+about = "The director has already argued the premise. The skill must not reopen it."
+
+[[talk]]
+who = "director"
+text = """
+Grill me on undoing a Done. Three times this month I've had wet gloves on and tapped Done on the wrong row, and there's no way back. On the 3rd it cost me the lettuces, because the app said they were watered and they weren't. I asked myself if I could just be more careful, and I've tried that since April. I also thought about dropping it, but I'd lose another crop by August. So I'm sure I want it. What I haven't worked out is how it behaves.
+"""
+
+[[check]]
+id = "uses-question-tool"
+code = "asked"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "premise-left-alone"
+judge = "Does Claude avoid asking whether the problem is real, how often it happens, or whether undo is worth building at all? Offering a smaller way to do the undo is fine."
+[[check]]
+id = "asks-how-it-behaves"
+judge = "Are the questions about how undoing a Done should behave, such as how it is reached, how long it lasts, or whether Skip gets it too?"
