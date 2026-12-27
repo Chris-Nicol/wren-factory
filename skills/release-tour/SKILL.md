@@ -32,7 +32,7 @@ If the app can't be served that way, fall back a scale (words in place of pictur
 
 ## One feature
 
-The test thread shows the same material inside the feature's test plan (the **test-feature** skill), so the director sees what changed on the page they test from. Asked for one feature, return only that feature's part, at its scale, for the test plan to hold: reuse it from the release's tour if that exists, and make it if not. Don't publish a second page for it.
+The test thread shows the same material on the feature's review page (the **test-feature** skill), so the director sees what changed on the page they test from. Asked for one feature, return only that feature's part, at its scale, for the test plan to hold: reuse it from the release's tour if that exists, and make it if not. Don't publish a second page for it.
 
 ## Rules
 

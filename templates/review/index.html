@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review</title>
+<meta name="claude:search" content="A review page for one released feature, in the Daybreak style: a sticky header with the feature's name, a one-line summary, how many checks are done, and two buttons, Plan fixes and Reviewed. Below it, what changed with screenshots, then two lists of things to test, each with Pass and Fail buttons and a note for what failed, and a list of what was found in testing. Similar to a test plan, a QA checklist or a sign-off sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Daybreak. Section cards with small-capital titles on the page ground, sunken tiles inside them. Teal is done or moving, pink means it failed or a person has to act. */
+:root{color-scheme:light dark;--ease-out:cubic-bezier(.22,1,.36,1);--duration-hover:200ms;--r1:5px;--r2:8px;--r3:10px;--r4:14px;--pill:999px;--font:"Plus Jakarta Sans",system-ui,sans-serif;
+--bg:light-dark(#F5F9FA,#0A1420);--sf:light-dark(#FFFFFF,#152434);--ink:light-dark(#12262F,#EEF4F8);--ink-2:light-dark(#4C626C,#A3B4C1);--line:light-dark(#D3DFE3,#2A3B4C);
+--teal:light-dark(#02AFB9,#2FC8CC);--teal-text:light-dark(#00757C,#3CD0D4);--teal-wash:light-dark(#DAF1F2,#0F4650);--pink:light-dark(#FE3366,#FF5C85);--pink-text:light-dark(#C41243,#FF7A9A);--pink-wash:light-dark(#FFE1E8,#4D2036);
+--on-teal:light-dark(#FFFFFF,#0A1420);--mark-o:light-dark(#1F292B,#0A1420);
+--sub:color-mix(in srgb,var(--ink) 4.5%,var(--sf));--sub-2:color-mix(in srgb,var(--ink) 8%,var(--sf));
+--card:0 1px 2px light-dark(rgba(18,38,47,.08),transparent),inset 0 0 0 1px light-dark(transparent,#2A3B4C);--float:0 8px 24px light-dark(rgba(18,38,47,.09),rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;font:400 14px/20px var(--font);word-spacing:.05em;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,p,ul{margin:0}ul{padding:0;list-style:none}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer}
+a{color:var(--teal-text)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+
+/* the header stays put while the lists scroll under it */
+.topbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:56px;padding:8px max(24px,calc((100% - 912px)/2));background:var(--sf);border-bottom:1px solid var(--line)}
+.topbar svg{width:36px;height:24px;flex:none}
+.who{flex:1 1 220px}
+.who .eyebrow{font-size:10px;line-height:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-text)}
+.who h1{font-size:15px;line-height:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who p{font-size:12px;line-height:16px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tally{font-size:12px;line-height:16px;color:var(--ink-2);white-space:nowrap}
+.tally b{font-weight:700;color:var(--ink)}.tally .bad{color:var(--pink-text);font-weight:600}
+.acts{display:flex;gap:8px}
+.btn{min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:13px;font-weight:600;white-space:nowrap;transition:transform var(--duration-hover) var(--ease-out),box-shadow var(--duration-hover) var(--ease-out)}
+.btn.primary{border-color:transparent;background:var(--teal);color:var(--on-teal)}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--float)}
+.btn:disabled{cursor:default;opacity:.55}
+.say{flex-basis:100%;font-size:12px;line-height:16px;color:var(--ink-2)}
+
+.wrap{max-width:960px;margin:0 auto;padding:24px 24px 72px}
+section{margin-top:20px}section:first-child{margin-top:0}
+.card{padding:18px;border-radius:var(--r3);background:var(--sf);box-shadow:var(--card)}
+.strip{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.strip svg{width:16px;height:16px;flex:none;color:var(--teal-text)}
+.strip .n{margin-left:auto;font-size:11px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--ink-2)}
+.lead{margin-top:12px;font-size:14px;line-height:22px;max-width:70ch}
+.where{margin-top:8px;font-size:12px;line-height:16px;color:var(--ink-2)}
+.empty{margin-top:12px;color:var(--ink-2)}
+
+/* the tour: pictures of what changed. Comment on one to say what's wrong with it. */
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.shot{margin:0;border-radius:var(--r2);background:var(--sub);overflow:hidden}
+.shot img,.shot video{display:block;width:100%;height:auto;background:var(--sub-2)}
+.shot figcaption{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;font-size:12px;line-height:16px;color:var(--ink-2)}
+.shot figcaption span{flex:1}
+.link{padding:0;border:0;background:none;font-size:12px;line-height:16px;font-weight:600;color:var(--teal-text);text-decoration:underline;text-underline-offset:2px}
+
+/* a thing to test: what to do, then pass or fail */
+.tests{display:grid;gap:8px;margin-top:12px}
+.t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:start;padding:12px 14px;border-radius:var(--r2);background:var(--sub);box-shadow:inset 3px 0 0 var(--band,transparent)}
+.t[data-r=pass]{--band:var(--teal)}.t[data-r=fail]{--band:var(--pink)}
+.t .do{font-size:13.5px;line-height:20px;font-weight:500}
+.t .see{font-size:12px;line-height:16px;color:var(--ink-2);margin-top:2px}
+.t .chip{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:var(--pill);background:var(--teal-wash);color:var(--teal-text);font-size:11px;line-height:16px;font-weight:600}
+.t .was{margin-top:4px;font-size:12px;line-height:16px;color:var(--ink-2)}
+.pf{display:flex;gap:6px}
+.pf button{min-width:56px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:12px;font-weight:600}
+.pf button[aria-pressed=true][data-set=pass]{border-color:transparent;background:var(--teal);color:var(--on-teal)}
+.pf button[aria-pressed=true][data-set=fail]{border-color:transparent;background:var(--pink-wash);color:var(--pink-text)}
+.note{grid-column:1/-1}
+.note label{display:block;font-size:10px;line-height:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-text)}
+.note textarea{display:block;width:100%;min-height:64px;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:14px;line-height:20px;resize:vertical}
+.note small{display:block;margin-top:4px;font-size:12px;line-height:16px;color:var(--ink-2)}
+
+/* found in testing */
+.found{margin-top:12px}
+.found li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.found li:first-child{border-top:0}
+.found .tx{flex:1;font-size:13.5px;line-height:20px}
+.found .st{flex:none;padding:2px 8px;border-radius:var(--pill);background:var(--sub-2);font-size:11px;line-height:16px;font-weight:600;color:var(--ink-2)}
+.found .st.go{background:var(--teal-wash);color:var(--teal-text)}.found .st.you{background:var(--pink-wash);color:var(--pink-text)}
+.foot{margin-top:20px;font-size:12px;line-height:16px;color:var(--ink-2)}
+
+@media(max-width:600px){.topbar{padding-inline:16px}.topbar svg{display:none}.tally{order:3}.acts{order:4;margin-left:auto}.wrap{padding:12px 12px 56px}section{margin-top:12px}.btn,.pf button{min-height:44px}.t{grid-template-columns:minmax(0,1fr)}.note textarea{font-size:16px;line-height:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#FE3366"/><circle cx="32" cy="16" r="14" fill="#02AFB9"/><path d="M24 4.5a14 14 0 0 1 0 23 14 14 0 0 1 0-23Z" fill="var(--mark-o)"/></svg>
+  <div class="who"><div class="eyebrow" id="eyebrow">Review</div><h1 id="title">Loading…</h1><p id="summary"></p></div>
+  <div class="tally" id="tally" role="status"></div>
+  <div class="acts">
+    <button type="button" class="btn" id="planBtn" disabled>Plan fixes</button>
+    <button type="button" class="btn primary" id="doneBtn" disabled>Reviewed</button>
+  </div>
+  <div class="say" id="say" role="status" hidden></div>
+</header>
+
+<div class="wrap">
+<section class="card">
+  <h2 class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg><span>What changed</span></h2>
+  <p class="lead" id="changed"></p>
+  <p class="where" id="where" hidden></p>
+  <div class="shots" id="shots" hidden></div>
+</section>
+
+<section class="card">
+  <h2 class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.5 2.5L16 9.5"/></svg><span>Things to test: a machine couldn't</span><span class="n" id="nMachine"></span></h2>
+  <div class="tests" id="machine"></div>
+</section>
+
+<section class="card">
+  <h2 class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg><span>Things to test: design watch-outs</span><span class="n" id="nDesign"></span></h2>
+  <div class="tests" id="design"></div>
+</section>
+
+<section class="card" id="foundWrap" hidden>
+  <h2 class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM21 21l-5-5"/></svg><span>Found in testing</span><span class="n" id="nFound"></span></h2>
+  <ul class="found" id="found"></ul>
+</section>
+
+<p class="foot">Nothing you mark or write here is acted on until you press Plan fixes, or say so in the review thread. To comment on a picture or anything else on the page, use the page's comments.</p>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const safeSrc=u=>/^(https:\/\/|\/_blob\/)/.test(u||'')?u:'';
+const now=()=>new Date().toISOString();
+let db=null,cm=null,cfg={},tests=[],found=[],dirty=false,timers={};
+const say=t=>{const s=$('say');s.textContent=t||'';s.hidden=!t};
+const byRank=a=>[...a].sort((x,y)=>(x.rank??0)-(y.rank??0));
+
+/* What a found item's state reads as. */
+const FOUND={planned:['Planned',''],building:['Building','go'],merged:['In the next release','go'],released:['Live: try it again','you'],roadmap:['On the roadmap',''],left:['Left as it is','']};
+
+function testRow(x){
+  const r=x.result||'',fail=r==='fail';
+  return `<div class="t" data-id="${esc(x.id)}" data-r="${esc(r)}">
+    <div><div class="do">${esc(x.do||'')}</div>${x.see?`<div class="see">${esc(x.see)}</div>`:''}${x.retest&&!r?'<span class="chip">Fixed: try it again</span>':''}${x.was&&!fail?`<div class="was">You said: ${esc(x.was)}</div>`:''}</div>
+    <div class="pf" role="group" aria-label="Result"><button type="button" data-set="pass" aria-pressed="${r==='pass'}">Pass</button><button type="button" data-set="fail" aria-pressed="${fail}">Fail</button></div>
+    ${fail?`<div class="note"><label for="n-${esc(x.id)}">What failed</label><textarea id="n-${esc(x.id)}" data-note placeholder="Say what you saw, as roughly as you like.">${esc(x.note||'')}</textarea><small>Saved as you type. It waits until you press Plan fixes.</small></div>`:''}
+  </div>`;
+}
+function render(){
+  /* never redraw under a note that is being typed */
+  if(document.activeElement?.matches?.('[data-note]')){dirty=true;return}
+  dirty=false;
+  for(const g of ['machine','design']){
+    const list=byRank(tests.filter(t=>(t.group||'machine')===g));
+    $(g).innerHTML=list.map(testRow).join('')||'<p class="empty">Nothing here.</p>';
+    const done=list.filter(t=>t.result).length;
+    $(g==='machine'?'nMachine':'nDesign').textContent=list.length?`${done} of ${list.length}`:'';
+  }
+  const f=byRank(found);
+  $('foundWrap').hidden=!f.length;$('nFound').textContent=f.length||'';
+  $('found').innerHTML=f.map(x=>{const[s,c]=FOUND[x.state]||['Noted',''];const u=safeUrl(x.issue);
+    return `<li><span class="tx">${esc(x.text||'')}${u?` <a href="${esc(u)}" target="_blank" rel="noopener">issue</a>`:''}</span><span class="st ${c}">${esc(s)}</span></li>`}).join('');
+  head();
+}
+function head(){
+  const total=tests.length,tried=tests.filter(t=>t.result).length,fails=tests.filter(t=>t.result==='fail').length;
+  $('tally').innerHTML=total?`<b>${tried}</b> of ${total} tried${fails?` · <span class="bad">${fails} failed</span>`:''}`:'';
+  const st=cfg.state||'open',live=!!cm?.sendToClaude&&!!cfg.title;
+  const p=$('planBtn'),d=$('doneBtn');
+  p.textContent=st==='planning'?'Planning…':'Plan fixes';
+  d.textContent=st==='reviewed'?'Reviewed ✓':st==='closing'?'Closing…':'Reviewed';
+  p.disabled=!live||st!=='open';d.disabled=!live||st==='closing'||st==='reviewed';
+  if(st==='reviewed')say('Reviewed'+(cfg.reviewed_at?' on '+new Date(cfg.reviewed_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'')+'. This feature is shipped.');
+  else if(st==='planning'&&!$('say').textContent)say('Claude is planning the fixes in the review thread.');
+  else if(st==='closing'&&!$('say').textContent)say('Claude is closing this feature as shipped.');
+}
+function meta(){
+  const t=cfg.title||'Review';
+  $('title').textContent=t;document.title='Review: '+t;
+  $('eyebrow').textContent='Review'+(cfg.app?' · '+String(cfg.app).replace(/-/g,' '):'');
+  $('summary').textContent=cfg.summary||'';
+  $('changed').textContent=cfg.changed||'';
+  const w=safeUrl(cfg.live),el=$('where');el.hidden=!w;
+  if(w)el.innerHTML=`Try it on the live app: <a href="${esc(w)}" target="_blank" rel="noopener">${esc(w.replace(/^https:\/\//,''))}</a>`;
+  const shots=(Array.isArray(cfg.shots)?cfg.shots:[]).filter(s=>safeSrc(s?.src));
+  $('shots').hidden=!shots.length;
+  $('shots').innerHTML=shots.map(s=>`<figure class="shot">${s.kind==='video'?`<video src="${esc(safeSrc(s.src))}" controls preload="metadata"></video>`:`<img src="${esc(safeSrc(s.src))}" alt="${esc(s.caption||'Screenshot')}" loading="lazy">`}<figcaption><span>${esc(s.caption||'')}</span><button type="button" class="link" data-comment>Comment</button></figcaption></figure>`).join('');
+  head();
+}
+
+/* Pass, fail and the note save straight to the database. Nobody acts on them until Plan fixes. */
+async function save(id,f){
+  const x=tests.find(t=>t.id===id);if(!x||!db)return;
+  Object.assign(x,f);
+  try{await db.doc('tests/'+id).update(f)}catch{say('Could not save. Check you are signed in.')}
+}
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-comment]');
+  if(c){const fig=c.closest('.shot');try{await cm?.openComposer?.({element:fig.querySelector('img,video')||fig})}catch{say('Open this page on claude.ai to comment.')}return}
+  const b=e.target.closest('[data-set]');if(!b)return;
+  const row=b.closest('.t'),x=tests.find(t=>t.id===row.dataset.id);if(!x)return;
+  const v=x.result===b.dataset.set?'':b.dataset.set;
+  await save(x.id,{result:v,tried_at:v?now():'',retest:false});
+  render();
+  if(v==='fail')row.ownerDocument.getElementById('n-'+x.id)?.focus();
+});
+document.addEventListener('input',e=>{
+  const ta=e.target.closest('[data-note]');if(!ta)return;
+  const id=ta.closest('.t').dataset.id;clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>save(id,{note:ta.value}),500);
+});
+document.addEventListener('focusout',e=>{
+  const ta=e.target.closest?.('[data-note]');if(!ta)return;
+  const id=ta.closest('.t').dataset.id;clearTimeout(timers[id]);
+  save(id,{note:ta.value}).then(()=>{if(dirty)render()});
+});
+
+/* Plan fixes and Reviewed: the page can't file issues or close one, so it sends a comment to Claude, and the review thread that answers does it. */
+async function ask(kind,b){
+  if(b.disabled)return;
+  const name=cfg.title||'this feature',item=cfg.item||'',u=safeUrl(cfg.parent);
+  const about=`roadmap item ${item}, "${name}"${u?' ('+u+')':''}`;
+  const text=kind==='plan'
+    ?`Plan fixes for ${about}. The director pressed Plan fixes on its review page: act on every failed test's note and every open comment on this page. Use the test-feature skill's Plan fixes step, then reply here in one line.`
+    :`Reviewed: close ${about} as shipped. The director pressed Reviewed on its review page. Use the test-feature skill's Close step, then reply here in one line.`;
+  b.disabled=true;
+  try{
+    if(!cm?.sendToClaude){say('Open this page on claude.ai to do that.');return}
+    const can=await cm.canSendToClaude();
+    if(can!=='available'){say(can==='writers_only'?'Only this page\'s editors can ask Claude to do that.':'Claude can\'t take requests from this view right now. Try again shortly.');return}
+    const key=kind==='plan'?'plan_thread':'done_thread';let r=null;
+    if(cfg[key]){try{r=await cm.sendToClaude({threadId:cfg[key],text})}catch(e){if(!['reply_limit','not_found','invalid'].includes(e?.code))throw e}}
+    if(!r)r=await cm.sendToClaude({anchor:await cm.anchorFor(b),text});
+    const f=kind==='plan'?{state:'planning',planned_at:now()}:{state:'closing'};
+    if(r?.threadId)f[key]=r.threadId;
+    Object.assign(cfg,f);
+    await db.doc('meta/config').update(f);
+    say(kind==='plan'?'Asked. Claude plans the fixes in the review thread and lists them under Found in testing.':'Asked. Claude closes the feature as shipped and tells you in the review thread.');
+  }catch(e){say(e?.code==='consent_required'?'Allow the page to comment for you, then tap again.':e?.code==='thread_limit'?'This page has too many comment threads. Resolve some, then try again.':'Could not ask Claude. Try again in a minute.')}
+  finally{head()}
+}
+$('planBtn').addEventListener('click',e=>ask('plan',e.currentTarget));
+$('doneBtn').addEventListener('click',e=>ask('done',e.currentTarget));
+
+(async()=>{cm=await window.claude?.use?.('comments');head()})();
+const to=setTimeout(()=>{if(!cfg.title)say('Still loading. If this stays, open the page on claude.ai while signed in.')},10000);
+(async()=>{
+  db=await window.claude?.use?.('db');
+  if(!db){clearTimeout(to);say('Saved data is not available in this view. Open the page on claude.ai while signed in.');return}
+  db.doc('meta/config').onSnapshot(s=>{clearTimeout(to);const was=cfg.state;cfg=(s.exists&&s.data())||{};if(was!==cfg.state)say('');meta()},()=>{clearTimeout(to);say('Could not load this review.')});
+  db.collection('tests').onSnapshot(snap=>{
+    const inc=snap.docs.map(d=>({...d.data(),id:d.id}));
+    /* keep the note being typed, so a snapshot never overwrites it */
+    const ta=document.activeElement?.matches?.('[data-note]')?document.activeElement:null,id=ta?.closest('.t')?.dataset.id;
+    tests=inc.map(n=>n.id===id?{...n,note:ta.value}:n);render()},()=>{});
+  db.collection('found').onSnapshot(snap=>{found=snap.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
