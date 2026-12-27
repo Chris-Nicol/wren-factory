@@ -73,7 +73,7 @@ SPEC_HEADINGS = ["Problem", "Outcome", "Acceptance criteria", "Out of scope", "T
 GRANTS = {
     "build": {"contents": "write", "pull-requests": "write", "issues": "write", "id-token": "write"},
     "gate": {"contents": "read", "pull-requests": "write", "id-token": "write"},
-    "automerge": {"contents": "write", "pull-requests": "write", "id-token": "write"},
+    "automerge": {"contents": "write", "pull-requests": "write", "issues": "read", "id-token": "write"},
     "review": {"contents": "write", "pull-requests": "write", "issues": "write", "id-token": "write"},
     "release-check": {"contents": "read", "id-token": "write"},
     "release-ship": {"contents": "write", "issues": "write", "pull-requests": "read", "id-token": "write"},
@@ -164,6 +164,11 @@ def check_settings(files, report):
         gaps.append("`app` is empty")
     if gate.get("self_merge", "small") not in ("small", "medium"):
         gaps.append("`gate.self_merge` must be small or medium")
+    judge = gate.get("changed_tests", "director")
+    if judge not in ("director", "reviewer"):
+        gaps.append("`gate.changed_tests` must be director or reviewer")
+    elif judge == "reviewer" and (gate.get("self_merge") != "medium" or not (s.get("review") or {}).get("serve")):
+        gaps.append("`gate.changed_tests: reviewer` needs `gate.self_merge: medium` and `review.serve`")
     if not build.get("check"):
         gaps.append("`build.check` is empty, and the build loop won't start without it")
     paths = gate.get("protected") or []
@@ -207,13 +212,10 @@ def job_gaps(kind, job, on, top, jobs, settings, kit):
     """What one job that calls the kit lacks."""
     gaps = []
     grants = job.get("permissions", top)
-    need = dict(GRANTS[kind])
     medium = (settings.get("gate") or {}).get("self_merge") == "medium"
-    if kind == "automerge" and medium:
-        need["issues"] = "read"
     if grants != "write-all":
         grants = grants if isinstance(grants, dict) else {}
-        for scope, level in need.items():
+        for scope, level in GRANTS[kind].items():
             has = grants.get(scope)
             if has != "write" and has != level:
                 gaps.append(f"needs `{scope}: {level}`")

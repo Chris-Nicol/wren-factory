@@ -3,7 +3,9 @@
 # PR that measures medium or big and closes an issue, one fresh agent (never
 # the builder) checks it with three hats before it goes into next: does it
 # work (every acceptance criterion, seen on the built app with Supabase
-# stubbed), does it look right (design conformance) and is the code sound. It
+# stubbed), does it look right (design conformance) and is the code sound. Where
+# the app sets gate.changed_tests: reviewer it also judges changes to existing
+# tests, on a small PR too. It
 # fixes clear faults on the PR's branch, at most twice, and posts one comment
 # with inline screenshots. What it can't settle goes on the issue as one
 # question with the director's label.
@@ -39,6 +41,10 @@ jobs:
       run: ${{ steps.find.outputs.run }}
       issue: ${{ steps.find.outputs.issue }}
       spec: ${{ steps.find.outputs.spec }}
+      base_sha: ${{ steps.find.outputs.base_sha }}
+      changed_tests: ${{ steps.tests.outputs.judge == 'reviewer' && steps.tests.outputs.tests || '' }}
+      tests: ${{ steps.config.outputs.tests }}
+      director: ${{ steps.config.outputs.director }}
       kit_repo: ${{ steps.kit.outputs.repo }}
       kit_sha: ${{ steps.kit.outputs.sha }}
       node: ${{ steps.config.outputs.node }}
@@ -95,11 +101,25 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           .wren-kit/kit/review-read.sh "$PR"
+      - name: Check for changed tests
+        id: tests
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TESTS: ${{ steps.config.outputs.tests }}
+          CHANGED_TESTS: ${{ steps.config.outputs.changed_tests }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # An empty setting keeps the script's default.
+          if [ -z "$TESTS" ]; then unset TESTS; fi
+          .wren-kit/kit/tests.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: find
         env:
           TRUSTED: ${{ steps.trust.outputs.ok }}
           SERVE: ${{ steps.config.outputs.review_serve }}
           SIZE: ${{ inputs.size }}
+          TESTS_CHANGED: ${{ steps.tests.outputs.judge == 'reviewer' }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REVIEWED: ${{ steps.reviewed.outputs.sha }}
@@ -118,6 +138,8 @@ jobs:
           SPEC: ${{ steps.find.outputs.spec }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
           BASE: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ steps.find.outputs.base_sha }}
+          CHANGED_TESTS: ${{ steps.tests.outputs.judge == 'reviewer' && steps.tests.outputs.tests || '' }}
           TYPES: ${{ steps.config.outputs.review_types }}
           DESIGN: ${{ steps.config.outputs.review_design }}
         run: .wren-kit/kit/review-prompt.sh > /dev/null
@@ -150,6 +172,15 @@ jobs:
           persist-credentials: false
       - name: Keep the kit and the review out of commits
         run: printf '.wren-kit/\n.wren-review/\n' >> .git/info/exclude
+      - name: Save the issue and the director's comments
+        id: start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.find.outputs.issue }}
+          DIRECTOR: ${{ needs.find.outputs.director }}
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          .wren-kit/kit/review-issue.sh
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: ${{ needs.find.outputs.node || '22' }}
@@ -208,6 +239,10 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           ISSUE: ${{ needs.find.outputs.issue }}
           NEEDS: ${{ needs.find.outputs.needs_label }}
+          CHANGED_TESTS: ${{ needs.find.outputs.changed_tests }}
+          START_SHA: ${{ steps.start.outputs.sha }}
+          BASE_SHA: ${{ needs.find.outputs.base_sha }}
+          TESTS: ${{ needs.find.outputs.tests }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: HEAD_SHA=$(git rev-parse HEAD) .wren-kit/kit/review-post.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

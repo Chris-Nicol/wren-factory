@@ -142,11 +142,19 @@ class Workflows(unittest.TestCase):
     def test_automerge_with_no_checks_of_the_apps_own(self):
         self.assertIn("waits for none of the app's own checks", self.gaps(self.CI, "needs: [app, gate]", "needs: [gate]")[0])
 
+    def test_automerge_reads_issues_in_every_app(self):
+        self.assertEqual(self.gaps(self.CI, "      issues: read\n", ""),
+                         [f"{self.CI}: job `automerge`: needs `issues: read`"])
+
     def test_medium_needs_more_from_automerge(self):
         medium = ("max_files: 5", "max_files: 5\n  self_merge: medium")
-        self.assertEqual(self.gaps(self.CI, "      issues: read\n", "", medium),
-                         [f"{self.CI}: job `automerge`: needs `issues: read`"])
-        self.assertEqual(self.gaps(self.CI, "      issues: read\n", ""), [])
+        line = "      merges: ${{ needs.gate.outputs.merges }}\n"
+        self.assertEqual(self.gaps(self.CI, line, "", medium), [f"{self.CI}: job `automerge`: doesn't pass `merges`"])
+        self.assertEqual(self.gaps(self.CI, line, ""), [])
+
+    def test_the_reviewer_judging_tests_needs_the_reviewer(self):
+        self.assertIn("needs `gate.self_merge: medium` and `review.serve`",
+                      self.gaps(join.FACTORY, "max_files: 5", "max_files: 5\n  changed_tests: reviewer")[0])
 
     def test_a_reviewer_switched_on_but_never_called(self):
         gaps = self.gaps(self.CI, "name: CI", "name: CI", ("build:\n", "review:\n  serve: make serve\n\nbuild:\n"))

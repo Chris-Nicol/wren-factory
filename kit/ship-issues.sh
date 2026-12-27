@@ -17,6 +17,8 @@
 # issue someone closed by hand only gets its label fixed.
 set -euo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
+
 BASE=${1:?base sha}
 HEAD=${2:?head sha}
 DRY_RUN=${3:-}
@@ -42,7 +44,7 @@ prs=$(
 declare -A closed_by=()
 for pr in $prs; do
   body=$(gh api "repos/$REPO/pulls/$pr" -q '.body // ""')
-  for n in $(grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+#[0-9]+' <<<"$body" | grep -oE '[0-9]+$' || true); do
+  for n in $("$HERE/closes.sh" <<<"$body"); do
     closed_by[$n]=${closed_by[$n]:-$pr}
   done
 done

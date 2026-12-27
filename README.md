@@ -15,7 +15,7 @@ Work moves through six stages, each a label on the issue:
 | Review | `stage: review` | A PR into `next` runs CI and a preview. Small green PRs merge themselves, and so do medium ones where the app allows it. Big ones wait for the director to try the preview. |
 | Shipped | `stage: shipped` | The director's Release workflow moves `main` to `next` and closes the issue. |
 
-`needs-chris` is a flag, not a stage: the work is waiting on the director's answer.
+The question label (`needs_label` in the app's `.github/factory.yml`, `needs-director` unless the app names its own) is a flag, not a stage: the work is waiting on the director's answer.
 
 Each issue also has a lane. `lane: fix` is a small change with no new table or screen: define-feature writes a short spec and readies it without the director's tap, and the gate still stops it if it grows. `lane: feature` is everything else and goes through the grill, the mock and the director's "ready". The director can relabel either way.
 
@@ -49,7 +49,6 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
 | `templates/join/` | The files a new repo starts from: `CLAUDE.md`, `factory.yml`, the three workflows and the spec, issue and PR templates. |
-| `.github/workflows/explain-ci.md` | A trial, off for now: explains a failed Test run on this repo in one PR comment, with GitHub Agentic Workflows. See [its spec](docs/specs/38-explain-ci.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
 | `templates/health/` | The factory health page, in four tabs: what's stuck or waiting on the director, a page per app (queue, costs, use, crew, keys), how the crew is doing, and what it all costs with what would bring it down. Written by each hourly sweep. |
 | `evals/` | Made-up ideas to test the idea-loop skills against, with a baseline score. Run on a skill when it changes, before its PR goes to the director. See [evals/README.md](evals/README.md). |

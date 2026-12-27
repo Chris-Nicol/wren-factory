@@ -110,7 +110,7 @@ class Finder:
         if x["state"] == "closed":
             return [(DIRECTOR, f"{here} was closed without shipping: park what it held, or start it anyway", ())]
         pr = next((p for p in self.facts.get(repo, {}).get("prs", []) if closes(p["text"], repo, n)), None)
-        if self.needs in labels:
+        if self.asks(repo) in labels:
             return [(DIRECTOR, f"Answer the question on {here}", ())]
         if pr:
             pull = f"{self.name(repo).split('/')[-1]} PR {pr['number']}"
@@ -136,13 +136,17 @@ class Finder:
             out += self.unmet(r, n, condition, seen or ((repo, x["number"]),))
         return list(dict.fromkeys(out)), loose
 
+    def asks(self, repo):
+        """The repo's question label: its own, or the one the sweep was given."""
+        return self.facts.get(repo, {}).get("needs") or self.needs
+
     def run(self):
         """Every open, unstarted build issue, as `blocked`, `startable` or `idle` rows."""
         blocked, startable, idle = [], [], []
         for repo, f in self.facts.items():
             for n, x in sorted(f["issues"].items()):
                 labels = names(x)
-                if ("stage: defining" not in labels or "roadmap" in labels or self.needs in labels
+                if ("stage: defining" not in labels or "roadmap" in labels or self.asks(repo) in labels
                         or x["user"]["login"].lower() != self.director
                         or any(closes(p["text"], repo, n) for p in f["prs"])):
                     continue
