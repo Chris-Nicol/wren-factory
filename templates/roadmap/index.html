@@ -235,6 +235,7 @@ const PHASE=x=>canTest(x)?(x.phase==='closing'?'Closing':x.phase==='testing'?'Te
 const chip=x=>{const ph=PHASE(x);if(ph)return`<span class="st${x.phase==='shaping'?' off':''}" title="Where this is on its way to shipped">${ph}</span>`;const k=DEL[x.delivery];return (k?`<span class="st" title="Mirrors the issue's stage label">${k}</span>`:'<span class="st off">Not filed</span>')};
 const goBtn=x=>canTest(x)?(x.phase==='closing'?'':(x.phase==='testing'?'':`<button type="button" class="go" data-go="test" aria-label="Test ${esc(x.title||'this ticket')}">Test</button>`)+`<button type="button" class="go" data-go="done" aria-label="${esc(x.title||'This ticket')} is done">Done</button>`):canStart(x)?`<button type="button" class="go" data-go="start" aria-label="Start ${esc(x.title||'this ticket')}">Start</button>`:'';
 const flag=x=>x.needs_chris?'<span class="you">Needs you</span>':'';
+const longName=t=>{t=String(t||'').trim();return t.length>28||t.split(/\s+/).length>4};
 const issueNo=u=>(u.match(/\/(?:issues|pull)\/(\d+)/)||[])[1];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let items=[],db=null,editing=null,pending=false,seen=new Set(),first=true,timers={};
@@ -333,7 +334,7 @@ function drawDlg(){
   dlg.innerHTML=`<div class="dlg-bar ${sug?'hot':x.stage==='Now'?'now':''}"><span>${sug?'Suggested':x.done?'Shipped':esc(x.stage)} · Edit</span><button type="button" data-a="close" aria-label="Close">×</button></div>
   <div class="dlg-body">
     <h2 id="dlgTitle" class="vh">${esc(x.title||'Untitled')}</h2>
-    <label class="fld"><span class="caps">Name</span><input class="in big" data-k="title" value="${esc(x.title||'')}" placeholder="Name this ticket" autocomplete="off"></label>
+    <label class="fld"><span class="caps">Name</span><input class="in big" data-k="title" value="${esc(x.title||'')}" placeholder="Name this ticket" autocomplete="off"><small class="err" data-long ${longName(x.title)?'':'hidden'}>Keep the name short: four words and 28 characters at most. Put the rest in the description.</small></label>
     <label class="fld"><span class="caps">Description</span><textarea class="in" data-k="detail" rows="2" placeholder="One or two lines on what it is">${esc(x.detail||'')}</textarea></label>
     <label class="fld"><span class="caps">Issue link</span><input class="in" data-k="issue" type="url" value="${esc(x.issue||'')}" placeholder="https://github.com/…/issues/12" autocomplete="off"><small class="err" hidden>Issue links start with https://</small></label>
     ${x.delivery||u?`<div class="dlg-prog"><div class="tk" data-d="${esc(x.delivery||'')}" style="display:flex;flex-direction:column;gap:8px;cursor:default;padding:16px 20px"><span class="stw" style="justify-content:flex-start">${chip(x)}${flag(x)}</span>${meter(x.delivery)}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="font-weight:600;text-decoration:none">${n?'Issue #'+esc(n):'Open issue'} ↗</a>`:''}</div></div>`:''}
@@ -351,6 +352,7 @@ dlg.addEventListener('click',e=>{
 });
 const fit=ta=>{if(ta.tagName==='TEXTAREA'){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}};
 function commit(el){const x=get(dlgId);if(!x)return;const k=el.dataset.k,v=el.value.trim();
+  if(k==='title'){const h=el.parentElement.querySelector('[data-long]');if(h)h.hidden=!longName(v)}
   if(k==='issue'){const bad=v!==''&&!safeUrl(v);el.parentElement.querySelector('.err').hidden=!bad;if(bad)return}
   if(v!==(x[k]||'')){x[k]=v;save(x,{[k]:v});if(k==='title')$('dlgTitle').textContent=v||'Untitled';render()}}
 dlg.addEventListener('input',e=>{const el=e.target.closest?.('[data-k]');if(!el)return;fit(el);editing=dlgId;clearTimeout(timers.dlg);timers.dlg=setTimeout(()=>commit(el),500)});

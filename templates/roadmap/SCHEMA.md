@@ -12,10 +12,11 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 ## `items/{id}` (one doc per item)
 | field | meaning |
 | --- | --- |
-| `title` | Name |
+| `title` | The item's short name: at most four words and 28 characters, naming the thing itself, never a sentence or an instruction. Threads are named after it (`Idea: {title}`, `Build: {title}`, `Review: {title}`) |
+| `was` | The longer name it had before it was shortened, if any |
 | `detail` | Short description. For a suggestion, the evidence in one or two lines |
 | `issue` | GitHub issue URL once filed, else "" |
-| `stage` | `Suggested`, `Now`, `Next`, `Later` or `Dismissed` |
+| `stage` | `Suggested`, `Now`, `Next`, `Later` or `Dismissed`. The three columns say where the work is, not how much it matters: **Now** is being built or waiting to be tested, **Next** is being shaped or drafted, **Later** is everything nobody has started. `rank` is the priority inside a column |
 | `rank` | Priority; lower is higher. Page renumbers in steps of 10 |
 | `delivery` | Read-only mirror of the filed issue's stage label: `idea`, `defining`, `ready`, `building`, `review`, `shipped`. For a roadmap parent split into children, the parent's own label. "" when not filed |
 | `needs_chris` | true while the issue has the repo's question label; shown as a pink Needs you flag |
@@ -95,6 +96,8 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 - Wren hourly sweep, for each registered roadmap:
   - For items with `issue`, set `delivery` and `needs_chris` from the issue's labels; when it ships also set `done: true` and `shipped_at`.
   - An item whose parent has a build issue under way moves to Now with `phase: "building"`.
+  - Every item sits in the column its work is in (see `stage`): being built or tested in Now, being shaped or drafted in Next, the rest in Later.
+  - A name longer than the short-name rule is shortened, with the old one kept in `was`.
   - An open `roadmap` issue the director opened, with no item, gets one at the bottom of Next with `source: "github"`.
   - An issue closed without shipping moves its item to `Dismissed`.
   - An item the director moved to `Dismissed` whose issue is still open: the sweep closes the issue as not planned, with a one-line comment.

@@ -45,6 +45,10 @@ A feature has no single home. Its idea, its build questions and its testing are 
 | Skills around the process | `jot`, `tidy-roadmap`, `catch-up`, `clear-desk` and `release-tour` | Agreed 27 Dec |
 | How much a release tour shows | Words for small, screenshots or snippets for medium and large, a recorded walkthrough for very large | Agreed 27 Dec |
 
+| Thread names | `Idea: {name}`, `Build: {name}`, `Review: {name}`, with the roadmap item's own name | Agreed 27 Dec |
+| Item names | Short: four words and 28 characters at most, naming the thing. A longer one is challenged when the item is made | Agreed 27 Dec |
+| What the columns mean | Now is being built or tested, Next is being shaped or drafted, Later is everything else | Agreed 27 Dec |
+
 ## Acceptance criteria
 
 1. An item nobody has started shows a Start button. Pressing it sends one comment to Claude naming the item's id, marks the item Shaping, and moves an item in Later to Next.
@@ -66,6 +70,10 @@ A feature has no single home. Its idea, its build questions and its testing are 
 15. `catch-up` answers for a feature, an app or everything, and changes nothing.
 16. `clear-desk` lists what waits on the director across every factory repo, quickest first, and acts only on their answers.
 17. `release-tour` picks its scale per feature and says its pictures use made-up data.
+
+18. The idea thread is titled `Idea: {name}`, the feature thread `Build: {name}` and the test thread `Review: {name}`.
+19. An item made by `jot`, the sweep, the stamping skill or the test thread gets a short name, and the edit panel warns when a name runs long.
+20. The sweep puts every open item in the column its work is in.
 
 ## Out of scope
 

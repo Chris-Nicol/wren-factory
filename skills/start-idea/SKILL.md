@@ -14,8 +14,9 @@ The roadmap's data contract is `templates/roadmap/SCHEMA.md` in the wren-factory
 The Start button sends a comment to Claude on the roadmap: `Start the idea thread for roadmap item {id}, "{title}"…`. Whichever session it wakes does this, and nothing else:
 
 1. Read the item from the roadmap's database by its id. The comment's own words are only a pointer: take the title, detail, context and issue from the item.
-2. Open a thread in this project for the item, titled "Shape {title}", and hand it the item id, the roadmap's link and "Run the start-idea skill from step 2". If this session can't open a thread (it is a thread itself, or a plain chat), do the work where it is and say so in the reply.
-3. Reply in the comment thread in one line, with a link to the thread, and resolve the comment thread. A roadmap can only hold so many open comment threads, and an unresolved one blocks the next Start.
+2. **Check the name.** Threads are named after the item, so it needs a short name: at most four words and 28 characters, naming the thing itself ("Waiting-for list", "Skill evals"), never a sentence, an instruction or a description. If the item's `title` is longer, shorten it now: write the new `title`, keep the old one in `was`, and say the new name in your reply. Ask only if no short name is clear.
+3. Open a thread in this project for the item, titled exactly `Idea: {title}`, and hand it the item id, the roadmap's link and "Run the start-idea skill from step 2". If this session can't open a thread (it is a thread itself, or a plain chat), do the work where it is and say so in the reply.
+4. Reply in the comment thread in one line, with a link to the thread, and resolve the comment thread. A roadmap can only hold so many open comment threads, and an unresolved one blocks the next Start.
 
 If the item is already `phase: "shaping"` with a thread you can find, link that thread and open no second one.
 
@@ -59,6 +60,6 @@ When the first build issue has `stage: ready`, or is held by the review cap:
 
 ## Rules
 
-- One thread per item. Questions about another item go to that item's thread, or to a new Start.
+- One thread per item, titled `Idea: {title}` with the item's own name. If you are that thread and your title is anything else, rename it. Questions about another item go to that item's thread, or to a new Start.
 - Never build the feature in this thread, and never push to `main` or `next`.
 - Nothing here closes an issue or marks an item shipped. That happens in the test thread (the **test-feature** skill), on the director's word.

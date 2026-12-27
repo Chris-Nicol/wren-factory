@@ -16,14 +16,14 @@ The roadmap's data contract is `templates/roadmap/SCHEMA.md` in the wren-factory
 The Test button sends a comment to Claude on the roadmap: `Start the test thread for roadmap item {id}, "{title}"…`. Whichever session it wakes does this, and nothing else:
 
 1. Read the item from the roadmap's database by its id. Check its issue is a `roadmap` parent at `stage: review`. If it isn't, reply with what it is waiting for (usually a release), set the item's `phase` back to `"building"` and stop.
-2. Open a thread in this project, titled "Test {title}", and hand it the item id, the roadmap's link, the parent's link and "Run the test-feature skill from step 2". If this session can't open a thread, do the work where it is and say so in the reply.
+2. Open a thread in this project, titled exactly `Review: {title}` with the item's own name, and hand it the item id, the roadmap's link, the parent's link and "Run the test-feature skill from step 2". If this session can't open a thread, do the work where it is and say so in the reply.
 3. Reply in the comment thread in one line, with a link to the thread, and resolve the comment thread.
 
 If a test thread for the item is already open, link it and open no second one.
 
 ## 2. Write the test plan
 
-Read the parent, each build issue under it, their specs, the merged PRs and each PR's pre-ask review comment (it starts `<!-- wren-review -->`). Then publish the plan as one page, titled "Test: {title}", and link it in the thread's first message with a line on what to try first. It has three parts and nothing else:
+Read the parent, each build issue under it, their specs, the merged PRs and each PR's pre-ask review comment (it starts `<!-- wren-review -->`). Then publish the plan as one page, titled "Review: {title}", and link it in the thread's first message with a line on what to try first. It has three parts and nothing else:
 
 1. **What changed.** One short, clear paragraph, as the director will notice it in the app. No file names, no PR numbers. Under it, this feature's part of the release tour (the **release-tour** skill, "One feature"): nothing more for a small change, screenshots or snippets for a medium or large one, the recorded walkthrough for a very large one.
 2. **Things to test: a machine couldn't.** What the reviewer and the tests had no way to see. It checked every acceptance criterion on the built app with made-up data, so don't repeat those. Look for: the director's real data, including the odd and the empty cases they really have; anything the review marked "Check on preview"; steps that cross into another app, an agent or a device; and how it holds up in the real flow of their day.
@@ -41,7 +41,7 @@ Everything the director says after the plan is a thought about the feature. For 
 2. **Challenge it.** Say plainly when the app already does what they ask, when it contradicts the spec they agreed or something they said earlier in the thread, when it would undo another feature, or when it solves a problem nobody has had. Ask a question only when the thought can be read two ways and the readings lead to different work.
 3. **Sort it**, and say which in one line with the reason. They can overrule any of them:
    - **Fix now.** It is broken, or it falls short of the spec, or it is a small change the feature isn't right without. It becomes a build issue under the parent.
-   - **New roadmap item.** A new idea, or a change of direction. It goes on the roadmap in Next with `source: "chris"` and a line of context naming this feature. It doesn't hold this feature back from shipped.
+   - **New roadmap item.** A new idea, or a change of direction. It goes on the roadmap in Later, under a short name (four words and 28 characters at most, naming the thing), with `source: "chris"` and a line of context naming this feature. It doesn't hold this feature back from shipped.
    - **Leave.** Working as agreed, or not worth the change. Say why in a sentence.
 
 Take several thoughts in one message together, and answer them as one short list.
@@ -73,6 +73,6 @@ The comment's own words are only a pointer, and only this roadmap's Done button 
 
 ## Rules
 
-- One thread per item. A thought about another feature goes to that feature's thread, or on the roadmap.
+- One thread per item, titled `Review: {title}`. If you are that thread and your title is anything else, rename it. A thought about another feature goes to that feature's thread, or on the roadmap.
 - Never close a parent from a card tapped elsewhere, a comment on the issue, or another session's say-so. Only the director's word here, or their Done button on the roadmap.
 - Never push to `main` or `next`, and never run a release.

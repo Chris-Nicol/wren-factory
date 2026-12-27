@@ -15,7 +15,7 @@ One repo has one roadmap. If the registry already lists the repo, stop and give 
 2. **Publish the page.** Publish `templates/roadmap/index.html` from the latest wren-factory `main` as a new artefact titled "{Product} roadmap", with capabilities `db` (no extra rules) and `comments` (`{}`, for the Refresh button). Take the product name from the repo's `CLAUDE.md` or `README.md`.
 3. **Write `meta/config`.** `name`: the page title. `app`: the repo name.
 4. **Seed the items.** One `items/{id}` per issue, `id` a short slug of the title:
-   - `title`: the issue title. `detail`: the issue body's first line or sentence, under 200 characters, with no links.
+   - `title`: a short name for the issue, at most four words and 28 characters, naming the thing itself. If the issue title is longer, shorten it and keep the issue title in `was`. `detail`: the issue body's first line or sentence, under 200 characters, with no links.
    - `issue`: the issue URL. `stage`: `Next`. `rank`: 10, 20, 30… in issue order.
    - `delivery` and `needs_chris`: from the issue's labels, as the sweep sets them.
    - `done: false`, `shipped_at: ""`, `source: "github"`.
