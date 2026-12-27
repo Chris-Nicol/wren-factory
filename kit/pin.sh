@@ -7,7 +7,7 @@
 # A kit bump changes nothing but workflow files under .github/workflows/, and
 # every line it changes is a `uses: KIT_REPO/.github/workflows/NAME.yml@vX.Y.Z`
 # line whose tag moves up to one new version, with the rest of the line as it
-# was. That version must be a published, non-draft, non-prerelease release of
+# was, and no kit workflow is left behind on another version. That version must be a published, non-draft, non-prerelease release of
 # KIT_REPO, and when KIT_SHA is set (the commit the kit runs from) the release
 # must point at it, so the release being moved to is the one judging the move.
 #
@@ -59,7 +59,7 @@ while IFS= read -r path; do
       -*) old+=("${line:1}") ;;
       +*) new+=("${line:1}") ;;
     esac
-  done < <(git diff -U0 --no-renames "$BASE...$HEAD" -- "$path")
+  done < <(git -c core.quotePath=false diff -U0 --no-renames "$BASE...$HEAD" -- "$path")
   if [ ${#old[@]} -ne ${#new[@]} ]; then
     reasons+=("$path adds or removes lines")
     continue
@@ -82,7 +82,7 @@ while IFS= read -r path; do
     from+=("$old_tag")
     to+=("$new_tag")
   done
-done < <(git diff --name-only --no-renames "$BASE...$HEAD")
+done < <(git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD")
 
 if [ "$files" -eq 0 ]; then
   reasons+=("no changes")
@@ -108,6 +108,16 @@ if [ -n "$target" ]; then
       break
     fi
   done
+fi
+
+# Every kit workflow the app calls must end up on that one version, the ones
+# this PR didn't touch included: an app never runs two kits at once.
+if [ -n "$target" ] && [ ${#reasons[@]} -eq 0 ]; then
+  others=$(git grep -hoE "${repo_re}/\.github/workflows/[A-Za-z0-9._-]+\.ya?ml@v[0-9]+\.[0-9]+\.[0-9]+" "$HEAD" -- .github/workflows \
+    | sed 's/.*@//' | sort -u | grep -vxF "$target" | tr '\n' ' ' || true)
+  if [ -n "$others" ]; then
+    reasons+=("leaves other kit workflows on ${others% }")
+  fi
 fi
 
 if [ -n "$target" ] && [ ${#reasons[@]} -eq 0 ]; then
