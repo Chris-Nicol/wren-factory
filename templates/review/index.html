@@ -140,7 +140,7 @@ const say=t=>{const s=$('say');s.textContent=t||'';s.hidden=!t};
 const byRank=a=>[...a].sort((x,y)=>(x.rank??0)-(y.rank??0));
 
 /* What a found item's state reads as. */
-const FOUND={planned:['Planned',''],building:['Building','go'],merged:['In the next release','go'],released:['Live: try it again','you'],roadmap:['On the roadmap',''],left:['Left as it is','']};
+const FOUND={planned:['Planned',''],building:['Building','go'],merged:['In the next release','go'],released:['Live','go'],roadmap:['On the roadmap',''],left:['Left as it is','']};
 
 function testRow(x){
   const r=x.result||'',fail=r==='fail';

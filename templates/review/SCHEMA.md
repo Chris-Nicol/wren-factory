@@ -46,7 +46,7 @@ One thing found in testing, after the fixes have been planned.
 | `text` | What it is, one line |
 | `rank` | Order |
 | `issue` | The build issue's URL, if it became one |
-| `state` | `planned`, `building`, `merged` (in the next release), `released` (live, to try again), `roadmap` (a new roadmap item) or `left` |
+| `state` | `planned`, `building`, `merged` (in the next release), `released` (live), `roadmap` (a new roadmap item) or `left` |
 | `from` | Where it came from: a test's id, `comment:{thread id}` or `thread` |
 
 ## Who writes what
