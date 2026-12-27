@@ -1,3 +1,6 @@
+# Parked, and off in every app: the orchestrator hears about work from its
+# sweeps. Kept for the day a wake can reach the orchestrator's own thread.
+#
 # Wakes the Wren orchestrator when something happens in an app, so it doesn't
 # wait for its next sweep. An app calls it on the events below; kit/wake.sh
 # decides which of them matter and builds the wake line, which this posts to
@@ -6,7 +9,7 @@
 #
 # Needs two secrets in the app: WREN_WAKE_URL (the task's fire URL) and
 # WREN_WAKE_TOKEN (its API token). Without them it does nothing. A failed wake
-# never fails the run: the orchestrator's daily sweep catches what it missed.
+# never fails the run: the orchestrator's next sweep catches what it missed.
 name: Wake Wren
 
 on:

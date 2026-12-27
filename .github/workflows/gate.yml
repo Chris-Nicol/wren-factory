@@ -10,9 +10,10 @@
 # never small and waits for the director or, where the app sets
 # gate.changed_tests: reviewer, needs the reviewer's pass (kit/tests.sh).
 #
-# Where the app sets gate.self_merge: medium, a PR that measures medium may
-# merge itself too (kit/verdict.sh), unless it changes existing tests or the
-# factory's own rules and checks (kit/ask.sh).
+# A PR that changes the factory's own rules and checks never merges itself,
+# whatever its size or label (kit/ask.sh). Where the app sets
+# gate.self_merge: medium, a PR that measures medium may merge itself too
+# (kit/verdict.sh), unless it changes existing tests or those rules.
 #
 # Settings come from .github/factory.yml on the PR's base branch, so a PR
 # can't loosen the gate that judges it.
@@ -132,9 +133,9 @@ jobs:
           if [ -z "$TESTS" ]; then unset TESTS; fi
           .wren-kit/kit/tests.sh "origin/$BASE_REF" "$HEAD_SHA"
       - name: Check for changes to the factory's rules and checks
-        # Only where medium PRs merge themselves; elsewhere they all wait.
+        # On every PR, whatever the app's self_merge: a small PR labelled small
+        # merges itself too, so it gets the same check.
         id: ask
-        if: steps.config.outputs.self_merge == 'medium'
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -187,6 +188,7 @@ jobs:
           TESTS_COMMENT: ${{ steps.tests.outputs.comment }}
           ASKS: ${{ steps.ask.outputs.asks }}
           ASKS_COMMENT: ${{ steps.ask.outputs.comment }}
+          ASKS_LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'settings changed') }}
         run: |
           # Make the gate's labels on first use; an existing label is left as it is.
           for name in "size: small" "size: medium" "size: big" "tests changed" "settings changed"; do
@@ -204,7 +206,13 @@ jobs:
           elif [ "$TESTS_LABELLED" = true ]; then
             args+=(--remove-label "tests changed")
           fi
-          if [ "$ASKS" = true ]; then args+=(--add-label "settings changed"); fi
+          # The same for the factory's rules: the label holds the merge, so it
+          # comes off once the PR no longer changes them.
+          if [ "$ASKS" = true ]; then
+            args+=(--add-label "settings changed")
+          elif [ "$ASKS_LABELLED" = true ]; then
+            args+=(--remove-label "settings changed")
+          fi
           if [ "$OVER" != true ] && [ -n "$TESTS_COMMENT$ASKS_COMMENT" ]; then args+=(--add-label "$NEEDS"); fi
           gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" "${args[@]}"
           if [ -n "$COMMENT" ]; then

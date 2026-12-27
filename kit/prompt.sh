@@ -5,21 +5,16 @@
 # Environment: APP, DIRECTOR, NEEDS (the label that asks the director), CHECK
 # (the command that must pass), RULES (the app's extra rules, may be empty),
 # TOOLS (extra allowed tools, comma list), NUMBER, TITLE, LABELS, and
-# GITHUB_REPOSITORY. MOCK_SERVE (the app's mock_check.serve, may be empty)
-# turns on the mock photographs.
+# GITHUB_REPOSITORY.
 set -euo pipefail
 
 : "${APP:?}" "${DIRECTOR:?}" "${NEEDS:?}" "${CHECK:?}" "${NUMBER:?}" "${GITHUB_REPOSITORY:?}"
 TITLE=${TITLE:-}
 LABELS=${LABELS:-}
 RULES=${RULES:-}
-MOCK_SERVE=${MOCK_SERVE:-}
 
 base_tools="Read,Edit,Write,MultiEdit,Bash(git:*),Bash(gh pr create:*),Bash(gh issue:*),Bash(gh label:*)"
 tools="$base_tools${TOOLS:+,$TOOLS}"
-if [ -n "$MOCK_SERVE" ]; then
-  tools="$tools,Bash(.wren-kit/kit/mock-check.sh:*)"
-fi
 
 prompt=$(cat <<PROMPT
 REPO: $GITHUB_REPOSITORY
@@ -52,14 +47,6 @@ b. The spec's acceptance criteria marked "(mock)" are the points that must match
 c. Don't chase pixels. Where the app can't do what the mock draws, or a point can't be met as written, post one comment on the issue with each gap, why and a proposed answer, and add the \`$NEEDS\` label. Still open the PR.
 PROMPT
 )
-if [ -n "$MOCK_SERVE" ]; then
-  prompt="$prompt"$'\n\n'$(cat <<PROMPT
-## Photograph the "(mock)" points
-
-Only when the issue doesn't have the \`small\` label. Once \`$CHECK\` passes, run \`.wren-kit/kit/mock-check.sh docs/specs/$NUMBER-<slug>.mock.html\` once. It writes, for each artboard, \`.wren-mock/mock-<name>.png\` and \`.wren-mock/build-<name>.png\`, listed in \`.wren-mock/artboards.json\`. Look at each pair for the "(mock)" points only, fix any that fail, and add what you can't fix to the comment in c. Never commit \`.wren-mock/\` or \`.wren-kit/\`.
-PROMPT
-)
-fi
 if [ -n "$RULES" ]; then
   prompt="$prompt"$'\n'"$RULES"
 fi

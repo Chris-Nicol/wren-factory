@@ -62,7 +62,7 @@ class Factory:
         if rest[-1] == "runs":
             return {"workflow_runs": list(self.runs) if here else []}
         if rest[-1] == "factory.yml":
-            return {"content": base64.b64encode(b"gate:\n  self_merge: medium\n").decode()}
+            return {"content": base64.b64encode(b"needs_label: needs-owner\ngate:\n  self_merge: medium\n").decode()}
         if rest[0] == "compare":
             n = self.ahead if here else 0
             return {"ahead_by": n, "files": [{"filename": "src/a.ts"}] * n,

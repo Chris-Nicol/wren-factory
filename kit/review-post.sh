@@ -135,8 +135,9 @@ if [ "${DRY_RUN:-}" = 1 ]; then
 fi
 
 : "${GITHUB_REPOSITORY:?}" "${PR:?}"
-old=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
-  --jq "[.[] | select(.body | startswith(\"$MARK\"))][0].id // empty")
+# The reviewer's own newest comment, however many comments the PR has.
+old=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+  --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARK\"))) | .id" | tail -1)
 if [ -n "$old" ]; then
   gh api -X PATCH "repos/$REPO/issues/comments/$old" -f body="$body" >/dev/null
 else

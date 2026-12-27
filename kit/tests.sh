@@ -17,6 +17,8 @@
 # label). Always exits 0.
 set -euo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
+
 BASE=${1:?base}
 HEAD=${2:?head}
 TESTS=${TESTS:-'(^|/)(__tests__|tests?|e2e|spec)/|\.(test|spec)\.[^/]+$|_test\.[^/]+$'}
@@ -46,7 +48,7 @@ if [ ${#found[@]} -gt 0 ]; then
   list=${list%, }
   reason="changes existing tests: $list"
   judge=director
-  if [ "$CHANGED_TESTS" = reviewer ] && grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' <<<"$BODY"; then
+  if [ "$CHANGED_TESTS" = reviewer ] && [ -n "$("$HERE/closes.sh" <<<"$BODY")" ]; then
     judge=reviewer
     reason="$reason (the reviewer checks them)"
   elif [[ ",$LABELS," != *",tests changed,"* ]]; then
