@@ -192,7 +192,8 @@ def main():
     p = argparse.ArgumentParser()
     for name in ("state", "health", "seen", "director"):
         p.add_argument(f"--{name}", required=True)
-    p.add_argument("--needs-label", default="needs-chris")
+    p.add_argument("--needs-label", default="needs-director",
+                   help="the question label where a repo has no factory.yml; an app's needs_label wins")
     p.add_argument("--kit", help="the shared kit's repo, to spot apps on an old release")
     p.add_argument("--out", help="write the health page's document here")
     a = p.parse_args()

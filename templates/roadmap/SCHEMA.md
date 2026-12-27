@@ -18,7 +18,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `stage` | `Suggested`, `Now`, `Next`, `Later` or `Dismissed` |
 | `rank` | Priority; lower is higher. Page renumbers in steps of 10 |
 | `delivery` | Read-only mirror of the filed issue's stage label: `idea`, `defining`, `ready`, `building`, `review`, `shipped`. For a roadmap parent split into children, the parent's own label. "" when not filed |
-| `needs_chris` | true while the issue has the `needs-chris` label; shown as a pink Needs you flag |
+| `needs_chris` | true while the issue has the repo's question label; shown as a pink Needs you flag |
 | `done` | true once shipped |
 | `shipped_at` | `YYYY-MM-DD` when shipped, else "" |
 | `context` | Longer background, shown in the details panel; editable on the page |

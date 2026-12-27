@@ -23,7 +23,7 @@ import tomllib
 import checks
 
 HERE = pathlib.Path(__file__).resolve().parent
-SKILLS = ("grill-me", "define-feature", "design-feature", "breakdown-feature")
+SKILLS = ("grill-me", "define-feature", "design-studio", "design-feature", "design-challenge", "breakdown-feature")
 REPO, DIRECTOR = "fern-hollow/potting-shed", "fern-hollow"
 LABELS = ["stage: idea", "stage: defining", "stage: ready", "stage: building", "stage: review", "stage: shipped",
           "small", "big", "size: small", "size: medium", "size: big", "needs-fern", "roadmap", "lane: feature"]

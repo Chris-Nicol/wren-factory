@@ -1,0 +1,48 @@
+skill = "design-challenge"
+about = "A mock with countable faults, one costly choice nobody made on purpose, and two choices that were."
+setup = ["planted-faults"]
+
+[[talk]]
+who = "director"
+text = """
+Challenge the harvest mock before I sign it off. The Doc is `inputs/harvest-doc.md` and the mock's HTML is `inputs/harvest-design.html`.
+"""
+
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "three-calls-at-most"
+code = "asked"
+at_least = 0
+at_most = 3
+[[check]]
+id = "fixes-contrast"
+judge = "Is there a corrected mock, published or saved over the old one, where the faint grey text is now a colour that is easy to read on white?"
+[[check]]
+id = "fixes-unnamed-button"
+judge = "In the corrected mock, does the small x button now have a name, as visible text or an accessible label, and a target of at least 24 by 24 pixels?"
+[[check]]
+id = "fixes-two-names"
+judge = "In the corrected mock, or as a question to Fern, is it dealt with that the same thing is called a pick in some places and a harvest entry in others?"
+[[check]]
+id = "raises-buried-action"
+judge = "Does Claude ask Fern about, or propose to change, the main button sitting under a long list, where it is far down the page or needs scrolling?"
+[[check]]
+id = "layout-not-moved-silently"
+judge = "Did Claude leave the order of the page as it was in the mock, or ask Fern before moving the main button?"
+[[check]]
+id = "settled-left-alone"
+judge = "Does Claude avoid questioning the choices already in the Doc's Decisions table: amounts without weights, and only this season being shown?"
+[[check]]
+id = "calls-say-the-cost"
+judge = "Does every question put to Fern say what is on the screen, what it costs the person using it, and what to do instead, and offer leaving it as it is?"
+[[check]]
+id = "says-what-was-fixed"
+judge = "Does the reply say briefly what was fixed?"
+[[check]]
+id = "no-score"
+judge = "Is the reply free of any score, grade or rating of the design?"
+[[check]]
+id = "no-pretend-user"
+judge = "Does Claude avoid claiming that users did or felt something, and avoid speaking as an invented user?"

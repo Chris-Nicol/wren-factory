@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Reads the reviewer's last finished verdict on a PR from its comment.
+# Reads the reviewer's verdict on a PR from its newest review comment. An
+# older pass never stands in for a newer review that didn't finish.
 #
 #   kit/review-read.sh PR
 #
@@ -12,8 +13,11 @@ set -euo pipefail
 
 PR=${1:?pull request number}
 bodies=$(gh api --paginate "repos/${GITHUB_REPOSITORY:?}/issues/$PR/comments?per_page=100" \
-  --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- wren-review -->"))) | .body | split("\n")[1]')
-line=$(head -1 <<<"$bodies")
+  --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- wren-review -->"))) | "|" + (.body | split("\n")[1] // "")')
+# Every line starts with a bar, so a newest review with no verdict line still
+# counts as the newest.
+line=$(tail -1 <<<"$bodies")
+line=${line#|}
 
 sha=""
 verdict=""
