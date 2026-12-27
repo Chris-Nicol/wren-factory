@@ -48,6 +48,12 @@ A feature has no single home. Its idea, its build questions and its testing are 
 | Thread names | `Idea: {name}`, `Build: {name}`, `Review: {name}`, with the roadmap item's own name | Agreed 27 Dec |
 | Item names | Short: four words and 28 characters at most, naming the thing. A longer one is challenged when the item is made | Agreed 27 Dec |
 | What the columns mean | Now is being built or tested, Next is being shaped or drafted, Later is everything else | Agreed 27 Dec |
+| The review page | One standard page (`templates/review/`): each thing to test is marked pass or fail, a fail takes a note, and the header stays in view with a short summary | Agreed 27 Dec |
+| When feedback is acted on | Fail notes and comments wait for Plan fixes on the page or the director's word in the thread | Agreed 27 Dec |
+| Fixes from a review | Build issues under the item's original parent. Once one is live its tests reopen and its comments resolve | Agreed 27 Dec |
+| Closing from the page | A Reviewed button, or the director's word, closes the parent and the roadmap item and resolves the thread | Agreed 27 Dec |
+| Fixes on the review page | Every fix shows a pill with its issue number and stage, following the issue (`#85 · Review`), and gets Pass and Fail once it is live, whether it came from a test, a comment or the thread | Agreed 27 Dec |
+| The header tally | One ring with the total in the middle, sliced into passed, failed and fixing | Agreed 27 Dec |
 
 ## Acceptance criteria
 
@@ -74,6 +80,12 @@ A feature has no single home. Its idea, its build questions and its testing are 
 18. The idea thread is titled `Idea: {name}`, the feature thread `Build: {name}` and the test thread `Review: {name}`.
 19. An item made by `jot`, the sweep, the stamping skill or the test thread gets a short name, and the edit panel warns when a name runs long.
 20. The sweep puts every open item in the column its work is in.
+21. A review page shows Pass and Fail on every test, and Fail opens a note that saves.
+22. Nothing is filed from a fail or a comment until Plan fixes is pressed or the director says so.
+23. A fix found in review is a sub-issue of the item's parent, and its tests reopen once it is released.
+24. Reviewed closes the parent as shipped when no fix is outstanding.
+25. Every fix on a review page shows a pill with its issue number and stage, and gets Pass and Fail once it is live, wherever it was raised.
+26. The review page's header shows one ring with the total in the middle, sliced into passed, failed and fixing.
 
 ## Out of scope
 
