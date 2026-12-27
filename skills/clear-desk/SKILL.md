@@ -1,15 +1,61 @@
 ---
 name: clear-desk
-description: Put everything that waits on the director, across every factory app, in front of them in one sitting, quickest first, each with a recommendation they can take in a word. Use for "clear my desk", "what's waiting on me", "what do you need from me", in any project.
+description: Tell the director where things stand and clear what waits on them, at the scale they asked about: one feature, one app, or everything. Use for "update", "status", "catch me up", "where was I", "how's X going", "what's happening with the planner", "clear my desk", "what's waiting on me", "what do you need from me", in any project.
 ---
 
 # Clear desk
 
-The director's time is the factory's bottleneck, and what waits on them is spread across threads, issues and roadmaps. This skill gathers all of it into one sitting. It gathers and acts on their answers. It never decides for them.
+The director leaves and comes back. Sometimes they want to know where things stand without opening GitHub. Sometimes they want everything that waits on them put in front of them and dealt with. Both start from the same read, so this is one skill with two ways of answering. It answers from the truth: GitHub and the roadmaps, never a thread's memory of them.
 
-## 1. Gather
+## 1. Which way
 
-Read GitHub, not thread history. The factory is every repo with the topic `wren-factory` (`gh api -X GET search/repositories -f q='user:{director} topic:wren-factory'`). Each repo's `CLAUDE.md` names its labels. Across all of them, list:
+Go by their words. Don't ask.
+
+| They said | Do |
+| --- | --- |
+| "update", "status", "catch me up", "where was I", "how's X going", "what's happening with…" | **Catch up** (steps 2 and 3): say where things stand, change nothing, then offer the sitting in one line if anything waits on them. |
+| "clear my desk", "what's waiting on me", "what do you need from me" | **The sitting** (steps 4 to 7), at once, with no status first. |
+| "yes" to the offer after a catch-up | **The sitting**, from the read you already have if it is minutes old. |
+
+## 2. What scale
+
+Work it out from where it was asked and what was named. Don't ask unless two readings would give different answers.
+
+| Asked | Scale |
+| --- | --- |
+| A feature by name or number, or no name inside that feature's own thread | **Feature** |
+| An app by name, or no name at all inside an app's own project | **App** |
+| No name, in the orchestrator's project or the director's assistant | **Everything** |
+
+The sitting takes the same scale: "clear my desk" with no name in the orchestrator's project is every app, and "clear my desk for the planner" is one.
+
+## 3. Catch up
+
+**Feature.** Find the `roadmap` parent by title or number, and its roadmap item. Then at most six lines:
+
+- where it is (shaping, building, ready to test, shipped), and since when;
+- each build issue under it in one line: its stage, its PR, its checks;
+- what waits on the director, with the link that clears it;
+- what happens next, and when (the next sweep, the next release).
+
+**App.** One line per feature that is in flight, grouped and in this order, each with the director's next move if they have one:
+
+1. **Waiting on you:** questions, held PRs, a release that is due, features ready to test.
+2. **Building:** what the crew is on, and anything stuck.
+3. **Shaping:** ideas with an open thread, and how long each has been open.
+4. **Up next:** the top three unstarted items in Next.
+
+Then one line on the last release: when, and what it shipped. Leave out what is shipped and closed, and everything in Later.
+
+**Everything.** Open with the score: "{n} building, {n} waiting on you, {n} stuck." Then one short block per app, as in App but only its "Waiting on you" lines and one line for the rest ("3 building, 2 shaping"). Then the factory's own repo the same way. End with the single most useful thing they could do now, as one line with its link.
+
+A catch-up reads and never acts: no sweep, no state file writes, no pings to other threads. If anything waits on them, end with one line: "{n} things wait on you, about {m} minutes. Clear them now?" Asked twice with nothing changed, say "No change since {time}" and the one line that matters.
+
+In the director's assistant, or any session that can't read the repos, say what you can't see and name the project to ask in. Never fill the gap from memory.
+
+## 4. Gather
+
+Read GitHub, not thread history. The factory is every repo with the topic `wren-factory` (`gh api -X GET search/repositories -f q='user:{director} topic:wren-factory'`). Each repo's `CLAUDE.md` names its labels. Across every repo in scale, list:
 
 - **Questions.** Open issues and PRs with the repo's question label. Take the latest question comment, with its proposed defaults.
 - **PRs the kit held.** Open, green, not a draft, and not one that merges itself: labelled `tests changed`, `settings changed` or `size: big`, or with a review that asks.
@@ -19,11 +65,11 @@ Read GitHub, not thread history. The factory is every repo with the topic `wren-
 
 If a repo can't be read, say which. Never report a clear desk from a partial read.
 
-## 2. Order
+## 5. Order
 
 Quickest first, so the list shrinks fast: one-word answers (a question whose default is plainly right, a Done on a feature they've been using), then merges, then releases, then anything that needs them to go and look (a big preview, a feature to test). Within a kind, oldest first.
 
-## 3. One sitting
+## 6. One sitting
 
 Open with the count and a guess at the time: "9 things, about 10 minutes." Then take them in order, up to three at a time through the question tool, each with:
 
@@ -33,7 +79,7 @@ Open with the count and a guess at the time: "9 things, about 10 minutes." Then 
 
 Never ask them to read code. For a held PR say what it does for them and why it stopped. For a feature to test, offer Done (they've lived with it), Test (open its test thread from the roadmap) or skip.
 
-## 4. Act
+## 7. Act
 
 Carry out each answer at once, with the authority the orchestrator has and no more (orchestrate-factory, "Authority"): post their answers on the issue and restart the build, merge a held PR on their yes, dispatch a Release on their yes, close a parent on their Done. What this session can't do from where it is (open a thread in another project, press a roadmap button), say in one line, with the link that does it.
 
@@ -41,6 +87,8 @@ End with one line: what was cleared, what was skipped, and what is left that onl
 
 ## Rules
 
+- A catch-up changes nothing. Only the sitting acts, and only on their answers. It never decides for them.
 - A skip is an answer. Don't ask twice in one sitting.
 - Nothing here merges with CI red, pushes to `main` or `next`, or answers a build's question with a guess.
 - If nothing waits on them, say so in one line and stop.
+- Plain words and links. Stage labels and PR numbers only inside links.

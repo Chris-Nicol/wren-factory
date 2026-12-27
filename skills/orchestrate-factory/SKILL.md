@@ -265,7 +265,7 @@ A build runs without the director, and most never need them. When one does, it g
 - **If you are the feature thread.** You handle one parent. Put each ask to the director as Escalations says, with its card. Act on their answer yourself, with the same authority and the same limits as the orchestrator, then tell the orchestrator thread in one line with `message_thread`, so its state file stays true. Don't sweep, don't touch other parents, and don't run scheduled tasks.
 - **Closing it.** When the parent reaches `stage: review`, the feature thread says so in one line ("Released. Press Test on the roadmap when you want to try it.") and resolves itself. The orchestrator clears its `features` entry when the parent closes.
 
-**Status of a feature.** When the director asks how something is going, in any thread of the Wren project, run the **catch-up** skill. It answers from GitHub at the scale they asked about: one feature, one app or everything. Don't run a sweep for it. When they ask what is waiting on them, run **clear-desk**.
+**Status of a feature.** When the director asks how something is going, in any thread of the Wren project, run the **clear-desk** skill. It answers from GitHub at the scale they asked about: one feature, one app or everything. Don't run a sweep for it. When they ask what is waiting on them, the same skill takes them through it in one sitting.
 
 ## Review cap
 
