@@ -131,7 +131,8 @@ section{margin-top:20px}section:first-child{margin-top:0}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
-const safeSrc=u=>/^(https:\/\/|\/_blob\/)/.test(u||'')?u:'';
+/* a page can't load a picture from another site, so the tour's pictures are assets uploaded to this page */
+const safeSrc=u=>/^\/_blob\/[\w-]+$/.test(u||'')?u:'';
 const now=()=>new Date().toISOString();
 let db=null,cm=null,cfg={},tests=[],found=[],dirty=false,timers={};
 const say=t=>{const s=$('say');s.textContent=t||'';s.hidden=!t};

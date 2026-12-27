@@ -2,7 +2,7 @@
 
 A review page is one Claude artefact for one released roadmap item, published from `templates/review/index.html` by the review thread (`skills/test-feature`). The page is the same for every feature. Everything it shows is in the artefact's database.
 
-Publish it with capabilities `db` (no extra rules) and `comments` (`{}`, for the header buttons and for comments on pictures). Never change the HTML to change a review: a new look goes into the template.
+Publish it with capabilities `db` (no extra rules), `comments` (`{}`, for the header buttons and for comments on pictures) and `assets` (`{}`, for the tour's pictures). Never change the HTML to change a review: a new look goes into the template.
 
 ## `meta/config`
 
@@ -15,7 +15,7 @@ Publish it with capabilities `db` (no extra rules) and `comments` (`{}`, for the
 | `parent` | The parent issue's URL |
 | `live` | The live app's address (`https://…`) |
 | `changed` | What changed: one short paragraph, as the director will notice it in the app |
-| `shots` | The tour, in order: `[{ "src", "caption", "kind" }]`. `src` is `https://…` or an uploaded asset's `/_blob/…`. `kind` is `"img"` (the default) or `"video"` |
+| `shots` | The tour, in order: `[{ "src", "caption", "kind" }]`. `src` is the `/_blob/…` address of a picture or recording uploaded to this page as an asset. A page can't load one from another site, so nothing else shows. `kind` is `"img"` (the default) or `"video"` |
 | `state` | `open`, `planning` (Plan fixes pressed, the thread hasn't answered yet), `closing` (Reviewed pressed) or `reviewed` |
 | `planned_at`, `reviewed_at` | ISO times |
 | `plan_thread`, `done_thread` | The comment threads the two buttons write to |

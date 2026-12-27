@@ -25,7 +25,7 @@ If a test thread for the item is already open, link it and open no second one.
 
 Read the parent, each build issue under it, their specs, the merged PRs and each PR's pre-ask review comment (it starts `<!-- wren-review -->`).
 
-Then make the page. It is the same page for every feature: publish `templates/review/index.html` from the latest wren-factory `main`, unchanged, as a new artefact titled `Review: {title}`, with capabilities `db` (no extra rules) and `comments` (`{}`). Never write a page of your own and never edit the template's HTML: it carries the director's design system, the header that stays in view and the buttons. Everything the page shows goes into its database, as `templates/review/SCHEMA.md` in the wren-factory repo sets out. Read that first.
+Then make the page. It is the same page for every feature: publish `templates/review/index.html` from the latest wren-factory `main`, unchanged, as a new artefact titled `Review: {title}`, with capabilities `db` (no extra rules), `comments` (`{}`) and `assets` (`{}`). Never write a page of your own and never edit the template's HTML: it carries the director's design system, the header that stays in view and the buttons. Everything the page shows goes into its database, as `templates/review/SCHEMA.md` in the wren-factory repo sets out. Read that first.
 
 Write `meta/config`, then the tests:
 
