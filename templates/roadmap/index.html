@@ -80,6 +80,8 @@ details[open]>summary.strip::after{transform:rotate(-135deg)}
 .seg button:focus-visible{outline-offset:-3px}
 .linkbtn{min-height:28px;padding:0 2px;border:0;background:none;font-size:12px;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 .linkbtn:hover{color:var(--ink)}
+.go{height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--teal-text);background:none;font-size:12px;line-height:1;font-weight:600;color:var(--teal-text);white-space:nowrap}
+.go:hover{background:var(--teal-wash)}.go:disabled{opacity:.5}
 
 /* the board */
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
@@ -170,7 +172,7 @@ dialog[open]{animation:dlg var(--duration-micro) var(--ease-out)}dialog[open]::b
 @keyframes peek{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}.stat:hover,.sg article:hover,.sync button:hover:not(:disabled){transform:none}}
 @media(max-width:860px){.board{grid-template-columns:minmax(0,1fr);gap:12px}}
-@media(max-width:600px){.topbar{padding-inline:16px}.topbar #appName{display:none}.wrap{padding:12px 12px 56px}.abar{padding:14px}.stats{width:100%;padding:8px 0 0;border-left:0;border-top:1px solid color-mix(in srgb,var(--sky-ink) 18%,transparent)}.stat{flex:1;min-width:0;padding:8px 6px}section{margin-top:12px}.linkbtn,.sync button,.seg button,.ls button{min-height:44px}.tk .edit{width:44px;height:44px;top:0;right:0}.in{font-size:16px;line-height:24px}}
+@media(max-width:600px){.topbar{padding-inline:16px}.topbar #appName{display:none}.wrap{padding:12px 12px 56px}.abar{padding:14px}.stats{width:100%;padding:8px 0 0;border-left:0;border-top:1px solid color-mix(in srgb,var(--sky-ink) 18%,transparent)}.stat{flex:1;min-width:0;padding:8px 6px}section{margin-top:12px}.linkbtn,.go,.sync button,.seg button,.ls button{min-height:44px}.tk .edit{width:44px;height:44px;top:0;right:0}.in{font-size:16px;line-height:24px}}
 </style>
 </head>
 <body>
@@ -226,7 +228,12 @@ const fmt=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Da
 const DEL={idea:'Idea',defining:'Defining',ready:'Ready',building:'Building',review:'Review',shipped:'Shipped'};
 const ORDER=Object.keys(DEL);
 const meter=d=>{const k=ORDER.indexOf(d);if(k<0)return'';return`<div class="prog" aria-label="Issue stage: ${DEL[d]}"><div class="meter">${ORDER.map((o,i)=>`<i class="${i<k?'on':i===k?'cur':''}" title="${DEL[o]}"></i>`).join('')}</div></div>`};
-const chip=x=>{const k=DEL[x.delivery];return (k?`<span class="st" title="Mirrors the issue's stage label">${k}</span>`:'<span class="st off">Not filed</span>')};
+/* Where an item is on its way to shipped. Shaping, building and testing come from the item's phase; ready to test is a filed item whose issue is in review. */
+const canTest=x=>x.delivery==='review'&&!x.done;
+const canStart=x=>!x.done&&!x.phase&&STAGES.includes(x.stage)&&['','idea','defining'].includes(x.delivery||'');
+const PHASE=x=>canTest(x)?(x.phase==='closing'?'Closing':x.phase==='testing'?'Testing':'Ready to test'):x.phase==='building'?'Building':x.phase==='shaping'?'Shaping':'';
+const chip=x=>{const ph=PHASE(x);if(ph)return`<span class="st${x.phase==='shaping'?' off':''}" title="Where this is on its way to shipped">${ph}</span>`;const k=DEL[x.delivery];return (k?`<span class="st" title="Mirrors the issue's stage label">${k}</span>`:'<span class="st off">Not filed</span>')};
+const goBtn=x=>canTest(x)?(x.phase==='closing'?'':(x.phase==='testing'?'':`<button type="button" class="go" data-go="test" aria-label="Test ${esc(x.title||'this ticket')}">Test</button>`)+`<button type="button" class="go" data-go="done" aria-label="${esc(x.title||'This ticket')} is done">Done</button>`):canStart(x)?`<button type="button" class="go" data-go="start" aria-label="Start ${esc(x.title||'this ticket')}">Start</button>`:'';
 const flag=x=>x.needs_chris?'<span class="you">Needs you</span>':'';
 const issueNo=u=>(u.match(/\/(?:issues|pull)\/(\d+)/)||[])[1];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -256,7 +263,7 @@ function ticket(x,i){
     <div class="ft">
       <span class="iss">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${n?'Issue #'+esc(n):'Issue'}</a>`:'<span>No issue yet</span>'}</span>
       <span class="saved" aria-hidden="true">Saved</span>
-      <span class="stw">${chip(x)}</span>
+      <span class="stw">${chip(x)}${goBtn(x)}</span>
     </div></li>`;
 }
 function render(){
@@ -301,6 +308,8 @@ $('board').innerHTML=STAGES.map(s=>`<div class="col" data-stage="${s}" id="col-$
 $('board').addEventListener('click',e=>{
   const t=e.target;
   if(t.closest('[data-a=edit]')){openDlg(t.closest('.tk').dataset.id);return}
+  const g=t.closest('[data-go]');
+  if(g){go(get(g.closest('.tk').dataset.id),g.dataset.go,g);return}
   const add=t.closest('[data-add]');
   if(add){const s=add.dataset.add,id='i'+Date.now().toString(36),x={title:'',detail:'',issue:'',stage:s,done:false,shipped_at:'',rank:maxRank(s)+10,source:'chris'};
     items.push({...x,id});render();db?.doc('items/'+id).set(x).catch(()=>{status.textContent='Could not save the new ticket.'});
@@ -376,6 +385,27 @@ async function askClaude(text,key,anchorEl){
   if(cfg[key]){try{r=await cm.sendToClaude({threadId:cfg[key],text})}catch(e){if(!['reply_limit','not_found','invalid'].includes(e?.code))throw e}}
   if(!r){r=await cm.sendToClaude({anchor:await cm.anchorFor(anchorEl),text});if(db&&r?.threadId)db.doc('meta/config').update({[key]:r.threadId}).catch(()=>{})}
   return true;
+}
+/* Start and Test: the page can't open a thread, so it sends a comment to Claude, and the session that answers opens one in this app's project. The item is marked only once the comment has gone. */
+async function go(x,kind,b){
+  if(!x||b.disabled)return;
+  const name=x.title||'Untitled',u=safeUrl(x.issue),start=kind==='start',done=kind==='done';
+  const text=start
+    ?`Start the idea thread for roadmap item ${x.id}, "${name}"${u?' ('+u+')':''}. Use the start-idea skill, then reply here in one line.`
+    :done?`Done: close roadmap item ${x.id}, "${name}"${u?' ('+u+')':''} as shipped. The director pressed Done on the roadmap. Use the test-feature skill's Done step, then reply here in one line.`
+    :`Start the test thread for roadmap item ${x.id}, "${name}"${u?' ('+u+')':''}. Use the test-feature skill, then reply here in one line.`;
+  b.disabled=true;
+  try{
+    if(!cm?.sendToClaude){status.textContent='Open this roadmap on claude.ai to '+(start?'start':done?'close':'test')+' a ticket.';return}
+    const can=await cm.canSendToClaude();
+    if(can!=='available'){status.textContent=can==='writers_only'?'Only the roadmap\'s editors can ask Claude to do that.':'Claude can\'t take requests from this view right now. Try again shortly.';return}
+    await cm.sendToClaude({anchor:await cm.anchorFor(b.closest('.tk')||b),text});
+    const f=start?{phase:'shaping',started_at:today()}:done?{phase:'closing'}:{phase:'testing'};
+    if(start&&x.stage==='Later'){f.stage='Next';f.rank=maxRank('Next')+10}
+    await save(x,f);seen.delete(x.id);render();
+    status.textContent=start?`Started "${name}". Claude opens its idea thread in this app's project.`:done?`Closing "${name}". It joins Shipped once Claude has closed its issue.`:`Testing "${name}". Claude opens its test thread in this app's project.`;
+  }catch(e){status.textContent=e?.code==='consent_required'?'Allow the page to comment for you, then tap again.':e?.code==='thread_limit'?'This roadmap has too many comment threads. Resolve some, then try again.':'Could not ask Claude. Try again in a minute.'}
+  finally{b.disabled=false}
 }
 $('ls').addEventListener('click',async e=>{
   const b=e.target.closest('[data-strike]');if(!b||!db)return;

@@ -35,6 +35,13 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | --- | --- |
 | `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out; its `savings.py` works out what would bring that down. Its `design.py` notices a change to the design system the apps share and opens an issue in each app that needs it. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
+| `skills/start-idea/` | Runs a roadmap item's idea thread in its app's project, from the item's Start button to an agreed spec handed to the build loop. It opens with a draft, a brainstorm or a grill, whichever suits the idea, and learns which the director prefers. |
+| `skills/test-feature/` | Runs a released roadmap item's test thread in its app's project: a short test plan, then the director's thoughts challenged and sorted into fixes, new roadmap items or nothing, until they say it's done and the parent closes. |
+| `skills/jot/` | Catches a loose idea in any words and puts it on the right roadmap, tidied and merged with what is there. |
+| `skills/tidy-roadmap/` | Weekly, proposes merges, drops and the next three items to start on an app's roadmap. Nothing changes without the director's yes. |
+| `skills/catch-up/` | Says where things stand, for one feature, one app or everything, from GitHub and the roadmaps. |
+| `skills/clear-desk/` | Puts everything that waits on the director in front of them in one sitting, quickest first, each with a recommendation. |
+| `skills/release-tour/` | Shows what a release changed, scaled to its size: words, screenshots or a recorded walkthrough. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |

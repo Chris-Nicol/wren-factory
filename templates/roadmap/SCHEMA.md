@@ -19,6 +19,8 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `rank` | Priority; lower is higher. Page renumbers in steps of 10 |
 | `delivery` | Read-only mirror of the filed issue's stage label: `idea`, `defining`, `ready`, `building`, `review`, `shipped`. For a roadmap parent split into children, the parent's own label. "" when not filed |
 | `needs_chris` | true while the issue has the repo's question label; shown as a pink Needs you flag |
+| `phase` | Where the item is on its way to shipped: `shaping` (its idea thread is open), `building` (agreed and handed to the build loop), `testing` (its test thread is open), `closing` (Done was pressed and its issue is being closed), or "". The page shows a filed item whose `delivery` is `review` as Ready to test, with a Test button |
+| `started_at` | `YYYY-MM-DD` Start was pressed, else "" |
 | `done` | true once shipped |
 | `shipped_at` | `YYYY-MM-DD` when shipped, else "" |
 | `context` | Longer background, shown in the details panel; editable on the page |
@@ -59,15 +61,40 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `merged` | How many PRs were merged in the week |
 | `raised` | List of `{key, cause, title}`, at most three |
 
+## `ways/{item id}` (one doc per idea thread, written by `skills/start-idea`)
+| field | meaning |
+| --- | --- |
+| `kind` | The kind of idea, in a few words: new screen, agent behaviour, data change, tweak |
+| `suggested` | The way in that was suggested: `draft`, `brainstorm` or `grill` |
+| `used` | The way actually used |
+| `switched` | true if the director changed the way part-way |
+| `at` | `YYYY-MM-DD` of the hand-off |
+
+## `tidy/{YYYY-MM-DD}` (one doc per weekly roadmap tidy, London date, written by `skills/tidy-roadmap`)
+| field | meaning |
+| --- | --- |
+| `ran_at` | ISO time the run finished |
+| `proposed` | List of `{key, kind, title}`: `kind` is `merge`, `drop`, `split` or `start` |
+| `accepted` | The keys the director accepted. A refused proposal is never made again |
+| `note` | One line |
+
 ## Who writes what
 - Signal agent (`skills/read-signals`): adds items with `stage: "Suggested"`, `source: "signal"`, and never moves or reorders other items. Adds and updates unstruck `lessons/`, and writes one `runs/` doc per run.
 - Weekly critic (`skills/weekly-critic`): adds at most three items a week with `stage: "Suggested"`, `source: "critic"`, a `key` and a `cause`, and writes one `critic/` doc per run. It never changes another item.
 - The director (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
+- Jot (`skills/jot`): adds an item to Later with `source: "chris"`, or adds to an existing item's `context`. It never moves or starts one.
+- Roadmap tidy (`skills/tidy-roadmap`): on the director's yes only, merges, dismisses, splits and reorders items that nobody has started.
 - Chris (page): promotes, dismisses, drags, edits text, links issues, adds. Status is never set on the page; change it on GitHub or by commenting to Claude.
+- Start button (page): on an item nobody has started. It sends a comment to Claude ("Start the idea thread for roadmap item…"), then sets `phase: "shaping"` and `started_at`, and moves an item in Later to the bottom of Next. The session that answers opens the item's idea thread in the app's project (`skills/start-idea`).
+- Idea thread (`skills/start-idea`): sets `issue` when it files the item's `roadmap` parent. When the first build issue is readied or held, it sets `phase: "building"` and moves the item to the bottom of Now. If the idea is dropped it sets `phase: ""`.
+- Test button (page): on an item whose `delivery` is `review`. It sends a comment to Claude ("Start the test thread for roadmap item…"), then sets `phase: "testing"`. The session that answers opens the item's test thread in the app's project (`skills/test-feature`).
+- Done button (page): beside Test. It sends a comment to Claude ("Done: close roadmap item… as shipped"), then sets `phase: "closing"`. The session that answers closes the parent and marks the item shipped, with no thread (`skills/test-feature`, "Done, with no thread").
+- Test thread (`skills/test-feature`): adds what the director raises as new items in Next with `source: "chris"`. When the director says the feature is done, it closes the parent and sets `done: true`, `shipped_at`, `delivery: "shipped"` and `phase: ""`.
 - Agreeing an item: it is filed as a `roadmap` issue and `issue` is set.
 - Stamping skill (`skills/stamp-roadmap`): publishes the page, writes `meta/config`, seeds one item per open `roadmap` issue in Next, and registers the roadmap.
 - Wren hourly sweep, for each registered roadmap:
   - For items with `issue`, set `delivery` and `needs_chris` from the issue's labels; when it ships also set `done: true` and `shipped_at`.
+  - An item whose parent has a build issue under way moves to Now with `phase: "building"`.
   - An open `roadmap` issue the director opened, with no item, gets one at the bottom of Next with `source: "github"`.
   - An issue closed without shipping moves its item to `Dismissed`.
   - An item the director moved to `Dismissed` whose issue is still open: the sweep closes the issue as not planned, with a one-line comment.
