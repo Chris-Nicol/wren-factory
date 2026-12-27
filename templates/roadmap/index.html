@@ -267,7 +267,7 @@ function render(){
   $('sg').innerHTML=sg.length?sg.map((x,i)=>`<article class="${peek(x.id,i).trim()}" data-id="${esc(x.id)}">
       <button type="button" class="open" data-a="open">${esc(x.title)}</button>${x.detail?`<p class="dd" style="cursor:default">${esc(x.detail)}</p>`:''}
       <div class="acts"><span class="seg" role="group" aria-label="Add to">${STAGES.map(s=>`<button type="button" data-promote="${s}">${s}</button>`).join('')}</span>
-      <button type="button" class="linkbtn" data-a="dismiss">Dismiss</button></div></article>`).join(''):'<p class="empty">Nothing suggested. New findings from the signal agent land here.</p>';
+      <button type="button" class="linkbtn" data-a="dismiss">Dismiss</button></div></article>`).join(''):'<p class="empty">Nothing suggested. New findings from the signal agent and the weekly critic land here.</p>';
   STAGES.forEach(s=>{
     const list=inStage(s),ol=document.querySelector(`.col[data-stage=${s}] ol`);
     document.querySelector(`.col[data-stage=${s}] .n`).textContent=list.length;
@@ -320,7 +320,7 @@ function drawDlg(){
   const x=get(dlgId);if(!x)return dlg.close();
   const sug=x.stage==='Suggested',u=safeUrl(x.issue),n=u&&issueNo(u);
   const srcs=(Array.isArray(x.sources)?x.sources:[]).filter(s=>s&&(s.label||s.url));
-  const by={signal:'the signal agent',chris:'you',wren:'Wren'}[x.source]||'';
+  const by={signal:'the signal agent',critic:'the weekly critic',chris:'you',wren:'Wren'}[x.source]||'';
   dlg.innerHTML=`<div class="dlg-bar ${sug?'hot':x.stage==='Now'?'now':''}"><span>${sug?'Suggested':x.done?'Shipped':esc(x.stage)} · Edit</span><button type="button" data-a="close" aria-label="Close">×</button></div>
   <div class="dlg-body">
     <h2 id="dlgTitle" class="vh">${esc(x.title||'Untitled')}</h2>
