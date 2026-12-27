@@ -71,7 +71,6 @@ section{margin-top:20px}section:first-child{margin-top:0}
 .note{grid-column:1/-1}
 .note label{display:block;font-size:10px;line-height:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-text)}
 .note textarea{display:block;width:100%;min-height:64px;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:14px;line-height:20px;resize:vertical}
-.note small{display:block;margin-top:4px;font-size:12px;line-height:16px;color:var(--ink-2)}
 
 /* found in testing */
 .found{margin-top:12px}
@@ -144,7 +143,7 @@ function testRow(x){
   return `<div class="t" data-id="${esc(x.id)}" data-r="${esc(r)}">
     <div><div class="do">${esc(x.do||'')}</div>${x.see?`<div class="see">${esc(x.see)}</div>`:''}${x.retest&&!r?'<span class="chip">Fixed: try it again</span>':''}${x.was&&!fail?`<div class="was">You said: ${esc(x.was)}</div>`:''}</div>
     <div class="pf" role="group" aria-label="Result"><button type="button" data-set="pass" aria-pressed="${r==='pass'}">Pass</button><button type="button" data-set="fail" aria-pressed="${fail}">Fail</button></div>
-    ${fail?`<div class="note"><label for="n-${esc(x.id)}">What failed</label><textarea id="n-${esc(x.id)}" data-note placeholder="Say what you saw, as roughly as you like.">${esc(x.note||'')}</textarea><small>Saved as you type. It waits until you press Plan fixes.</small></div>`:''}
+    ${fail?`<div class="note"><label for="n-${esc(x.id)}">What failed</label><textarea id="n-${esc(x.id)}" data-note placeholder="Say what you saw, as roughly as you like.">${esc(x.note||'')}</textarea></div>`:''}
   </div>`;
 }
 function render(){
