@@ -22,6 +22,8 @@ At most seven proposals in all, strongest first. Fewer is better. Each is one li
 - **Merge.** Two or more items that are one idea. Name the item that survives and what it gains.
 - **Drop.** An item overtaken by something shipped, against the app's principles, or untouched for eight weeks with no evidence behind it.
 - **Split.** An item that is plainly two.
+- **Rename.** An item whose name breaks the short-name rule (four words and 28 characters at most, naming the thing). Give the new name. The old one goes in `was`.
+- **Wrong column.** An item that isn't where its work is: being built or tested belongs in Now, being shaped or drafted in Next, everything else in Later. Fix these without asking and list them in one line, since the column is a fact and not a choice.
 - **Start next.** Up to three unstarted items, in order. For each: why now (evidence from use, something it unblocks, or a small build with a clear gain), a rough size, and the way in you'd suggest (start-idea, "Choose the way in").
 
 Don't propose reordering for its own sake, and never propose more than three starts: untested and unfinished work is listed first, in one line, so the director sees what already waits.
@@ -33,7 +35,8 @@ Post the proposals as one short message, then ask through the question tool: acc
 - **Merge:** fold the context and sources into the survivor, and move the others to `Dismissed` with a line of context saying where they went. If a merged item has an open issue, close it as not planned with a comment naming the survivor.
 - **Drop:** move it to `Dismissed`.
 - **Split:** add the new item beside the old one.
-- **Start next:** move the items to the top of Next in that order. Never press Start for them.
+- **Rename:** write the new `title` and keep the old one in `was`.
+- **Start next:** move the items to the top of Later in that order, so they are the first the director sees to press Start on. Never press Start for them, and never move one to Next: an item reaches Next when its idea thread opens.
 
 Record the run as `tidy/{YYYY-MM-DD}` in the roadmap's database: `ran_at`, `proposed`, `accepted`, and a one-line `note`. A proposal they refused is never made again: keep its key in the run record and check earlier runs first.
 

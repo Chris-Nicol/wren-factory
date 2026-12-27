@@ -13,10 +13,12 @@ The roadmap's data contract is `templates/roadmap/SCHEMA.md` in the wren-factory
 
 1. **Which app.** From their words, or this project's own app. Ask only if two fit.
 2. **Duplicate?** Read the roadmap's items, open, shipped and dismissed. If one already covers the idea, add the new angle to that item's `context` and say which item. If it was shipped or dismissed, say so and ask whether this is a new take.
-3. **Otherwise add it** to Later, at the bottom: a plain `title` in the roadmap's own style, a one-line `detail`, their own words kept in `context`, `source: "chris"`. One idea per item: split a message that holds two.
+3. **Otherwise add it** to Later, at the bottom: a `title` that is a short name: at most four words and 28 characters, naming the thing itself ("Waiting-for list", "Skill evals"), never a sentence, an instruction or a description, then a one-line `detail` that carries what the name leaves out, their own words kept in `context`, `source: "chris"`. One idea per item: split a message that holds two.
 4. Reply in one line: the title, and where it went. A message that held several ideas gets one line each.
 
-Later is the default. Put it in Next only if they say it matters soon. Never Now, never an issue, never Start.
+Always Later: the columns say where work is, and nobody has started this. If they say it matters soon, put it at the top of Later. Never Next, never Now, never an issue, never Start.
+
+**Challenge the name.** If the director gives a name that breaks the short-name rule, don't store it and don't argue: store your short version, keep theirs in `was`, and show both in the reply ("Added as **Basket reminder email** (you said: send one basket reminder email)"). They can rename it on the page.
 
 ## 2. A moment more, if they have one
 
