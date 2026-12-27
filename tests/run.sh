@@ -469,25 +469,12 @@ check "finish still missing fails" "exit 1 writes 0" "$(finished 3 "" "stage: re
 check "finish build that only asked" $'missing=false\nNothing was pushed' "$(finished gone "" "stage: ready|needs-boss")"
 check "finish GitHub error is not a pass" "exit 1 writes 0" "$(finished down "" "stage: ready")"
 
-# --- mock check ------------------------------------------------------------
-printf 'app: M\ndirector: d\nmock_check:\n  serve: npm run serve:mock\n' > "$WORK/mock.yml"
-out=$("$KIT/config.sh" "$WORK/mock.yml")
-check "config mock serve" "mock_serve=npm run serve:mock" "$out"
-check "config mock url default" "mock_url=http://localhost:4173" "$out"
-check "config mock wait default" "mock_wait=180" "$out"
-out=$(GITHUB_REPOSITORY_OWNER=o "$KIT/config.sh" "$WORK/bare.yml")
-check "config no mock serve" $'mock_serve=\n' "$out"$'\n'
-
-out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c NUMBER=9 GITHUB_REPOSITORY=me/app MOCK_SERVE="npm run x" "$KIT/prompt.sh")
-check "prompt mock step" "## Build to the signed-off mock" "$out"
-check "prompt mock photographs" "## Photograph the \"(mock)\" points" "$out"
-check "prompt mock file" "docs/specs/9-*.mock.html" "$out"
-check "prompt mock tool" "Bash(.wren-kit/kit/mock-check.sh:*)" "$out"
+# --- building to the mock ------------------------------------------------------------
 out=$(APP=A DIRECTOR=d NEEDS=n CHECK=c NUMBER=9 GITHUB_REPOSITORY=me/app "$KIT/prompt.sh")
-check "prompt ports mock markup without serve" "Read the mock file as markup" "$out"
+check "prompt mock step" "## Build to the signed-off mock" "$out"
+check "prompt mock file" "docs/specs/9-*.mock.html" "$out"
+check "prompt ports mock markup" "Read the mock file as markup" "$out"
 check "prompt must-match points" "acceptance criteria marked \"(mock)\"" "$out"
-if [[ "$out" == *"mock-check.sh"* ]]; then check "prompt no photographs without serve" "absent" "present"; else check "prompt no photographs without serve" "" ""; fi
-
 app="$WORK/app"
 mkdir -p "$app/docs/specs"
 cat > "$app/docs/specs/12-week.mock.html" <<'HTML'
@@ -497,60 +484,6 @@ cat > "$app/docs/specs/12-week.mock.html" <<'HTML'
 <section style="width:300px">today, not checked</section>
 </body></html>
 HTML
-find_mock() { (cd "$app" && GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/mock-find.sh"); }
-out=$(TRUSTED=true SERVE=x LABELS=big BODY="Closes #12. Spec docs/specs/12-week.md" find_mock)
-check "find runs" "run=true" "$out"
-check "find mock path" "mock=docs/specs/12-week.mock.html" "$out"
-out=$(TRUSTED=true SERVE=x LABELS="small,stage: review" BODY="Closes #12" find_mock)
-check "find skips small" "small PRs skip" "$out"
-out=$(TRUSTED=true SERVE='' LABELS='' BODY="Closes #12" find_mock)
-check "find skips without serve" "no mock_check.serve" "$out"
-out=$(TRUSTED=false SERVE=x LABELS='' BODY="Closes #12" find_mock)
-check "find skips untrusted" "not a trusted PR" "$out"
-out=$(TRUSTED=true SERVE=x LABELS='' BODY="Closes #13" find_mock)
-check "find no mock" "spec for #13 has no mock file" "$out"
-out=$(TRUSTED=true SERVE=x LABELS='' BODY="Refs #12" find_mock)
-check "find needs a closed issue" "closes no issue" "$out"
-
-out=$(node "$KIT/mock-shoot.cjs" extract "$app/docs/specs/12-week.mock.html" "$WORK/fixture.json")
-check "extract route" "/" "$out"
-check "extract fixture" '"title": "Hello from the fixture"' "$(cat "$WORK/fixture.json")"
-printf '<html><body>no block</body></html>' > "$WORK/bad.mock.html"
-out=$(node "$KIT/mock-shoot.cjs" extract "$WORK/bad.mock.html" "$WORK/x.json" 2>&1)
-check "extract needs the block" 'no <script id="wren-mock">' "$out"
-
-printf 'differences: 2\n## desktop (800px)\n- Title is bold in the mock\n' > "$WORK/findings.md"
-out=$(FINDINGS="$WORK/findings.md" MOCK=docs/specs/12-week.mock.html RUN_URL=https://x DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/mock-post.sh")
-check "post count" "differences=2" "$out"
-check "post headline" "Mock check: 2 differences" "$out"
-check "post marker" "<!-- wren-mock-check -->" "$out"
-check "post details" "Title is bold in the mock" "$out"
-printf 'differences: 0\n## desktop\nMatches.\n' > "$WORK/findings.md"
-out=$(FINDINGS="$WORK/findings.md" DRY_RUN=1 GITHUB_OUTPUT='' "$KIT/mock-post.sh")
-check "post match" "matches the signed-off mock" "$out"
-
-# The whole check, when a browser is available (CI installs one itself).
-if node -e "require('playwright')" >/dev/null 2>&1 && command -v python3 >/dev/null; then
-  cat > "$WORK/serve.py" <<'PY'
-import json, os, http.server
-title = json.load(open(os.environ["WREN_FIXTURE"]))["title"]
-page = f'<!doctype html><html><body style="margin:0"><h1 style="font:16px sans-serif">{title}</h1></body></html>'.encode()
-class H(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(page)
-    def log_message(self, *a): pass
-http.server.HTTPServer(("127.0.0.1", 4189), H).serve_forever()
-PY
-  out=$(cd "$app" && SERVE="python3 -I $WORK/serve.py" URL=http://127.0.0.1:4189 WAIT=20 \
-    "$KIT/mock-check.sh" docs/specs/12-week.mock.html "$WORK/shots" 2>&1)
-  check "check shoots the artboard" "desktop (800px, /): mock-desktop.png vs build-desktop.png" "$out"
-  check "check writes pictures" "build-desktop.png" "$(ls "$WORK/shots")"
-  check "check served the fixture" '"title": "Hello from the fixture"' "$(cat "$WORK/shots/fixture.json")"
-  check "check stops the app" "stopped" "$(curl -fsS http://127.0.0.1:4189 >/dev/null 2>&1 && echo running || echo stopped)"
-else
-  echo "skip: mock-check.sh end to end (no playwright)"
-fi
-
 # --- pre-ask reviewer -------------------------------------------------------
 cat > "$WORK/review.yml" <<'YML'
 app: R
@@ -930,7 +863,7 @@ check "pin to another kit workflow" "changes more than the tag" "$out"
 
 git -C "$prepo" checkout -q -b added "$pbase"
 pins v1.4.0 v1.4.0
-printf '  mock:\n    uses: Owner/kit/.github/workflows/mock-check.yml@v1.4.0\n' >> "$prepo/.github/workflows/ci.yml"
+printf '  review:\n    uses: Owner/kit/.github/workflows/review.yml@v1.4.0\n' >> "$prepo/.github/workflows/ci.yml"
 out=$(pin "$pbase" "$(pcommit)")
 check "pin adds a kit job" "adds or removes lines" "$out"
 
