@@ -19,15 +19,15 @@ Go by their words. Don't ask.
 
 ## 2. What scale
 
-Work it out from where it was asked and what was named. Don't ask unless two readings would give different answers.
+Where it was asked sets the scale, for a catch-up and for the sitting alike. Don't ask.
 
-| Asked | Scale |
+| Asked in | Scale |
 | --- | --- |
-| A feature by name or number, or no name inside that feature's own thread | **Feature** |
-| An app by name, or no name at all inside an app's own project | **App** |
-| No name, in the orchestrator's project or the director's assistant | **Everything** |
+| A feature's own thread (`Idea:`, `Build:` or `Review:` and its name) | **Feature**: that feature only. Say where it stands and what to do next in this thread. |
+| An app's own project, outside a feature thread | **App**: that app's repo and roadmap only. |
+| The orchestrator's project, or the director's assistant | **Everything**: every repo in the factory. |
 
-The sitting takes the same scale: "clear my desk" with no name in the orchestrator's project is every app, and "clear my desk for the planner" is one.
+Never read wider than the place allows. In an app's project nothing from another app appears, even when something there waits on them, and in a feature's thread nothing from another feature does. The director can only widen it in words ("across everything"), and can always narrow it by naming a feature or an app.
 
 ## 3. Catch up
 
@@ -55,7 +55,7 @@ In the director's assistant, or any session that can't read the repos, say what 
 
 ## 4. Gather
 
-Read GitHub, not thread history. The factory is every repo with the topic `wren-factory` (`gh api -X GET search/repositories -f q='user:{director} topic:wren-factory'`). Each repo's `CLAUDE.md` names its labels. Across every repo in scale, list:
+Read GitHub, not thread history. At the scale of everything, the factory is every repo with the topic `wren-factory` (`gh api -X GET search/repositories -f q='user:{director} topic:wren-factory'`). At the scale of an app it is that app's repo and no other, and at the scale of a feature it is that feature's parent and the issues under it. Each repo's `CLAUDE.md` names its labels. Within the scale, list:
 
 - **Questions.** Open issues and PRs with the repo's question label. Take the latest question comment, with its proposed defaults.
 - **PRs the kit held.** Open, green, not a draft, and not one that merges itself: labelled `tests changed`, `settings changed` or `size: big`, or with a review that asks.
@@ -91,4 +91,5 @@ End with one line: what was cleared, what was skipped, and what is left that onl
 - A skip is an answer. Don't ask twice in one sitting.
 - Nothing here merges with CI red, pushes to `main` or `next`, or answers a build's question with a guess.
 - If nothing waits on them, say so in one line and stop.
+- Stay inside the scale of where it was asked: a thread, an app, or everything.
 - Plain words and links. Stage labels and PR numbers only inside links.
