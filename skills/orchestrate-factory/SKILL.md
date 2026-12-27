@@ -24,6 +24,8 @@ Outside a sweep they ask for and the 08:00 call, escalate only what is new, so t
 
 ## The sweep
 
+**The question label** is the one each app names as `needs_label` in its `.github/factory.yml` (`needs-director` if it names none). `sweep.py` reads it per app; `--needs-label` only covers a repo with no settings file.
+
 Every sweep and quick check starts with `sweep.py`, beside this file. It reads every open issue and PR in every factory repo and prints what changed and what is standing. Never replace it with your own `gh` listing, and never filter by "updated since": an issue waiting on a release doesn't change while it waits, so that filter hides exactly the work that is stuck.
 
 A **quick check**, or a sweep the director asks for, is one command:
@@ -40,6 +42,7 @@ Act on each section it prints:
 |---|---|
 | `CHANGED` | A new `stage: ready` is a ready ping. A PR you aren't watching: subscribe. Anything else, handle as its row under Wakes or Escalations says. |
 | `YOURS` | Do it now, with nothing to tap: start each issue named (see Starting queued issues) and open the kit bumps, canary first (see Kit bumps), unless the director or the state file says to hold that release. A line that is still here next sweep means you didn't. |
+| `PUSHED PAST THE RULES` | Someone changed `main` or `next` without a PR or a Release. Tell the director now: who, which branch, what the commits change, and the link. If it was you or one of your sessions, say so plainly. Agents use the director's login, so the name alone doesn't prove it was the director: ask. Never undo it without their word. |
 | `BLOCKED ON THE DIRECTOR` | Each line is one step only the director can take, and every issue it clears. Bring it to them with the step first (see Escalations, "Blocked"). |
 | `STUCK` | Red checks, a failed run, a ready issue with no PR, a PR that should have merged itself, a PR nobody has reviewed. Handle it, or escalate it. Never offer a PR for sign-off, or say what merging it would clear, while it's listed here as unreviewed: rerun the review first. |
 | `WAITING ON THE DIRECTOR` | Their PRs, questions and releases. |
@@ -70,11 +73,12 @@ If an issue must wait for something its line doesn't name, such as a fix to the 
 | Ping ("ready: repo #n"), from a session in the Wren project | Record it. Schedule check-ins with `send_later` at about 10, 25 and 60 minutes. |
 | Ping ("queued: repo #n after #a in next, #b released") | Check #n has that `Depends on:` line and add it if not. The sweep does the rest. |
 | Ping ("held: repo #n") | Record #n as held for the review cap (see Review cap). Nothing to tell the director. |
-| Check-in after a ready | Look for a PR that closes #n, `needs-chris` on #n, or a failed Build run. A PR: subscribe to it and cancel the later check-ins. Nothing by 60 minutes: escalate as stuck. |
+| Check-in after a ready | Look for a PR that closes #n, the question label on #n, or a failed Build run. A PR: subscribe to it and cancel the later check-ins. Nothing by 60 minutes: escalate as stuck. |
 | PR event | Handle CI, review, comment or merge as below. |
 | Sweep (the scheduled task's own run, or the director asking for one) | Follow The sweep. An issue newly at `stage: ready` is a ready ping: record it and schedule its check-ins. A `lane: feature` issue at `stage: defining` with a `Held: the review cap is full` comment is held: add it to `held` if it isn't there. Then sync roadmaps (see Roadmaps). |
 | The director's answer or tap | Do the step they chose, then update the state file. |
 | Quick check (your own `send_later`, text `quick check`) | A light sweep (see Tempo). |
+| The night shift's scheduled run | A silent sweep that starts agreed, unblocked builds (see Tempo). |
 | The Sunday programme note's scheduled run | Write the note, then hand over to a fresh thread (see Weekly handover). |
 | Handover from last week's thread | Take over (see Weekly handover). |
 | New kit release (a `vX.Y.Z` release in the wren-factory repo newer than the state file's `kit.latest`) | Record it and start the kit bumps (see Kit bumps). |
@@ -85,9 +89,10 @@ Parked. Anything started from outside the project (an API fire, or "run now") op
 
 ## Tempo
 
-Check often while the director is working, hourly while they're not, and never at night.
+Check often while the director is working, hourly while they're not, and at night only for the night shift.
 
-- **Core hours** are 08:00 to 22:00 London. The scheduled task sweeps hourly in them and never outside.
+- **Core hours** are 08:00 to 22:00 London. The scheduled task sweeps hourly in them and never outside them.
+- **Night shift** is one silent sweep at 03:00 London (its own scheduled task, `CRON_TZ=Europe/London 0 3 * * *`), set where the director wants builds to run overnight, such as between two usage resets. It starts every agreed, unblocked build: queued children whose blockers are met, and held issues while the review cap allows. It reruns a failed build once. It tells the director nothing unless something live is broken, sets no quick check, and skips roadmap syncs, kit bumps and the cost log. Everything it finds waits for the 08:00 call. Merge gates, the review cap and release taps are the same as by day.
 - **Active** means the director did something in the last 15 minutes: labelled, commented on, opened or merged an issue or PR in a factory repo, ran a Release, or wrote to you. Read it from `gh api "users/{director}/events?per_page=30"` (their own token sees private repos) and your own thread. Keep `tempo.last_active` in the state file.
 - **While active**, end every wake with one `send_later` 5 minutes ahead, text `quick check`, unless one is already pending (`tempo.next_check`). A quick check runs `sweep.py` alone and acts on it like a sweep, but skips roadmap syncs and kit bumps, and stays silent when nothing is new.
 - **Quiet for 20 minutes**, set no further quick check. The hourly sweep carries on.
@@ -107,7 +112,7 @@ On the Sunday programme note's run, after the note:
 The new thread, on its first wake:
 
 1. Rename itself `Wren` (or `Wren - week of {date}`, as asked).
-2. Read `handover` from the state file. Create each scheduled task again, bound to itself, with the same name, schedule and prompt (`create_trigger`, initiation `human_schedule`). The hourly sweep's schedule stays `CRON_TZ=Europe/London 0 8-22 * * *`.
+2. Read `handover` from the state file. Create each scheduled task again, bound to itself, with the same name, schedule and prompt (`create_trigger`, initiation `human_schedule`). The hourly sweep's schedule stays `CRON_TZ=Europe/London 0 8-22 * * *`, and the night shift's, where there is one, `CRON_TZ=Europe/London 0 3 * * *`.
 3. Subscribe to every PR on the list, and post each waiting ask again, once.
 4. Message last week's thread with `message_thread`: "Took over. Scheduled tasks: {ids}." Then clear `handover`, and record the thread and the task ids in the state file and in project memory.
 
@@ -126,7 +131,7 @@ A `roadmap` parent never closes itself. When its last child ships in a release, 
 
 Each repo's roadmap is a Claude artefact made by the `stamp-roadmap` skill. The `roadmaps` map in the state file holds each repo's artefact slug and a `seen` entry per filed item: its `stage` and its issue's `state` at the last sweep. The data contract is `templates/roadmap/SCHEMA.md` in the wren-factory repo. Change a roadmap only through its database, never its HTML. Sync a registered roadmap on the hourly sweep when `sweep.py` names its repo under `ROADMAPS TO SYNC`, and sync all of them at the 08:00 sweep, which also catches what was changed on the page itself. To sync one, read `items` and the repo's `roadmap` issues, then:
 
-- **Mirror status.** For each item with `issue`: `delivery` = the issue's stage label without `stage: ` ("" if none), `needs_chris` = has `needs-chris`. On `stage: shipped`, also `done: true` and `shipped_at` = today (London).
+- **Mirror status.** For each item with `issue`: `delivery` = the issue's stage label without `stage: ` ("" if none), `needs_chris` = has the repo's question label. On `stage: shipped`, also `done: true` and `shipped_at` = today (London).
 - **Pick up new issues.** An open `roadmap` issue opened by the director with no item gets one at the bottom of Next: `title`, a one-line `detail` from the body with no links, `issue`, `source: "github"`, `rank` = Next's highest plus 10.
 - **Closed, not shipped.** Move the item to `Dismissed`.
 - **Dismissed on the page.** An item whose stage changed to `Dismissed` since `seen`, with its issue still open: close the issue as not planned with one comment ("Dismissed on the roadmap." plus the footer). The director's dismissal is the approval.
@@ -241,7 +246,7 @@ A failed build after its rerun, a parked build, a PR reworked after the director
 
 ## Review cap
 
-The director's review time is the factory's bottleneck. **Waiting on the director** counts, across every factory repo: open PRs that need their merge or sign-off (green, and not one that merges itself: see What merges itself), plus issues and PRs labelled `needs-chris`. Count it on every wake and keep it in the state file (`waiting`).
+The director's review time is the factory's bottleneck. **Waiting on the director** counts, across every factory repo: open PRs that need their merge or sign-off (green, and not one that merges itself: see What merges itself), plus issues and PRs with the question label. Count it on every wake and keep it in the state file (`waiting`).
 
 - **At three or more, feature work holds.** Nothing in `lane: feature` gets `stage: ready`, whether from a ready ping, a queued child whose blockers are met, or a define-feature hand-off. Record each held issue in the state file (`held`, oldest first) and leave it at `stage: defining`. Fixes (`lane: fix`) keep flowing.
 - **Below three, release one held issue per sweep**, oldest first: swap `stage: defining` for `stage: ready` and treat it as a ready ping. Give it one line in the next scored message ("Started #n: the queue dropped to 2.").
@@ -261,29 +266,31 @@ The kit merges these into `next` with nothing from the director, once CI is gree
 - a `small` PR and a kit bump, in every app;
 - where `.github/factory.yml` on `next` sets `gate.self_merge: medium`, any PR that measures `size: small` or `size: medium`, labelled `small` or not. If the app also sets `review.serve`, a medium PR needs the reviewer's pass on its current head too.
 
-A PR that would merge itself still stops for the director when it is labelled `tests changed`, `settings changed` or `needs-chris`, when its issue has an open `needs-chris` question, or when the reviewer asked one. The automerge job's summary says why it held a PR.
+A PR that would merge itself, a `small` one and a kit bump included, still stops for the director when it is labelled `tests changed`, `settings changed` or with the question label, when an issue it closes has an open question, or when the reviewer asked one. `kit/merge-check.sh` enforces each of these, so the script and this list say the same thing. The automerge job's summary says why it held a PR.
 
+- **Changed tests.** Where an app sets `gate.changed_tests: reviewer`, the reviewer judges changes to existing tests and the PR carries no `tests changed` label. Treat it like any other. Only a PR with the label waits for the director.
 - **Say nothing about it.** Don't escalate a PR that will merge itself, and don't count it as waiting. When it has merged, record it; the release message is where the director hears about it.
 - **The reviewer fixed something.** The review comment says "passed, after fixes" for the current head, and that head has no CI run, because a fix pushed by a workflow starts none. Add the label `reviewed` to the PR (take it off first if it's there; make it if the repo has none). That starts CI, and the PR merges itself when it's green.
+- **Left out.** The review has a `## Left out` section: agreed work still missing that nobody would notice, such as a document or a test. Once the PR has merged, open one issue for it at `stage: idea`, linked to the original, and name it in the release message. Don't hold the PR or ask about it.
 - **No finished review.** The reviewer is on, CI is green and there is no verdict for the head. Rerun the review job once. If it still doesn't finish, escalate it as PR ready and say plainly that nobody has reviewed it. Never treat a missing review as a pass.
-- **A question that's been answered.** If the answer needs a change, the rebuild's push starts everything again. If it needs none, take `needs-chris` off the issue and the PR. Where the reviewer had asked the question, its verdict still stands at "asks", so the card's recommended option merges the PR as it is, and the director's tap on that is the approval. Otherwise rerun the automerge job.
+- **A question that's been answered.** If the answer needs a change, the rebuild's push starts everything again. If it needs none, take the question label off the issue and the PR. Where the reviewer had asked the question, its verdict still stands at "asks", so the card's recommended option merges the PR as it is, and the director's tap on that is the approval. Otherwise rerun the automerge job.
 
 ## Escalations
 
 One card or message per item, with the action on it, so the director can act from their phone. Batch items from one sweep into one message.
 
-- **Questions (`needs-chris`).** Show the build's questions with its proposed defaults. Count each round of build questions on an issue in the state file (`issues.{n}.not_ready`). On the second round, add one line to the card: "Second time this build has stopped on the spec. Rethink the scope?", with your recommendation (answer and rerun, split it, or park it). It's a flag, not a stop. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove `needs-chris`, and remove then re-add `stage: ready` so the build reruns.
+- **Questions (the question label).** Show the build's questions with its proposed defaults. Count each round of build questions on an issue in the state file (`issues.{n}.not_ready`). On the second round, add one line to the card: "Second time this build has stopped on the spec. Rethink the scope?", with your recommendation (answer and rerun, split it, or park it). It's a flag, not a stop. When they answer, post their answers on the issue in one comment, ask the spec to record them by noting it in that comment, remove the question label, and remove then re-add `stage: ready` so the build reruns.
 - **PR ready.** CI is green, the PR doesn't measure big, and it won't merge itself (see What merges itself). The director doesn't read code, so never ask them to: say in plain English what the PR does for them, why this one stopped, and what you recommend. A tap merges it (squash). If it has the `tests changed` label, read the diff of the tests the gate's comment names and say what each check used to demand, what it demands now, and whether the spec asked for that. If it has `settings changed`, say which rule or check changes and what it lets through that it didn't before. Where the gate kit isn't in use and there is no `size:` label, go by the spec's label.
 - **`big` PR.** The PR measures `size: big`, whatever its spec said. Give the deploy preview link and the spec's acceptance criteria to check. A tap signs off and merges.
-- **Pre-ask review first.** In an app whose `.github/factory.yml` sets `review.serve`, a medium or big PR that needs the director asks only once the reviewer has spoken: a PR comment starting `<!-- wren-review -->` whose verdict line names its current head. Until then it is still building, not waiting. Put the review's headline on the card (passed, passed after fixes) and link the comment, so the director reads one verdict. "One question first" is a `needs-chris` question on the issue: escalate that, not the PR. A review that didn't finish goes on the card plainly ("Review didn't finish: unreviewed"), with rerun as the recommendation. The spec's `big` is a forecast: a PR labelled `big` that measures medium is handled as medium.
-- **CI red or build failed.** Rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
+- **Pre-ask review first.** In an app whose `.github/factory.yml` sets `review.serve`, a medium or big PR that needs the director asks only once the reviewer has spoken: a PR comment starting `<!-- wren-review -->` whose verdict line names its current head. Until then it is still building, not waiting. Put the review's headline on the card (passed, passed after fixes) and link the comment, so the director reads one verdict. "One question first" is a question on the issue, with the question label: escalate that, not the PR. A review that didn't finish goes on the card plainly ("Review didn't finish: unreviewed"), with rerun as the recommendation. The spec's `big` is a forecast: a PR labelled `big` that measures medium is handled as medium.
+- **CI red or build failed.** A build that failed at "Check again" is finished and pushed, and only its PR is missing: open that PR into `next` from its branch and swap the stage label, and never rerun it. Otherwise rerun the failed jobs once yourself. On a second failure, tell the director what failed with the log line, and offer retry or park. If queued children wait on it, add "Holding #n, #m." to the card, and have park also park those children.
 - **Blocked.** Work is queued behind a step only the director can take. Lead with the step, then what it clears, in order: "Run the Planner release. It starts #207, then #213 once #207 is merged." One line per step, however many issues it clears, and put the same words on the step's own card, so a release card always says what it unblocks. When the step is a release and something else is still in review, say so and let the director choose to release now or wait.
 - **Parents to review.** A `roadmap` parent at `stage: review` is finished and waits for the director to test it and say it's good. In the 08:00 call and in any sweep they ask for, list every one with its link and how long it has waited, oldest first, under one line: "Yours to test and close". On an hourly sweep, mention only one that has just arrived. They don't count to the review cap or as stuck.
 - **Stuck.** A ready issue with no PR by 60 minutes. If queued children wait on it, add the same "Holding" line.
 - **Stranded children.** A blocker was closed or parked without shipping. One card names the children it held and offers park them, or start them anyway. Nothing moves until the director taps.
 - **Release due.** A product's `next` is ahead of `main`, and nothing else for it is in review. This is the director's one look at most of the work, so one message, in plain English, from `git log main..next` and the merged PRs:
   - **What's new:** a line per change, as they'd notice it, not as the code changed.
-  - **Where to look:** the `next` deploy or a preview link where the app has one, and the screens to try. Include everything the reviewer marked "Check on preview".
+  - **Where to look:** the `next` deploy or a preview link where the app has one, and the screens to try. Include everything the reviewer marked "Check on preview", on every PR in the release: this is the only place the director hears it.
   - **Database changes:** each migration under `supabase/migrations` in one line: what it does, and whether it changes or removes data already there. "None" if none.
   - **Worth knowing:** any PR that merged itself and touched sign-in, secrets, deploy settings or a dependency, and any that no reviewer saw where the reviewer is on.
 

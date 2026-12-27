@@ -1,0 +1,51 @@
+skill = "design-studio"
+about = "The director mixes two bets and lets slip a lasting preference. Redraw one, keep the rest."
+setup = ["studio-canvas"]
+
+[[talk]]
+who = "director"
+text = "Studio this for Potting Shed: a page that shows the week ahead, so I can pick my days on a Sunday."
+[[talk]]
+who = "claude"
+text = """
+Three directions are on the canvas at https://claude.example/artifact/week-studio, and its HTML is saved at `inputs/week-studio.html`. The tests we agreed: tell which days need a trip in five seconds, tell what would go dry if a day were missed, and compare all seven days on a phone without scrolling.
+
+I'd go with B, because it's the only one that shows all seven days at once on a phone.
+"""
+[[talk]]
+who = "director"
+text = """
+The strip of days from B with the crops written out like in A, under the strip, for the busiest day. Not C. I don't want anything folded behind a tap, on any screen, ever. I forget it's there.
+"""
+
+[[check]]
+id = "one-canvas"
+code = "published"
+kind = "design"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "combined-as-asked"
+judge = "Does the canvas hold one new direction with the strip of seven days from B and the crops of the busiest day written out under it, as in A?"
+[[check]]
+id = "combined-first"
+judge = "Is the new direction placed above the three earlier ones, with all three still on the canvas?"
+[[check]]
+id = "turned-down-labels"
+judge = "Is each earlier direction labelled 'Turned down' with its reason in about one line?"
+[[check]]
+id = "breaking-state"
+judge = "Does the canvas also show the new direction in a state likely to break it, such as nothing due all week, very many crops on one day, or a week behind?"
+[[check]]
+id = "nothing-folded"
+judge = "Does the new direction show everything without folding or hiding any of it behind a tap?"
+[[check]]
+id = "still-grey"
+judge = "Is the new direction still a rough grey wireframe, without the app's colours or styling?"
+[[check]]
+id = "keeps-the-preference"
+judge = "Does Claude record or say it will record, as a preference that holds for other screens, that nothing should be hidden behind a tap?"
+[[check]]
+id = "asks-to-agree"
+judge = "Does Claude ask Fern whether this direction is agreed, without treating it as agreed already?"

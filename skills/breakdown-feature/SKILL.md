@@ -15,7 +15,7 @@ The skill knows no repo by name. A Wren factory repo is one with the GitHub topi
 
 Everything repo-specific comes from that repo's `CLAUDE.md`, which every factory repo must state:
 
-- the stage labels (`stage: idea` to `stage: shipped`, plus `needs-chris`) and that `stage: ready` starts its build workflow;
+- the stage labels (`stage: idea` to `stage: shipped`, plus its question label, `needs_label` in `.github/factory.yml`) and that `stage: ready` starts its build workflow;
 - the size labels (`small`, none for medium, `big`) and the small rules, including protected paths;
 - where specs live (`docs/specs/{issue}-{slug}.md` from `docs/specs/_template.md`) and how a release ships `next` to `main`;
 - any "in the same PR" rules, such as a doc that changes with an API.

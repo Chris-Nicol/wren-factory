@@ -146,7 +146,7 @@ one() { # repo, issue number, output dir
   for pr in $(jq -r --arg repo "$repo" --arg n "$n" '
       [.[] | select(.event == "cross-referenced") | .source.issue
        | select(.pull_request and .repository.full_name == $repo)
-       | select(.body // "" | test("\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? #" + $n + "\\b"; "i"))
+       | select(.body // "" | test("\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+#" + $n + "\\b"; "i"))
        | .number] | unique[]' "$tmp/timeline"); do
     gh api "repos/$repo/pulls/$pr" > "$tmp/pr"
     # A closed PR that never merged isn't how the work landed, and a fork's PR
