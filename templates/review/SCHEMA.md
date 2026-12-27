@@ -2,7 +2,7 @@
 
 A review page is one Claude artefact for one released roadmap item, published from `templates/review/index.html` by the review thread (`skills/test-feature`). The page is the same for every feature. Everything it shows is in the artefact's database.
 
-Publish it with capabilities `db` (no extra rules), `comments` (`{}`, for the header buttons and for comments on pictures) and `assets` (`{}`, for the tour's pictures). Never change the HTML to change a review: a new look goes into the template.
+Publish it with capabilities `db` (no extra rules), `comments` (`{}`, for the header buttons) and `assets` (`{}`, for the tour's pictures). Never change the HTML to change a review: a new look goes into the template.
 
 ## `meta/config`
 
@@ -51,5 +51,5 @@ One thing found in testing, after the fixes have been planned.
 
 ## Who writes what
 
-- **The director, on the page.** Pass and Fail write `result`, `tried_at` and clear `retest`. The note writes `note`. Plan fixes sends a comment to Claude ("Plan fixes for roadmap item…") and sets `state: "planning"`. Reviewed sends one ("Reviewed: close roadmap item… as shipped") and sets `state: "closing"`. Comments on a picture, or anywhere else, are the page's own comments.
+- **The director, on the page.** Pass and Fail write `result`, `tried_at` and clear `retest`. The note writes `note`. Plan fixes sends a comment to Claude ("Plan fixes for roadmap item…") and sets `state: "planning"`. Reviewed sends one ("Reviewed: close roadmap item… as shipped") and sets `state: "closing"`. Feedback on What changed, a picture included, is an ordinary comment on the page: the page has no comment button of its own.
 - **The review thread** (`skills/test-feature`). Writes `meta/config` and the `tests` when it makes the page. Nothing the director marks or writes is acted on until Plan fixes or their word in the thread. Then it writes `found`, sets `state` back to `open`, and keeps each `found` entry's `state` true as its fix moves. Once a fix is live it reopens the tests it answers (`result: ""`, `retest: true`, `note` moved to `was`) and resolves the comments it answers. On Reviewed it sets `state: "reviewed"` and `reviewed_at`.

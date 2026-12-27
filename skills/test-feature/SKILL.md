@@ -45,7 +45,7 @@ The page's two buttons send their comments to whichever session published the pa
 The director tests in their own time, often over days. While they do, **act on nothing**:
 
 - A Fail and its note, on the page.
-- A comment on a picture, or anywhere else on the page.
+- A comment on a picture, on What changed, or anywhere else on the page. They make these with the page's ordinary comments, and one sent to Claude wakes this thread. Being woken is not being asked: read it, note it, and stay silent, in the comment thread and here.
 
 Don't answer them, don't file anything, don't reply to the comments. Half a round of testing is not a brief, and a fix planned from the first note is often wrong by the fifth.
 

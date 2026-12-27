@@ -50,13 +50,11 @@ section{margin-top:20px}section:first-child{margin-top:0}
 .where{margin-top:8px;font-size:12px;line-height:16px;color:var(--ink-2)}
 .empty{margin-top:12px;color:var(--ink-2)}
 
-/* the tour: pictures of what changed. Comment on one to say what's wrong with it. */
+/* the tour: pictures of what changed. The director comments on one with the page's own comments. */
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
 .shot{margin:0;border-radius:var(--r2);background:var(--sub);overflow:hidden}
 .shot img,.shot video{display:block;width:100%;height:auto;background:var(--sub-2)}
-.shot figcaption{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;font-size:12px;line-height:16px;color:var(--ink-2)}
-.shot figcaption span{flex:1}
-.link{padding:0;border:0;background:none;font-size:12px;line-height:16px;font-weight:600;color:var(--teal-text);text-decoration:underline;text-underline-offset:2px}
+.shot figcaption{padding:8px 10px;font-size:12px;line-height:16px;color:var(--ink-2)}
 
 /* a thing to test: what to do, then pass or fail */
 .tests{display:grid;gap:8px;margin-top:12px}
@@ -123,7 +121,7 @@ section{margin-top:20px}section:first-child{margin-top:0}
   <ul class="found" id="found"></ul>
 </section>
 
-<p class="foot">Nothing you mark or write here is acted on until you press Plan fixes, or say so in the review thread. To comment on a picture or anything else on the page, use the page's comments.</p>
+<p class="foot">Nothing you mark or write here is acted on until you press Plan fixes, or say so in the review thread. To say something about a picture or the summary, comment on it as you would on any page.</p>
 </div>
 
 <script>
@@ -187,7 +185,7 @@ function meta(){
   if(w)el.innerHTML=`Try it on the live app: <a href="${esc(w)}" target="_blank" rel="noopener">${esc(w.replace(/^https:\/\//,''))}</a>`;
   const shots=(Array.isArray(cfg.shots)?cfg.shots:[]).filter(s=>safeSrc(s?.src));
   $('shots').hidden=!shots.length;
-  $('shots').innerHTML=shots.map(s=>`<figure class="shot">${s.kind==='video'?`<video src="${esc(safeSrc(s.src))}" controls preload="metadata"></video>`:`<img src="${esc(safeSrc(s.src))}" alt="${esc(s.caption||'Screenshot')}" loading="lazy">`}<figcaption><span>${esc(s.caption||'')}</span><button type="button" class="link" data-comment>Comment</button></figcaption></figure>`).join('');
+  $('shots').innerHTML=shots.map(s=>`<figure class="shot">${s.kind==='video'?`<video src="${esc(safeSrc(s.src))}" controls preload="metadata"></video>`:`<img src="${esc(safeSrc(s.src))}" alt="${esc(s.caption||'Screenshot')}" loading="lazy">`}<figcaption>${esc(s.caption||'')}</figcaption></figure>`).join('');
   head();
 }
 
@@ -198,8 +196,6 @@ async function save(id,f){
   try{await db.doc('tests/'+id).update(f)}catch{say('Could not save. Check you are signed in.')}
 }
 document.addEventListener('click',async e=>{
-  const c=e.target.closest('[data-comment]');
-  if(c){const fig=c.closest('.shot');try{await cm?.openComposer?.({element:fig.querySelector('img,video')||fig})}catch{say('Open this page on claude.ai to comment.')}return}
   const b=e.target.closest('[data-set]');if(!b)return;
   const row=b.closest('.t'),x=tests.find(t=>t.id===row.dataset.id);if(!x)return;
   const v=x.result===b.dataset.set?'':b.dataset.set;
