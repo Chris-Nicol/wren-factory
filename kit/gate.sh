@@ -42,7 +42,9 @@ while IFS=$'\t' read -r added deleted path; do
       sized_lines=$((sized_lines + added + deleted))
     fi
   fi
-done < <(git diff --numstat --no-renames "$BASE...$HEAD")
+# Git quotes a path with a non-ASCII character unless told not to, and a quoted
+# path matches no protected pattern.
+done < <(git -c core.quotePath=false diff --numstat --no-renames "$BASE...$HEAD")
 
 if [ "$files" -eq 0 ]; then
   reasons+=("no changes")
