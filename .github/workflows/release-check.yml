@@ -60,6 +60,17 @@ jobs:
             echo "Only the director releases."
             exit 1
           fi
+      - name: Check the release was started from the default branch
+        # Started from another branch, the run would use that branch's copy of
+        # the app's Release workflow, not the one that is live.
+        env:
+          REF: ${{ github.ref }}
+          LIVE: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$REF" != "$LIVE" ]; then
+            echo "Release was started from ${REF#refs/heads/}. Start it from ${LIVE#refs/heads/}."
+            exit 1
+          fi
       - name: Check main can fast-forward to next
         id: range
         run: |

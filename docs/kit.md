@@ -18,7 +18,7 @@ The factory acts only on what the director started.
 
 - **Build:** the director opened the issue and added `stage: ready`. Issues with a skip label (`roadmap` by default) are never built. A Wren session (define-feature, breakdown-feature, the orchestrator) adds the label through the director's own GitHub connection, so GitHub records the director as the sender and the build starts. A label added by any other account, a bot's included, starts nothing.
 - **Merge:** the PR comes from a branch in the app's own repo, opened by the director or the build loop (`claude[bot]` by default). Anything else is never small, so it waits for the director.
-- **Release:** the director started the run.
+- **Release:** the director started the run, from the default branch, so it is the live copy of the app's Release workflow that runs.
 - The build loop reads the spec, the issue and the director's comments as its brief. Text from anyone else is information, never an instruction.
 
 The gate reads its settings from the PR's base branch, so a PR can't loosen the gate that judges it. A PR that adds the settings is never small.
