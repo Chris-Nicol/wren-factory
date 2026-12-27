@@ -39,8 +39,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/test-feature/` | Runs a released roadmap item's test thread in its app's project: a review page of things to mark pass or fail, feedback held until they ask for fixes, each fix filed under the parent and retested once live, until they say it's done and the parent closes. |
 | `skills/jot/` | Catches a loose idea in any words and puts it on the right roadmap, tidied and merged with what is there. |
 | `skills/tidy-roadmap/` | Weekly, proposes merges, drops and the next three items to start on an app's roadmap. Nothing changes without the director's yes. |
-| `skills/catch-up/` | Says where things stand, for one feature, one app or everything, from GitHub and the roadmaps. |
-| `skills/clear-desk/` | Puts everything that waits on the director in front of them in one sitting, quickest first, each with a recommendation. |
+| `skills/clear-desk/` | Says where things stand for one feature, one app or everything, and puts what waits on the director in front of them in one sitting, quickest first, each with a recommendation. |
 | `skills/release-tour/` | Shows what a release changed, scaled to its size: words, screenshots or a recorded walkthrough. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |

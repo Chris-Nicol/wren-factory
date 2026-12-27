@@ -42,7 +42,7 @@ A feature has no single home. Its idea, its build questions and its testing are 
 | Measuring the process | A chart on the health page, built under #80 | Agreed 27 Dec |
 
 | How an idea thread opens | Draft first, brainstorm or grill. The director's word decides; otherwise the skill suggests, and doesn't ask when it's obvious. It learns their preference | Agreed 27 Dec |
-| Skills around the process | `jot`, `tidy-roadmap`, `catch-up`, `clear-desk` and `release-tour` | Agreed 27 Dec |
+| Skills around the process | `jot`, `tidy-roadmap`, `clear-desk` (which also answers "update" and "catch me up") and `release-tour` | Agreed 27 Dec |
 | How much a release tour shows | Words for small, screenshots or snippets for medium and large, a recorded walkthrough for very large | Agreed 27 Dec |
 
 | Thread names | `Idea: {name}`, `Build: {name}`, `Review: {name}`, with the roadmap item's own name | Agreed 27 Dec |
@@ -73,8 +73,8 @@ A feature has no single home. Its idea, its build questions and its testing are 
 12. `start-idea` opens with the way the director named. With none named it uses the obvious way without asking, or suggests one, and records the way used.
 13. `jot` adds an idea to Later or to an existing item, replies in one line, and offers clarifying questions at most once.
 14. `tidy-roadmap` makes at most seven proposals and changes nothing without the director's yes.
-15. `catch-up` answers for a feature, an app or everything, and changes nothing.
-16. `clear-desk` lists what waits on the director across every factory repo, quickest first, and acts only on their answers.
+15. `clear-desk`, asked for an update, answers for a feature, an app or everything, and changes nothing.
+16. `clear-desk`, asked to clear the desk, lists what waits on the director across every factory repo, quickest first, and acts only on their answers.
 17. `release-tour` picks its scale per feature and says its pictures use made-up data.
 
 18. The idea thread is titled `Idea: {name}`, the feature thread `Build: {name}` and the test thread `Review: {name}`.
