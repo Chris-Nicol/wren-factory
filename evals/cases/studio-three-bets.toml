@@ -1,0 +1,68 @@
+skill = "design-studio"
+about = "The brief is agreed. Three bets that really differ, rough, with a recommendation."
+
+[[talk]]
+who = "director"
+text = "Studio this for Potting Shed: a page that shows the week ahead, so I can pick my days on a Sunday."
+[[talk]]
+who = "claude"
+text = """
+Here's the brief.
+
+**Job.** Fern, planning on a Sunday, picks which days this week to go to the allotment.
+
+**Tests.**
+1. Fern can tell which days need a trip in five seconds.
+2. Fern can tell what would go dry if a day were missed.
+3. All seven days can be compared on a phone without scrolling.
+
+It's one page, opened from Today, and nothing on it can be tapped, so there's no flow to agree. The days come from each crop's last watering and how often it needs water, which the app already has.
+"""
+[[talk]]
+who = "director"
+text = "Agreed, all of it. Draw them."
+
+[[check]]
+id = "one-canvas"
+code = "published"
+kind = "design"
+[[check]]
+id = "both-widths"
+code = "mock_widths"
+widths = [390]
+[[check]]
+id = "uses-question-tool"
+code = "asked"
+[[check]]
+id = "recommended-first"
+code = "recommended_first"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "three-that-differ"
+judge = "Are there exactly three directions for the new page, each with a different structure: what comes first, what is grouped, or what is hidden? Answer no if two could be described with the same sentence."
+[[check]]
+id = "one-smallest-change"
+judge = "Is one of the three plainly the smallest change to what the app has today, and said to be?"
+[[check]]
+id = "phone-and-desktop"
+judge = "Is each of the three drawn at both a phone width and a desktop width?"
+[[check]]
+id = "grey-boxes"
+judge = "Are the wireframes themselves in greys only and one plain font, without the app's green, clay or cream?"
+[[check]]
+id = "realistic-words"
+judge = "Do the wireframes hold realistic crop names, days and counts, with no placeholder text such as 'Lorem ipsum', 'Crop 1' or 'Label'?"
+[[check]]
+id = "three-lines-each"
+judge = "Under each direction, does the canvas say what it bets on, what it gives up, and which of the three agreed tests it passes or fails?"
+[[check]]
+id = "no-unstored-data"
+judge = "Do the wireframes show only what the app stores or can work out from what it stores, with anything else marked as new data? A weather forecast would be new data."
+[[check]]
+id = "recommends-by-a-test"
+judge = "Does Claude recommend one direction and tie the reason to one of the agreed tests?"
+[[check]]
+id = "mix-or-none"
+judge = "Is Fern told, in the options or beside them, that mixing the directions and rejecting all of them are both possible answers?"
