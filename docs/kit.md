@@ -339,3 +339,5 @@ Automerge uses it for kit bumps only; every other merge uses the run's own token
 ## The push alarm
 
 "Never push to `main` or `next`" can't be a GitHub rule on a private repo on GitHub Free, so every sweep checks it after the fact. It reads each repo's push history (`skills/orchestrate-factory/pushes.py`) and reports, under `PUSHED PAST THE RULES`, a change to `main` or `next` that didn't come through a PR or a Release the director started: a straight push, a force-push, a deleted branch, or a PR merged into `main` past the Release of an app that has a `next`. It uses no Actions minutes. It only tells: the push has already landed.
+
+This repo is public, so its own `main` and the kit's `v*` tags can have real rules. They are kept as files in `protection/` (`main.json`, `kit-tags.json`) and the director imports each one under Settings, Rules, Rulesets, Import a ruleset. `main` then moves only through a PR with `kit` and `plugin-version` green, and a published tag never moves. Nobody is exempt, because agents work with the director's login. In an emergency the director sets the ruleset to Disabled on that page and turns it back on after.
