@@ -15,7 +15,7 @@
 #
 # Environment: PR, HEAD_SHA (the commit the checks ran on), SMALL and MERGES
 # (the gate's outputs), SIZE (its measured size), TESTS_CHANGED (tests.sh),
-# KIT_BUMP, SELF_MERGE, REVIEW_ON (the app's review.serve, empty when off),
+# ASKS (ask.sh), KIT_BUMP, SELF_MERGE, REVIEW_ON (the app's review.serve, empty when off),
 # NEEDS (the director's label), GH_TOKEN and GITHUB_REPOSITORY. The job needs
 # issues: read. Prints ok=true|false and reason (also to GITHUB_OUTPUT).
 # Always exits 0.
@@ -51,7 +51,10 @@ for n in $issues; do
 done
 
 if [ "${KIT_BUMP:-}" = "true" ]; then finish true "kit bump"; fi
-if [ "${SMALL:-}" = "true" ] && has "$pr" small; then finish true "small"; fi
+# Measured again in this job, so a label the gate failed to apply can't let a
+# change to the rules or to existing tests through.
+if [ "${ASKS:-}" = "true" ]; then finish false "it changes the factory's rules or checks"; fi
+if [ "${SMALL:-}" = "true" ] && [ "${TESTS_CHANGED:-}" != "true" ] && has "$pr" small; then finish true "small"; fi
 if [ "${MERGES:-}" != "true" ] || [ "${SELF_MERGE:-}" != "medium" ]; then
   finish false "the gate says this one waits for the director"
 fi

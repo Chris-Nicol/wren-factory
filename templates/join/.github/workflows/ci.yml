@@ -35,6 +35,7 @@ jobs:
     needs: [app, gate]
     if: >-
       !cancelled()
+      && needs.gate.result == 'success'
       && needs.app.result == 'success'
     uses: {{kit}}/.github/workflows/automerge.yml@{{tag}}
     with:

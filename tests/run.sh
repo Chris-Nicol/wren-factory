@@ -168,6 +168,16 @@ git -C "$repo" checkout -q small
 out=$(gate "$base" "$(git -C "$repo" rev-parse small)")
 check "size small" "size=small" "$out"
 
+# Git's own default quotes a non-ASCII path, which GitHub's runners use. The
+# gate must still see it as protected.
+quoted() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.quotePath GIT_CONFIG_VALUE_0=true "$@"; }
+git -C "$repo" checkout -q -b prot-unicode "$base"
+mkdir -p "$repo/supabase" && echo x > "$repo/supabase/migración.sql"
+head=$(commit)
+out=$(quoted gate "$base" "$head")
+check "gate protects a non-ASCII path" "touches supabase/migración.sql" "$out"
+check "gate non-ASCII protected path is not small" "small=false" "$out"
+
 # --- tests.sh --------------------------------------------------------------
 git -C "$repo" checkout -q -b with-tests "$base"
 mkdir -p "$repo/src/__tests__" "$repo/supabase/tests"
@@ -194,6 +204,13 @@ check "tests no repeat comment" $'comment=
 ' "$out"$'
 '
 check "tests still changed when labelled" "changed=true" "$out"
+
+git -C "$repo" checkout -q -b tests-unicode "$tbase"
+mkdir -p "$repo/tests" && echo a > "$repo/tests/café.ts"
+ubase=$(commit)
+echo x >> "$repo/tests/café.ts"
+out=$(quoted tg "$ubase" "$(commit)")
+check "tests sees a changed test with a non-ASCII name" "tests=tests/café.ts" "$out"
 
 git -C "$repo" checkout -q -b tests-rename "$tbase"
 git -C "$repo" mv src/b.spec.ts src/b2.spec.ts
@@ -312,7 +329,7 @@ check "merge waits on the gate" "ok=false" "$(mc MERGES=false)"
 check "merge never by default" "ok=false" "$(mc SELF_MERGE=small)"
 check "merge kit bump" "reason=kit bump" "$(mc KIT_BUMP=true MERGES='')"
 # The small path and a kit bump get the same last look as everything else.
-small() { mc SMALL=true SELF_MERGE=small MERGES='' REVIEW_ON=''; }
+small() { mc SMALL=true SELF_MERGE=small MERGES='' REVIEW_ON='' "$@"; }
 check "merge small needs its label now" "ok=false" "$(small)"
 pull "$sha1" small
 check "merge small on the gate's word" $'ok=true\nreason=small' "$(small)"
@@ -328,6 +345,11 @@ pull "$sha2" small
 check "merge small holds when the branch moved" "the branch moved to bbbbbbb" "$(small)"
 jq -n --arg sha "$sha1" '{draft:true, head:{sha:$sha}, body:"Closes #3", labels:[{name:"small"}]}' | gapi pulls_7
 check "merge small holds on a draft" "the PR is a draft" "$(small)"
+pull "$sha1" small
+check "merge small holds when it changes existing tests" "ok=false" "$(small TESTS_CHANGED=true)"
+check "merge small holds when it changes the rules" "it changes the factory's rules or checks" "$(small ASKS=true)"
+check "merge medium holds when it changes the rules" "it changes the factory's rules or checks" "$(mc ASKS=true)"
+check "merge kit bump is not held by its own pins" "reason=kit bump" "$(mc KIT_BUMP=true MERGES='' ASKS=false)"
 jq -n --arg sha "$sha1" '{draft:false, head:{sha:$sha}, body:"Closes #3", labels:[{name:"small"},{name:"needs-boss"}]}' | gapi pulls_7
 check "merge small holds on its own question" "the PR is labelled needs-boss" "$(small)"
 check "merge kit bump holds on a question" "the PR is labelled needs-boss" "$(mc KIT_BUMP=true MERGES='')"
@@ -821,7 +843,8 @@ check "pin judged by another kit says so" "runs from other" "$out"
 git -C "$prepo" checkout -q -b partial "$pbase"
 pins v1.4.0 v1.3.0
 out=$(pin "$pbase" "$(pcommit)")
-check "pin partial bump of one version" "kit_bump=true" "$out"
+check "pin partial bump leaves a workflow behind" "leaves other kit workflows on v1.3.0" "$out"
+check "pin partial bump is no kit bump" "kit_bump=false" "$out"
 
 git -C "$prepo" checkout -q -b unpublished "$pbase"
 pins v1.5.0 v1.5.0
@@ -996,6 +1019,27 @@ out=$(metrics 2026-12-20T00:00:00Z); code=$?
 check "metrics names a miss" "Not read: o/app#1" "$out"
 check "metrics exits 1 on a miss" "1" "$code"
 check "metrics keeps the old record on a miss" '["2026-12-18T00:00:00Z",[9]]' "$(m '[.updated_at, .issues["o/app#1"].prs]')"
+
+# --- kit-version.sh ----------------------------------------------------------
+kv="$WORK/kitver"
+git init -q -b main "$kv"
+mkdir -p "$kv/kit" "$kv/.github/workflows" "$kv/docs"
+echo 1.2.0 > "$kv/kit/VERSION"; echo a > "$kv/kit/a.sh"; echo d > "$kv/docs/kit.md"
+printf 'on:\n  workflow_call:\n' > "$kv/.github/workflows/gate.yml"
+printf 'on:\n  pull_request:\n' > "$kv/.github/workflows/test.yml"
+kcommit() { git -C "$kv" add -A && git -C "$kv" -c user.email=t@t -c user.name=t commit -q -m change && git -C "$kv" rev-parse HEAD; }
+kbase=$(kcommit)
+kver() { # a change, run inside the scratch repo
+  git -C "$kv" checkout -q -B try "$kbase"
+  (cd "$kv" && eval "$1")
+  (cd "$kv" && "$KIT/../tests/kit-version.sh" "$kbase" "$(kcommit)" 2>&1; echo "exit $?")
+}
+check "kit version: docs and own workflows need none" "exit 0" "$(kver 'echo x >> docs/kit.md; echo x >> .github/workflows/test.yml')"
+check "kit version: a script change needs it" "exit 1" "$(kver 'echo x >> kit/a.sh')"
+check "kit version: a shared workflow needs it" ".github/workflows/gate.yml" "$(kver 'echo x >> .github/workflows/gate.yml')"
+check "kit version: a deleted shared workflow needs it" "exit 1" "$(kver 'rm .github/workflows/gate.yml')"
+check "kit version: raised" "Kit version 1.2.0 to 1.2.1" "$(kver 'echo x >> kit/a.sh; echo 1.2.1 > kit/VERSION')"
+check "kit version: lowered is not raised" "exit 1" "$(kver 'echo x >> kit/a.sh; echo 1.1.9 > kit/VERSION')"
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -18,7 +18,7 @@ The factory acts only on what the director started.
 
 - **Build:** the director opened the issue and added `stage: ready`. Issues with a skip label (`roadmap` by default) are never built. A Wren session (define-feature, breakdown-feature, the orchestrator) adds the label through the director's own GitHub connection, so GitHub records the director as the sender and the build starts. A label added by any other account, a bot's included, starts nothing.
 - **Merge:** the PR comes from a branch in the app's own repo, opened by the director or the build loop (`claude[bot]` by default). Anything else is never small, so it waits for the director.
-- **Release:** the director started the run.
+- **Release:** the director started the run, from the default branch, so it is the live copy of the app's Release workflow that runs.
 - The build loop reads the spec, the issue and the director's comments as its brief. Text from anyone else is information, never an instruction.
 
 The gate reads its settings from the PR's base branch, so a PR can't loosen the gate that judges it. A PR that adds the settings is never small.
@@ -153,6 +153,7 @@ Before a PR goes into `next`, one fresh agent checks it. It is never the builder
     needs: [app, gate]                     # the app's checks and the gate
     if: >-
       !cancelled()
+      && needs.gate.result == 'success'
       && needs.app.result == 'success'
       && needs.gate.result == 'success'
     uses: Chris-Nicol/wren-factory/.github/workflows/review.yml@v1.7.2
@@ -226,7 +227,7 @@ CI keeps the app's own jobs and adds two:
       id-token: write
 ```
 
-Automerge reads the reviewer's verdict from its comment, so don't add a condition on the review job's result: a skipped or failed review holds only the PRs that needed one.
+`!cancelled()` lets a job run after one it needs has failed, so name every check that must pass, the gate included. Automerge reads the reviewer's verdict from its comment, so don't add a condition on the review job's result: a skipped or failed review holds only the PRs that needed one.
 
 Release wraps the app's own steps:
 
@@ -310,7 +311,7 @@ Moving an app to a new kit release is a PR in the app that changes only the tag.
 
 - it changes only files under `.github/workflows/`;
 - every line it changes is a `uses: <kit repo>/.github/workflows/<name>.yml@vX.Y.Z` line, and only its tag moves;
-- every tag moves up, to one and the same version;
+- every tag moves up, to one and the same version, and no kit workflow the app calls is left on another;
 - that version is a published release of the kit (not a draft or prerelease), and it is the release judging the PR. On a PR, the app's CI runs the kit at the new tag, so the release being moved to is the one that checks the move.
 
 The PR must still come from the director or the build loop, on a branch in the app's repo, into `next`. Anything else under `.github/`, including a new kit job or a changed input, stays protected and waits for the director. The director approves every kit change once, here, when they merge its PR.
@@ -334,3 +335,9 @@ Automerge uses it for kit bumps only; every other merge uses the run's own token
 - A PR that changes `skills/`, `kit/`, `templates/` or `.claude-plugin/` also raises `version` in `.claude-plugin/plugin.json`, so the plugin's Update button picks it up. CI fails the PR until it does.
 - After the new tag is out, Wren opens a kit bump in one app first, the canary, and lets it merge itself. Once that app's CI on `next` and its next build run green, Wren opens the bumps in the rest, which merge themselves too. A major version changes callers, so its bumps aren't pin-only and wait for the director.
 - `tests/run.sh` tests the scripts; CI here also runs shellcheck and actionlint.
+
+## The push alarm
+
+"Never push to `main` or `next`" can't be a GitHub rule on a private repo on GitHub Free, so every sweep checks it after the fact. It reads each repo's push history (`skills/orchestrate-factory/pushes.py`) and reports, under `PUSHED PAST THE RULES`, a change to `main` or `next` that didn't come through a PR or a Release the director started: a straight push, a force-push, a deleted branch, or a PR merged into `main` past the Release of an app that has a `next`. It uses no Actions minutes. It only tells: the push has already landed.
+
+This repo is public, so its own `main` and the kit's `v*` tags can have real rules. They are kept as files in `protection/` (`main.json`, `kit-tags.json`) and the director imports each one under Settings, Rules, Rulesets, Import a ruleset. `main` then moves only through a PR with `kit` and `plugin-version` green, and a published tag never moves. Nobody is exempt, because agents work with the director's login. In an emergency the director sets the ruleset to Disabled on that page and turns it back on after.

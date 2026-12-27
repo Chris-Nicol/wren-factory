@@ -152,6 +152,10 @@ class Workflows(unittest.TestCase):
         self.assertEqual(self.gaps(self.CI, line, "", medium), [f"{self.CI}: job `automerge`: doesn't pass `merges`"])
         self.assertEqual(self.gaps(self.CI, line, ""), [])
 
+    def test_automerge_that_ignores_a_failed_gate(self):
+        self.assertIn("runs even when `gate` failed",
+                      self.gaps(self.CI, "      && needs.gate.result == 'success'\n", "")[0])
+
     def test_the_reviewer_judging_tests_needs_the_reviewer(self):
         self.assertIn("needs `gate.self_merge: medium` and `review.serve`",
                       self.gaps(join.FACTORY, "max_files: 5", "max_files: 5\n  changed_tests: reviewer")[0])

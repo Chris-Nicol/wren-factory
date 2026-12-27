@@ -234,6 +234,11 @@ def job_gaps(kind, job, on, top, jobs, settings, kit):
         own = [n for n in needs if kit.lower() not in str((jobs.get(n) or {}).get("uses", "")).lower()]
         if not own:
             gaps.append("waits for none of the app's own checks")
+        # `!cancelled()` runs the job even after a job it needs has failed.
+        if "cancelled()" in str(job.get("if", "")):
+            for n in needs:
+                if "/gate.yml@" in str((jobs.get(n) or {}).get("uses", "")) and f"needs.{n}.result" not in job["if"]:
+                    gaps.append(f"runs even when `{n}` failed: add `needs.{n}.result == 'success'` to its `if`")
         if (settings.get("review") or {}).get("serve"):
             reviews = [n for n, j in jobs.items() if "/review.yml@" in str((j or {}).get("uses", ""))]
             if reviews and not set(reviews) & set(needs):
