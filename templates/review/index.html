@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Review</title>
-<meta name="claude:search" content="A review page for one released feature, in the Daybreak style: a sticky header with the feature's name, a one-line summary, how many checks are done, and two buttons, Plan fixes and Reviewed. Below it, what changed with screenshots, then two lists of things to test, each with Pass and Fail buttons and a note for what failed, and a list of what was found in testing. Similar to a test plan, a QA checklist or a sign-off sheet.">
+<meta name="claude:search" content="A review page for one released feature, in the Daybreak style: a sticky header with the feature's name, a two or three line summary, how many checks are done, and two buttons, Plan fixes and Reviewed. Below it, what changed with screenshots, then two lists of things to test, each with Pass and Fail buttons and a note for what failed, and a list of what was found in testing. Similar to a test plan, a QA checklist or a sign-off sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -25,15 +25,15 @@ a{color:var(--teal-text)}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 
 /* the header stays put while the lists scroll under it */
-.topbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:56px;padding:8px max(24px,calc((100% - 912px)/2));background:var(--sf);border-bottom:1px solid var(--line)}
-.topbar svg{width:36px;height:24px;flex:none}
-.who{flex:1 1 220px}
+.topbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 20px;min-height:56px;padding:14px max(24px,calc((100% - 912px)/2));background:var(--sf);border-bottom:1px solid var(--line)}
+.topbar svg{width:36px;height:24px;flex:none;margin-top:16px}
+.who{flex:1 1 320px}
 .who .eyebrow{font-size:10px;line-height:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-text)}
-.who h1{font-size:15px;line-height:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who p{font-size:12px;line-height:16px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tally{font-size:12px;line-height:16px;color:var(--ink-2);white-space:nowrap}
+.who h1{margin-top:2px;font-size:18px;line-height:24px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who p{margin-top:4px;max-width:68ch;font-size:14px;line-height:20px;color:var(--ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.tally{align-self:center;font-size:12px;line-height:16px;color:var(--ink-2);white-space:nowrap}
 .tally b{font-weight:700;color:var(--ink)}.tally .bad{color:var(--pink-text);font-weight:600}
-.acts{display:flex;gap:8px}
+.acts{display:flex;gap:8px;align-self:center}
 .btn{min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:13px;font-weight:600;white-space:nowrap;transition:transform var(--duration-hover) var(--ease-out),box-shadow var(--duration-hover) var(--ease-out)}
 .btn.primary{border-color:transparent;background:var(--teal);color:var(--on-teal)}
 .btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--float)}

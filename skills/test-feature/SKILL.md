@@ -29,7 +29,7 @@ Then make the page. It is the same page for every feature: publish `templates/re
 
 Write `meta/config`, then the tests:
 
-1. **The header.** `title` is the item's name. `summary` is one line of twelve words at most saying what the feature is, not the item's whole description. Count the words.
+1. **The header.** `title` is the item's name. `summary` is two or three lines, 45 words at most, saying what the feature is and what it is for: shorter than the item's description, and written for someone about to test it. Count the words.
 2. **What changed** (`changed`). One short, clear paragraph, as the director will notice it in the app. No file names, no PR numbers. With it, this feature's part of the release tour (the **release-tour** skill, "One feature") as `shots`: nothing for a small change, screenshots or snippets for a medium or large one, the recorded walkthrough for a very large one. Upload each picture to the page as an asset.
 3. **Things to test: a machine couldn't** (`group: "machine"`). What the reviewer and the tests had no way to see. It checked every acceptance criterion on the built app with made-up data, so don't repeat those. Look for: the director's real data, including the odd and the empty cases they really have; anything the review marked "Check on preview"; steps that cross into another app, an agent or a device; and how it holds up in the real flow of their day.
 4. **Things to test: design watch-outs** (`group: "design"`). The UX and design changes they should sign off: each screen or state that looks or behaves differently, anywhere the build departed from the mock, and each judgement call a design-challenge or the reviewer's design hat left for them.

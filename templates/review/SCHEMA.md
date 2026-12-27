@@ -9,7 +9,7 @@ Publish it with capabilities `db` (no extra rules), `comments` (`{}`, for the he
 | Field | What |
 | --- | --- |
 | `title` | The roadmap item's name. The header shows it, and the page is titled `Review: {title}` |
-| `summary` | The header's one line under the name: twelve words at most, what the feature is |
+| `summary` | The header's summary under the name: two or three lines, 45 words at most, saying what the feature is and what it is for. The page cuts it off after three lines |
 | `app` | The repo name |
 | `item` | The roadmap item's id |
 | `parent` | The parent issue's URL |
