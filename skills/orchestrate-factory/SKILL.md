@@ -308,6 +308,8 @@ One card or message per item, with the action on it, so the director can act fro
   - **Database changes:** each migration under `supabase/migrations` in one line: what it does, and whether it changes or removes data already there. "None" if none.
   - **Worth knowing:** any PR that merged itself and touched sign-in, secrets, deploy settings or a dependency, and any that no reviewer saw where the reviewer is on.
 
+  - **What it calls is live:** a product whose code calls another product's functions (a tool server that calls an app's functions, say) is released only once each function it calls, and the tables behind them, are on that product's `main`. Check with `git diff --name-only main..next` in the other repo: if any of them is still only on `next`, propose that release first and hold this one. For example, a tool server once went out with tools for a waiting list whose function and table were still on the app's `next`, so every call to them failed until the app was released.
+
   A tap dispatches the Release workflow. Propose at most once a day per product: if it has already gone live today, hold the message, and any step that waits on that release, until tomorrow. Two exceptions: an urgent fix, which the message names as the reason, and the director asking for another.
 - **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers.
 
