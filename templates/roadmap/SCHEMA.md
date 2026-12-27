@@ -8,6 +8,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 - `refresh_thread`: the comment thread the Refresh button reuses. Set by the page
 - `synced_at`: ISO time of the sweep's last sync of this roadmap, shown as "Last synced"
 - `lessons_thread`: the comment thread a lesson strike reuses. Set by the page
+- `value_check`: true once the app's weekly value check is set up, so Wren expects its runs
 
 ## `items/{id}` (one doc per item)
 | field | meaning |
@@ -25,6 +26,11 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `sources` | Evidence: list of `{label, url?, note?}` |
 | `found_at` | `YYYY-MM-DD` a suggestion was found |
 | `source` | Who added it: `chris`, `signal`, `wren`, or `github` for an issue the sweep or the stamping skill picked up |
+| `value` | Whether it gets used, from the weekly value check two weeks after it ships: `used`, `unused` or `unclear`. Missing until checked |
+| `value_note` | One sentence behind the mark, with the count and dates |
+| `value_checked_at` | `YYYY-MM-DD` it was marked |
+| `value_again_at` | `YYYY-MM-DD` of an unclear item's one second look, else "" |
+| `value_sources` | Evidence for the mark: list of `{label, url?, note?}` |
 
 ## `lessons/{key}` (one doc per lesson, from a signal lens)
 | field | meaning |
@@ -47,8 +53,17 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `lessons_added`, `lessons_updated` | Lesson keys |
 | `lenses` | Map of lens name to a one-line outcome |
 
+## `value_checks/{YYYY-MM-DD}` (one doc per weekly value check, London date)
+| field | meaning |
+| --- | --- |
+| `ran_at` | ISO time the check finished |
+| `result` | `ok` or `failed` |
+| `note` | One line: what it marked, when the next item is due, any source that isn't recording, or the failed step and error |
+| `used`, `unused`, `unclear` | Ids of the items marked in this run |
+
 ## Who writes what
 - Signal agent (`skills/read-signals`): adds items with `stage: "Suggested"`, `source: "signal"`, and never moves or reorders other items. Adds and updates unstruck `lessons/`, and writes one `runs/` doc per run.
+- Value check (`skills/value-check`): sets the `value` fields of shipped items and writes one `value_checks/` doc per run. It changes nothing else on an item.
 - The director (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
 - Chris (page): promotes, dismisses, drags, edits text, links issues, adds. Status is never set on the page; change it on GitHub or by commenting to Claude.
 - Agreeing an item: it is filed as a `roadmap` issue and `issue` is set.
@@ -60,7 +75,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
   - An item the director moved to `Dismissed` whose issue is still open: the sweep closes the issue as not planned, with a one-line comment.
   - An issue reopened since the last sweep moves its item back to the bottom of Next.
   - Every sync ends by setting `meta/config.synced_at`.
-- Wren's Sunday programme note: reads each roadmap's latest `runs/` doc and the lessons added that day. It writes nothing here.
+- Wren's Sunday programme note: reads each roadmap's latest `runs/` and `value_checks/` docs and the lessons added that day. It writes nothing here.
 - Refresh button: sends a comment to Claude on the page ("Refresh this roadmap from GitHub…"). The session that answers runs the sweep's roadmap sync for this roadmap only and replies in one line.
 - A comment sent to Claude on the artefact wakes the app's project, which edits items here.
 

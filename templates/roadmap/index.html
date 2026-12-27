@@ -119,6 +119,9 @@ body.dnd{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tk[data-d=idea] .meter i.cur,.tk[data-d=defining] .meter i.cur{background:var(--ink-2)}
 .tk[data-d=review] .meter i.cur,.tk[data-d=building] .meter i.cur{animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45}}
+.val{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;line-height:1;font-weight:600;white-space:nowrap}
+.val.used{background:var(--teal-wash);color:var(--teal-text)}.val.unused{background:var(--sub-2);color:var(--ink)}.val.unclear{box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);font-weight:500}
+.ship .vn{display:block;font-size:13px;line-height:19px;color:var(--ink-2)}
 .saved{font-size:12px;color:var(--teal-text);opacity:0;transition:opacity var(--duration-hover)}.saved.on{opacity:1}
 .pen{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:var(--r1);background:none;color:var(--ink-2);vertical-align:middle;transition:color var(--duration-hover),background var(--duration-hover)}
 .pen:hover{color:var(--ink);background:var(--sub-2)}
@@ -206,6 +209,7 @@ dialog[open]{animation:dlg var(--duration-micro) var(--ease-out)}dialog[open]::b
 <section class="card">
   <details id="shWrap">
     <summary class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.5 2.5L16 9.5"/></svg><span>Shipped <span class="n" id="shN">0</span></span></summary>
+    <p class="runline" id="valLine" hidden></p>
     <ul class="ship" id="ship"></ul>
   </details>
 </section>
@@ -228,6 +232,9 @@ const ORDER=Object.keys(DEL);
 const meter=d=>{const k=ORDER.indexOf(d);if(k<0)return'';return`<div class="prog" aria-label="Issue stage: ${DEL[d]}"><div class="meter">${ORDER.map((o,i)=>`<i class="${i<k?'on':i===k?'cur':''}" title="${DEL[o]}"></i>`).join('')}</div></div>`};
 const chip=x=>{const k=DEL[x.delivery];return (k?`<span class="st" title="Mirrors the issue's stage label">${k}</span>`:'<span class="st off">Not filed</span>')};
 const flag=x=>x.needs_chris?'<span class="you">Needs you</span>':'';
+/* Value: whether a shipped item gets used, marked by the app's weekly value check. */
+const VAL={used:'Used',unused:'Unused',unclear:'Unclear'};
+const val=x=>Object.hasOwn(VAL,x.value??'')?`<span class="val ${x.value}" title="From the weekly value check">${VAL[x.value]}</span>`:'';
 const issueNo=u=>(u.match(/\/(?:issues|pull)\/(\d+)/)||[])[1];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let items=[],db=null,editing=null,pending=false,seen=new Set(),first=true,timers={};
@@ -274,7 +281,7 @@ function render(){
     ol.innerHTML=list.map(ticket).join('');
   });
   const sh=shipped();$('shN').textContent=sh.length;
-  $('ship').innerHTML=sh.length?sh.map((x,i)=>{const u=safeUrl(x.issue);return`<li class="${peek(x.id,i).trim()}" data-id="${esc(x.id)}"><span class="when">${esc(fmt(x.shipped_at))}</span><span class="nm">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}</span></li>`}).join(''):'<li><span class="nm" style="color:var(--ink-muted)">Nothing shipped yet.</span></li>';
+  $('ship').innerHTML=sh.length?sh.map((x,i)=>{const u=safeUrl(x.issue);return`<li class="${peek(x.id,i).trim()}" data-id="${esc(x.id)}"><span class="when">${esc(fmt(x.shipped_at))}</span><span class="nm">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}${val(x)&&x.value_note?`<span class="vn">${esc(x.value_note)}</span>`:''}</span>${val(x)}</li>`}).join(''):'<li><span class="nm" style="color:var(--ink-muted)">Nothing shipped yet.</span></li>';
   items.forEach(x=>seen.add(x.id));
   const todo=STAGES.reduce((a,s)=>a+inStage(s).length,0);
   status.textContent=`${todo} to do, ${sh.length} shipped`+(sg.length?`, ${sg.length} suggested`:'')+'.';
@@ -319,7 +326,8 @@ function openDlg(id){dlgId=id;drawDlg();if(!dlg.open)dlg.showModal();dlg.querySe
 function drawDlg(){
   const x=get(dlgId);if(!x)return dlg.close();
   const sug=x.stage==='Suggested',u=safeUrl(x.issue),n=u&&issueNo(u);
-  const srcs=(Array.isArray(x.sources)?x.sources:[]).filter(s=>s&&(s.label||s.url));
+  const list=a=>(Array.isArray(a)?a:[]).filter(s=>s&&(s.label||s.url)),srcs=list(x.sources),vs=list(x.value_sources);
+  const srcList=a=>`<ul class="src">${a.map(s=>{const su=safeUrl(s.url);return`<li>${su?`<a href="${esc(su)}" target="_blank" rel="noopener">${esc(s.label||su)}</a>`:`<b>${esc(s.label)}</b>`}${s.note?`<span>${esc(s.note)}</span>`:''}</li>`}).join('')}</ul>`;
   const by={signal:'the signal agent',chris:'you',wren:'Wren'}[x.source]||'';
   dlg.innerHTML=`<div class="dlg-bar ${sug?'hot':x.stage==='Now'?'now':''}"><span>${sug?'Suggested':x.done?'Shipped':esc(x.stage)} · Edit</span><button type="button" data-a="close" aria-label="Close">×</button></div>
   <div class="dlg-body">
@@ -329,7 +337,8 @@ function drawDlg(){
     <label class="fld"><span class="caps">Issue link</span><input class="in" data-k="issue" type="url" value="${esc(x.issue||'')}" placeholder="https://github.com/…/issues/12" autocomplete="off"><small class="err" hidden>Issue links start with https://</small></label>
     ${x.delivery||u?`<div class="dlg-prog"><div class="tk" data-d="${esc(x.delivery||'')}" style="display:flex;flex-direction:column;gap:8px;cursor:default;padding:16px 20px"><span class="stw" style="justify-content:flex-start">${chip(x)}${flag(x)}</span>${meter(x.delivery)}${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="font-weight:600;text-decoration:none">${n?'Issue #'+esc(n):'Open issue'} ↗</a>`:''}</div></div>`:''}
     <label class="fld"><span class="caps">Context</span><textarea class="in" data-k="context" rows="5" placeholder="Add the background: why it matters, what we know, what is still open.">${esc(x.context||'')}</textarea></label>
-    ${srcs.length?`<div class="panel"><p class="caps">Evidence</p><ul class="src">${srcs.map(s=>{const su=safeUrl(s.url);return`<li>${su?`<a href="${esc(su)}" target="_blank" rel="noopener">${esc(s.label||su)}</a>`:`<b>${esc(s.label)}</b>`}${s.note?`<span>${esc(s.note)}</span>`:''}</li>`}).join('')}</ul></div>`:''}
+    ${val(x)?`<div class="panel"><p class="caps">Is it used?</p><div>${val(x)}</div>${x.value_note?`<p>${esc(x.value_note)}</p>`:''}${vs.length?srcList(vs):''}<div class="dlg-meta">${x.value_checked_at?`<span>Checked ${esc(fmt(x.value_checked_at))}</span>`:''}${x.value_again_at?`<span>Second look ${esc(fmt(x.value_again_at))}</span>`:''}</div></div>`:''}
+    ${srcs.length?`<div class="panel"><p class="caps">Evidence</p>${srcList(srcs)}</div>`:''}
     <div class="dlg-meta">${by?`<span>Added by ${esc(by)}</span>`:''}${x.found_at?`<span>Found ${esc(fmt(x.found_at))}</span>`:''}${x.shipped_at?`<span>Shipped ${esc(fmt(x.shipped_at))}</span>`:''}</div>
     ${sug?`<div class="dlg-acts"><span class="seg" role="group" aria-label="Add to">${STAGES.map(s=>`<button type="button" data-promote="${s}" aria-label="Add to ${s}">${s}</button>`).join('')}</span><button type="button" class="linkbtn" data-a="dismiss">Dismiss</button></div>`:''}
   </div>`;
@@ -390,6 +399,13 @@ $('ls').addEventListener('click',async e=>{
   finally{b.disabled=false}
 });
 
+let checks=[];
+function renderChecks(){
+  const c=[...checks].sort((a,b)=>b.id.localeCompare(a.id))[0],p=$('valLine');p.hidden=!c;if(!c)return;
+  const n=k=>(Array.isArray(c[k])?c[k].length:0),got=Object.keys(VAL).filter(n).map(k=>n(k)+' '+k).join(', ');
+  p.textContent=`Value check last ran ${fmt(c.id)}: ${c.result==='failed'?'it failed':got||'nothing was due'}.${c.note?' '+c.note:''}`;
+}
+
 /* Refresh: the page can't reach GitHub, so it sends a comment to Claude, and the session that answers syncs this roadmap. */
 let cfg={},cm=null,busy=false;
 const hhmm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
@@ -418,6 +434,7 @@ const to=setTimeout(()=>{if(!items.length)status.textContent='Still loading. If 
   db.doc('meta/config').onSnapshot(s=>{const d=s.exists&&s.data();cfg=d||{};if(d?.name){$('title').textContent=d.name;document.title=d.name}if(d?.app)$('appName').textContent=d.app.replace(/-/g,' ');syncNote()},()=>{});
   db.collection('lessons').onSnapshot(snap=>{lessons=snap.docs.map(d=>({...d.data(),id:d.id}));renderLessons()},()=>{});
   db.collection('runs').onSnapshot(snap=>{runs=snap.docs.map(d=>({...d.data(),id:d.id}));renderLessons()},()=>{});
+  db.collection('value_checks').onSnapshot(snap=>{checks=snap.docs.map(d=>({...d.data(),id:d.id}));renderChecks()},()=>{});
   db.collection('items').onSnapshot(snap=>{clearTimeout(to);
     const incoming=snap.docs.map(d=>({...d.data(),id:d.id}));
     /* keep local values for a ticket being edited, so a snapshot never overwrites what is being typed */
