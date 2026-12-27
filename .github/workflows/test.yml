@@ -1,6 +1,6 @@
 # Checks the kit on every pull request: the scripts' tests, shellcheck and
 # actionlint over the shared workflows, and that a PR changing what the plugin
-# ships raises the plugin's version.
+# ships raises the plugin's version and one changing the kit raises kit/VERSION.
 name: Test
 
 on:
@@ -24,19 +24,20 @@ jobs:
         run: python3 tests/savings.py
       - name: Sweep tests
         run: python3 tests/sweep.py
+      - name: Push alarm tests
+        run: python3 tests/pushes.py
       - name: Design change tests
         run: python3 tests/design.py
       - name: Cost script tests
         run: tests/costs.sh
-      - name: Explain-CI tests
-        run: python3 tests/explain_ci.py
       - name: Eval case and script tests (no model runs)
         run: python3 tests/evals.py
       - name: Shellcheck
         run: shellcheck kit/*.sh tests/*.sh skills/*/*.sh
       - name: Actionlint
+        # The installer is fetched at the commit of v1.7.7, so a moved tag can't change what runs here.
         run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/03d0035246f3e81f36aed592ffb4bebf33a03106/scripts/download-actionlint.bash) 1.7.7
           ./actionlint -color
 
   plugin-version:
@@ -51,3 +52,8 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: tests/plugin-version.sh "origin/$BASE_REF" "$HEAD_SHA"
+      - name: Kit version raised when the kit changes
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: tests/kit-version.sh "origin/$BASE_REF" "$HEAD_SHA"

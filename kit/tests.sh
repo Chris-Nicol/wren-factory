@@ -34,7 +34,8 @@ while IFS=$'\t' read -r status path _; do
   [ -z "${path:-}" ] && continue
   case "$status" in A*) continue ;; esac
   if [[ "$path" =~ $TESTS ]]; then found+=("$path"); fi
-done < <(git diff --name-status --no-renames "$BASE...$HEAD")
+# Unquoted, so a test with a non-ASCII name is still seen as a test.
+done < <(git -c core.quotePath=false diff --name-status --no-renames "$BASE...$HEAD")
 
 changed=false
 judge=""
