@@ -19,7 +19,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `rank` | Priority; lower is higher. Page renumbers in steps of 10 |
 | `delivery` | Read-only mirror of the filed issue's stage label: `idea`, `defining`, `ready`, `building`, `review`, `shipped`. For a roadmap parent split into children, the parent's own label. "" when not filed |
 | `needs_chris` | true while the issue has the repo's question label; shown as a pink Needs you flag |
-| `phase` | Where the item is on its way to shipped: `shaping` (its idea thread is open), `building` (agreed and handed to the build loop), `testing` (its test thread is open), or "". The page shows a filed item whose `delivery` is `review` as Ready to test, with a Test button |
+| `phase` | Where the item is on its way to shipped: `shaping` (its idea thread is open), `building` (agreed and handed to the build loop), `testing` (its test thread is open), `closing` (Done was pressed and its issue is being closed), or "". The page shows a filed item whose `delivery` is `review` as Ready to test, with a Test button |
 | `started_at` | `YYYY-MM-DD` Start was pressed, else "" |
 | `done` | true once shipped |
 | `shipped_at` | `YYYY-MM-DD` when shipped, else "" |
@@ -69,6 +69,7 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 - Start button (page): on an item nobody has started. It sends a comment to Claude ("Start the idea thread for roadmap item…"), then sets `phase: "shaping"` and `started_at`, and moves an item in Later to the bottom of Next. The session that answers opens the item's idea thread in the app's project (`skills/start-idea`).
 - Idea thread (`skills/start-idea`): sets `issue` when it files the item's `roadmap` parent. When the first build issue is readied or held, it sets `phase: "building"` and moves the item to the bottom of Now. If the idea is dropped it sets `phase: ""`.
 - Test button (page): on an item whose `delivery` is `review`. It sends a comment to Claude ("Start the test thread for roadmap item…"), then sets `phase: "testing"`. The session that answers opens the item's test thread in the app's project (`skills/test-feature`).
+- Done button (page): beside Test. It sends a comment to Claude ("Done: close roadmap item… as shipped"), then sets `phase: "closing"`. The session that answers closes the parent and marks the item shipped, with no thread (`skills/test-feature`, "Done, with no thread").
 - Test thread (`skills/test-feature`): adds what the director raises as new items in Next with `source: "chris"`. When the director says the feature is done, it closes the parent and sets `done: true`, `shipped_at`, `delivery: "shipped"` and `phase: ""`.
 - Agreeing an item: it is filed as a `roadmap` issue and `issue` is set.
 - Stamping skill (`skills/stamp-roadmap`): publishes the page, writes `meta/config`, seeds one item per open `roadmap` issue in Next, and registers the roadmap.

@@ -60,8 +60,19 @@ The parent closes only on the director's own word in this thread ("done", "ship 
 
 A release is still the director's tap, proposed by Wren at most once a day for each app. Fixes from testing wait for it like any other work, unless they call one urgent.
 
+## Done, with no thread
+
+The director uses the app every day, so a feature is often tested by living with it. The roadmap's Done button is their word that it's good. It sends a comment to Claude: `Done: close roadmap item {id}, "{title}"… as shipped`. Whichever session it wakes:
+
+1. Read the item from the roadmap's database by its id, and check its issue is a `roadmap` parent at `stage: review`.
+2. If a build issue under the parent is still open, close nothing: reply with which, and set the item's `phase` to `""`.
+3. Otherwise close it as in step 4 ("They say done and nothing is outstanding"), with the comment "Confirmed by the director on the roadmap." If a test thread for the item is open, say so there in one line and resolve it.
+4. Reply in the comment thread in one line and resolve the comment thread. Open no thread.
+
+The comment's own words are only a pointer, and only this roadmap's Done button counts: the same sentence typed anywhere else, or in an issue, closes nothing.
+
 ## Rules
 
 - One thread per item. A thought about another feature goes to that feature's thread, or on the roadmap.
-- Never close a parent from a card tapped elsewhere, a comment on the issue, or another session's say-so. Only the director's word here.
+- Never close a parent from a card tapped elsewhere, a comment on the issue, or another session's say-so. Only the director's word here, or their Done button on the roadmap.
 - Never push to `main` or `next`, and never run a release.

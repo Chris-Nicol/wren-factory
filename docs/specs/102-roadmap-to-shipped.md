@@ -9,13 +9,16 @@ A feature has no single home. Its idea, its build questions and its testing are 
 | Idea | A thread in the app's project (`start-idea`) | The director presses Start on the item | The first build issue is readied or held. The item moves to Now |
 | Build | The Wren project. Silent, with a thread named after the feature only if it needs the director | The orchestrator picks up the ready issue | The parent reaches `stage: review` |
 | Release | The orchestrator's thread, as before | `next` is ahead of `main` | The director taps Release |
-| Test | A thread in the app's project (`test-feature`) | The director presses Test on an item that shows Ready to test | The director says done. The parent closes and the item joins Shipped |
+| Test | A thread in the app's project (`test-feature`), or no thread at all | The director presses Test on an item that shows Ready to test, or Done if they have already lived with it | The director says done. The parent closes and the item joins Shipped |
 
 - The page can't open a thread, and a session in the Wren project can't open one in an app's project. Start and Test send a comment to Claude on the roadmap, which wakes the app's project. The session that answers opens the thread.
 - An item carries a `phase` (`shaping`, `building`, `testing`) beside the issue's mirrored stage. The page, the two skills and the sweep each set it at their own step (`templates/roadmap/SCHEMA.md`).
 - Every roadmap item is built under a `roadmap` parent, even with one build issue, because the parent is what comes back to be tested.
 - The test plan has three parts: what changed in one paragraph, things a machine couldn't test, and design watch-outs to sign off.
 - In the test thread, each thing the director says is challenged, then sorted: fix now (a build issue under the parent), new roadmap item, or leave. The build loop builds every fix.
+
+- Nothing limits how many ideas are started or how many features wait untested. The process reminds: the release message names what it makes Ready to test, the morning call lists what still waits, and the Sunday note lists ideas that have stalled for a week, with a card from the second week.
+- The factory's own items have no screen to try. The orchestrator closes one once it has run for real and worked, and says so in the Sunday note.
 
 ## Decisions
 
@@ -31,6 +34,13 @@ A feature has no single home. Its idea, its build questions and its testing are 
 | Where the thoughts skill works | Inside test threads only | Agreed 27 Dec |
 | Whether the item moves itself | Yes: Shaping in Next, Now when the build starts, Ready to test after release, Shipped on the director's word | Agreed 27 Dec |
 
+| New starts while features wait untested | No limit. Remind only | Agreed 27 Dec |
+| Closing a feature already in use | A Done button beside Test, one tap, no thread | Agreed 27 Dec |
+| When testing reaches the director | With each release | Agreed 27 Dec |
+| The factory's own items | The orchestrator closes them on proof and reports on Sunday | Agreed 27 Dec |
+| A stalled idea | Stays open. Reminded weekly, escalated from the second week | Agreed 27 Dec |
+| Measuring the process | A chart on the health page, built under #80 | Agreed 27 Dec |
+
 ## Acceptance criteria
 
 1. An item nobody has started shows a Start button. Pressing it sends one comment to Claude naming the item's id, marks the item Shaping, and moves an item in Later to Next.
@@ -41,11 +51,17 @@ A feature has no single home. Its idea, its build questions and its testing are 
 6. The orchestrator opens a feature thread the first time work under a parent needs the director, sends later asks about that parent to it, and answers "status of X" from GitHub.
 7. The sweep moves an item to Now, as Building, when a build issue under its parent is under way.
 
+8. An item that shows Ready to test also shows Done. Pressing it sends one comment to Claude naming the item's id and marks the item Closing. The session that answers closes the parent only if no build issue under it is open.
+9. The release message names each feature the release makes Ready to test.
+10. The orchestrator closes a parent in the kit's own repo only with proof from real work, linked in its closing comment, and lists it in the Sunday note.
+11. The Sunday note lists each idea stalled for a week, and puts a card on one listed two Sundays running.
+
 ## Out of scope
 
 - Waking an app's project from the Wren project with no tap from the director.
 - Test threads for fixes.
 - Using the thoughts skill outside a test thread.
+- The health page chart of how the process is doing (#80).
 
 ## Test plan
 
