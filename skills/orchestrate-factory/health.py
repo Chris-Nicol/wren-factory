@@ -229,8 +229,8 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
         if ci == "red":
             stuck.append(row(x, "Checks are failing", done))
         elif needs in labels:
-            asked = labelled_at(pages(f"repos/{repo}/issues/{x['number']}/events", get), needs)
-            waiting.append(row(x, "Needs your answer", asked or x["created_at"], counts=True))
+            since = labelled_at(pages(f"repos/{repo}/issues/{x['number']}/events", get), needs)
+            waiting.append(row(x, "Needs your answer", since or x["created_at"], counts=True))
         elif review == "unfinished":
             stuck.append(row(x, "Nobody has reviewed it: the review didn't finish, so rerun it", done))
         elif review is None:

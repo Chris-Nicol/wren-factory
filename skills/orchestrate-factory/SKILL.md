@@ -172,6 +172,16 @@ Write nothing to the roadmap's lessons or runs. Lesson text stays out of GitHub.
 
 For each app whose `CLAUDE.md` on `main` has a Launch section, run the **launch-notes** skill just before the Sunday programme note and put its draft, or its one line, under that app. An app with no Launch section has no outside users: skip it and say nothing. The state file's `launch` map holds the commit each app's last posted notes went up to; move it only when the director says they posted them.
 
+## The critic in the Sunday note
+
+An app whose `CLAUDE.md` has a Weekly critic section runs the **weekly-critic** skill weekly in its own Claude project. For the Sunday note, read the `critic/` docs and critic items on its roadmap:
+
+- **Raised.** One line per item with its title, then the roadmap link and: "Promote or dismiss them in Suggested." For a run that raised none, one line: "{App}: nothing worth raising."
+- **Missed or failed.** No `critic/` doc from the last seven days, or `result: failed`: say so with the `note`, and the fix (in that app's project: "run the critic for {app}").
+- **Repeats.** Compare the `cause` of every critic item across every app, leaving out dismissed ones. A cause on two items is a lesson, recorded once (see Lessons).
+
+Suggested items never count towards the review cap. Write nothing to the roadmap's `critic/` docs.
+
 ## Crew metrics
 
 `metrics.sh`, beside this file, works out from GitHub's history where each issue's time went. Run it on the 08:00 sweep and just before the Sunday programme note, after your own write to the state file:
@@ -236,7 +246,7 @@ Every factory app pins the shared kit to a tag in its `.github/workflows/`. The 
 
 ## Lessons
 
-A failed build after its rerun, a parked build, a PR reworked after the director's review, a cap hit, or the director correcting you is a lesson. Record it and run the **learn-lesson** skill, which drafts one fix PR or flags a repeat. Lesson PRs wait for the director's merge like any other PR and count towards the review cap. Batch the lines about lesson PRs into the next scored message rather than pinging for each.
+A failed build after its rerun, a parked build, a PR reworked after the director's review, a cap hit, the director correcting you, or a critic repeat is a lesson. Record it and run the **learn-lesson** skill, which drafts one fix PR or flags a repeat. Lesson PRs wait for the director's merge like any other PR and count towards the review cap. Batch the lines about lesson PRs into the next scored message rather than pinging for each.
 
 ## Review cap
 
