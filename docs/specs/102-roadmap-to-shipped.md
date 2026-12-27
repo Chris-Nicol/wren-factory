@@ -41,6 +41,10 @@ A feature has no single home. Its idea, its build questions and its testing are 
 | A stalled idea | Stays open. Reminded weekly, escalated from the second week | Agreed 27 Dec |
 | Measuring the process | A chart on the health page, built under #80 | Agreed 27 Dec |
 
+| How an idea thread opens | Draft first, brainstorm or grill. The director's word decides; otherwise the skill suggests, and doesn't ask when it's obvious. It learns their preference | Agreed 27 Dec |
+| Skills around the process | `jot`, `tidy-roadmap`, `catch-up`, `clear-desk` and `release-tour` | Agreed 27 Dec |
+| How much a release tour shows | Words for small, screenshots or snippets for medium and large, a recorded walkthrough for very large | Agreed 27 Dec |
+
 ## Acceptance criteria
 
 1. An item nobody has started shows a Start button. Pressing it sends one comment to Claude naming the item's id, marks the item Shaping, and moves an item in Later to Next.
@@ -56,6 +60,13 @@ A feature has no single home. Its idea, its build questions and its testing are 
 10. The orchestrator closes a parent in the kit's own repo only with proof from real work, linked in its closing comment, and lists it in the Sunday note.
 11. The Sunday note lists each idea stalled for a week, and puts a card on one listed two Sundays running.
 
+12. `start-idea` opens with the way the director named. With none named it uses the obvious way without asking, or suggests one, and records the way used.
+13. `jot` adds an idea to Later or to an existing item, replies in one line, and offers clarifying questions at most once.
+14. `tidy-roadmap` makes at most seven proposals and changes nothing without the director's yes.
+15. `catch-up` answers for a feature, an app or everything, and changes nothing.
+16. `clear-desk` lists what waits on the director across every factory repo, quickest first, and acts only on their answers.
+17. `release-tour` picks its scale per feature and says its pictures use made-up data.
+
 ## Out of scope
 
 - Waking an app's project from the Wren project with no tap from the director.
@@ -67,4 +78,4 @@ A feature has no single home. Its idea, its build questions and its testing are 
 
 - The page: load it with stand-in data and a stand-in for comments, press Start and Test, and read what was sent and what was saved (criteria 1 to 3).
 - The first real Start and the first real Test on an app's roadmap show whether the comment wakes a session that can open a thread. If it can't, the skills do the work in the session that was woken.
-- `start-idea` and `test-feature` have no eval cases yet.
+- None of the new skills has eval cases yet. Each is proved by its first real use.

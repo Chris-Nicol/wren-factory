@@ -264,7 +264,7 @@ A build runs without the director, and most never need them. When one does, it g
 - **If you are the feature thread.** You handle one parent. Put each ask to the director as Escalations says, with its card. Act on their answer yourself, with the same authority and the same limits as the orchestrator, then tell the orchestrator thread in one line with `message_thread`, so its state file stays true. Don't sweep, don't touch other parents, and don't run scheduled tasks.
 - **Closing it.** When the parent reaches `stage: review`, the feature thread says so in one line ("Released. Press Test on the roadmap when you want to try it.") and resolves itself. The orchestrator clears its `features` entry when the parent closes.
 
-**Status of a feature.** When the director asks how something is going, in any thread of the Wren project, answer from GitHub and nothing else: find the parent by its title or number, then give one line each for where the parent is, each child (stage, PR, checks), what is waiting on them, and what happens next. Don't run a sweep for it.
+**Status of a feature.** When the director asks how something is going, in any thread of the Wren project, run the **catch-up** skill. It answers from GitHub at the scale they asked about: one feature, one app or everything. Don't run a sweep for it. When they ask what is waiting on them, run **clear-desk**.
 
 ## Review cap
 
@@ -320,7 +320,7 @@ One card or message per item, with the action on it, so the director can act fro
   - **What it calls is live:** a product whose code calls another product's functions (a tool server that calls an app's functions, say) is released only once each function it calls, and the tables behind them, are on that product's `main`. Check with `git diff --name-only main..next` in the other repo: if any of them is still only on `next`, propose that release first and hold this one. For example, a tool server once went out with tools for a waiting list whose function and table were still on the app's `next`, so every call to them failed until the app was released.
 
   A tap dispatches the Release workflow. Propose at most once a day per product: if it has already gone live today, hold the message, and any step that waits on that release, until tomorrow. Two exceptions: an urgent fix, which the message names as the reason, and the director asking for another.
-- **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers. In the same message, name each feature now Ready to test with the roadmap link: "Yours to try: {titles}. Done or Test on the roadmap." This is when testing reaches the director, so don't leave it for the morning call.
+- **After release.** Confirm it shipped and give any step from the "After release" section of the repo's `CLAUDE.md` that the release triggers. In the same message, name each feature now Ready to test with the roadmap link: "Yours to try: {titles}. Done or Test on the roadmap." This is when testing reaches the director, so don't leave it for the morning call. Then run the **release-tour** skill for that release and link its page in the same message, or in a second one if it takes longer.
 
 ## Authority
 

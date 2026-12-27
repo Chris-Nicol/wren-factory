@@ -61,10 +61,29 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `merged` | How many PRs were merged in the week |
 | `raised` | List of `{key, cause, title}`, at most three |
 
+## `ways/{item id}` (one doc per idea thread, written by `skills/start-idea`)
+| field | meaning |
+| --- | --- |
+| `kind` | The kind of idea, in a few words: new screen, agent behaviour, data change, tweak |
+| `suggested` | The way in that was suggested: `draft`, `brainstorm` or `grill` |
+| `used` | The way actually used |
+| `switched` | true if the director changed the way part-way |
+| `at` | `YYYY-MM-DD` of the hand-off |
+
+## `tidy/{YYYY-MM-DD}` (one doc per weekly roadmap tidy, London date, written by `skills/tidy-roadmap`)
+| field | meaning |
+| --- | --- |
+| `ran_at` | ISO time the run finished |
+| `proposed` | List of `{key, kind, title}`: `kind` is `merge`, `drop`, `split` or `start` |
+| `accepted` | The keys the director accepted. A refused proposal is never made again |
+| `note` | One line |
+
 ## Who writes what
 - Signal agent (`skills/read-signals`): adds items with `stage: "Suggested"`, `source: "signal"`, and never moves or reorders other items. Adds and updates unstruck `lessons/`, and writes one `runs/` doc per run.
 - Weekly critic (`skills/weekly-critic`): adds at most three items a week with `stage: "Suggested"`, `source: "critic"`, a `key` and a `cause`, and writes one `critic/` doc per run. It never changes another item.
 - The director (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
+- Jot (`skills/jot`): adds an item to Later with `source: "chris"`, or adds to an existing item's `context`. It never moves or starts one.
+- Roadmap tidy (`skills/tidy-roadmap`): on the director's yes only, merges, dismisses, splits and reorders items that nobody has started.
 - Chris (page): promotes, dismisses, drags, edits text, links issues, adds. Status is never set on the page; change it on GitHub or by commenting to Claude.
 - Start button (page): on an item nobody has started. It sends a comment to Claude ("Start the idea thread for roadmap item…"), then sets `phase: "shaping"` and `started_at`, and moves an item in Later to the bottom of Next. The session that answers opens the item's idea thread in the app's project (`skills/start-idea`).
 - Idea thread (`skills/start-idea`): sets `issue` when it files the item's `roadmap` parent. When the first build issue is readied or held, it sets `phase: "building"` and moves the item to the bottom of Now. If the idea is dropped it sets `phase: ""`.

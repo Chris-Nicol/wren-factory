@@ -23,10 +23,31 @@ If the item is already `phase: "shaping"` with a thread you can find, link that 
 
 In the thread:
 
-1. Read the item again, and its `roadmap` issue if it has one. Read the repo's `CLAUDE.md` and `README.md`.
-2. Run **define-feature** on it. That skill restates the problem, picks the track, runs the **grill-me** rounds, and brings in **design-studio**, **design-feature** and **design-challenge** where a screen changes. If the idea is too big for one build, run **breakdown-feature** when define-feature says so.
-3. Every roadmap item is built under a `roadmap` parent issue, even when it has only one build issue, because the parent is what comes back to the director to test. If the item has no issue once the problem and outcome are agreed, create the parent (breakdown-feature, "Parent") and write its link to the item's `issue`. Each build issue is linked to it as a native sub-issue.
-4. If the grill ends with the director dropping or parking the idea, set the item's `phase` to `""`, say so in one line and resolve the thread. Don't dismiss the item: that is the director's move on the page.
+1. Read the item again, and its `roadmap` issue if it has one. Read the repo's `CLAUDE.md` and `README.md`, and the code the idea touches.
+2. Choose the way in (below), and open with it.
+3. Carry it through **define-feature**, which owns the spec, the track, the mock and the hand-off. It brings in **design-studio**, **design-feature** and **design-challenge** where a screen changes, and **breakdown-feature** if the idea is too big for one build. Whatever the way in, nothing is built until the director has agreed the spec.
+4. Every roadmap item is built under a `roadmap` parent issue, even when it has only one build issue, because the parent is what comes back to the director to test. If the item has no issue once the problem and outcome are agreed, create the parent (breakdown-feature, "Parent") and write its link to the item's `issue`. Each build issue is linked to it as a native sub-issue.
+5. If it ends with the director dropping or parking the idea, set the item's `phase` to `""`, say so in one line and resolve the thread. Don't dismiss the item: that is the director's move on the page.
+
+## Choose the way in
+
+Not every idea wants a grill. There are three ways to open, and the director may want any of them on any day.
+
+| Way | What happens | Suits |
+| --- | --- | --- |
+| **Draft first** | You take the lead. Write your best-guess spec, and a mock if a screen changes, from the item, the code and the data. Mark every assumption. The director corrects what is wrong. Ask up front only what a wrong guess would waste a build on, three questions at most | An idea whose problem and outcome are plain, an extension of something that exists, anything with one obvious shape |
+| **Brainstorm** | Widen before narrowing. Offer different shapes of the idea for them to pick from, mix or reject: three takes (small, bold, sideways) for most ideas, eight quick sketches for a screen with many possible layouts (design-studio draws them), or a handful of open questions where even the problem is loose | A vague item, a new area of the app, an idea with several honest answers |
+| **Grill** | The **grill-me** rounds, as define-feature runs them | A decision with real consequences: data, money, something hard to undo, or an idea the director says they want tested |
+
+How to choose:
+
+1. **They said.** If the Start comment, the item's context or their first message names a way ("grill me on this", "just draft it", "let's brainstorm"), use it. Don't offer the others.
+2. **It's obvious.** If the item fits one row plainly, use that way and say so in your first line ("This one's clear, so I've drafted it. Tell me what's wrong."). Don't ask.
+3. **Otherwise suggest.** One question through the question tool, your suggestion first with its reason, the other two as options.
+
+They can switch at any point ("stop asking, just draft it"), and the switch is immediate.
+
+**Learn how they like to work.** At hand-off, add one doc to the roadmap's database, `ways/{item id}`: the kind of idea in a few words (new screen, agent behaviour, data change, tweak), the way you suggested, the way actually used, and whether they switched. Before choosing a way for a new idea, read the last ten. Where they have picked or switched to the same way twice for the same kind of idea, that is the obvious way for that kind: use it without asking. Their word on the day still wins.
 
 ## 3. Hand over and close
 
