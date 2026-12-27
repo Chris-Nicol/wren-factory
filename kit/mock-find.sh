@@ -7,6 +7,8 @@
 # Always exits 0.
 set -euo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
+
 TRUSTED=${TRUSTED:-false}
 SERVE=${SERVE:-}
 LABELS=${LABELS:-}
@@ -15,7 +17,7 @@ BODY=${BODY:-}
 run=false
 mock=""
 reason=""
-issue=$(grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' <<<"$BODY" | head -1 | grep -oE '[0-9]+' || true)
+issue=$("$HERE/closes.sh" <<<"$BODY" | head -1)
 
 if [ "$TRUSTED" != "true" ]; then
   reason="not a trusted PR"

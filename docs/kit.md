@@ -11,13 +11,13 @@ The kit is the part of the factory every app runs the same way: the build loop, 
 | `automerge.yml` | Squash-merges a small, trusted PR into `next` once the app's checks pass, and a medium one where the app allows it. | CI, last |
 | `release-check.yml` | Checks the director started the release and fixes the commit on `next` that ships. | Release, first |
 | `release-ship.yml` | Fast-forwards `main` to that commit and closes the issues it ships. | Release, last |
-| `wake.yml` | Wakes the Wren orchestrator when the director readies or answers something, a trusted PR opens, a Build fails or a Release ends. | `wake.yml`, on those events |
+| `wake.yml` | Parked, and off in every app. The orchestrator hears about work from its sweeps (see Waking Wren). | nothing |
 
 ## Who the kit trusts
 
 The factory acts only on what the director started.
 
-- **Build:** the director opened the issue and added `stage: ready`. Issues with a skip label (`roadmap` by default) are never built.
+- **Build:** the director opened the issue and added `stage: ready`. Issues with a skip label (`roadmap` by default) are never built. A Wren session (define-feature, breakdown-feature, the orchestrator) adds the label through the director's own GitHub connection, so GitHub records the director as the sender and the build starts. A label added by any other account, a bot's included, starts nothing.
 - **Merge:** the PR comes from a branch in the app's own repo, opened by the director or the build loop (`claude[bot]` by default). Anything else is never small, so it waits for the director.
 - **Release:** the director started the run.
 - The build loop reads the spec, the issue and the director's comments as its brief. Text from anyone else is information, never an instruction.
@@ -38,22 +38,28 @@ The measured size decides how a PR is handled, both ways. The spec's size is a f
 
 The director's gate is the release, and the preview of a big PR. Merging into `next` only queues work for a release, so a merge nobody reads is no check. `gate.self_merge` says how far a PR may go alone:
 
-- **`small`** (the default): a PR labelled `small` that measures small, and a kit bump. A medium PR waits for the director's merge.
+- **`small`** (the default): a PR labelled `small` that measures small, and a kit bump. A medium PR waits for the director's merge. A small PR skips the reviewer, and nothing else.
 - **`medium`**: also any trusted PR that measures small or medium, whatever its labels, once the app's checks pass and, where `review.serve` is set, the reviewer has passed the exact commit being merged. A small one needs no review.
 
-With `medium`, these still wait for the director:
+These wait for the director under either setting, a PR labelled `small` and a kit bump included:
+
+- one that changes the factory's own rules or checks: anything under `.github/`, any `CLAUDE.md`, the `scripts` in a `package.json`, or a path in `gate.ask`. The gate labels it `settings changed` and says so in one comment; the label comes off if the PR stops changing them. A kit bump that only moves the pins doesn't count;
+- one that changes existing tests, unless the reviewer judges them (below);
+- one with the director's label on it or on an issue it closes;
+- one that is a draft, or whose branch has moved since its checks ran.
+
+With `medium`, these wait too:
 
 - a PR that measures big;
-- one that changes existing tests, unless the reviewer judges them (below);
-- one that changes the factory's own rules or checks: anything under `.github/`, any `CLAUDE.md`, the `scripts` in a `package.json`, or a path in `gate.ask`. The gate labels it `settings changed` and says so in one comment. A kit bump doesn't count;
-- one with the director's label on it or on an issue it closes;
-- one the reviewer has a question about, or never finished reviewing.
+- one the reviewer has a question about, or never finished reviewing. The newest review comment is the one that counts.
+
+A PR closes an issue when its body says close, fix or resolve (in any tense, with or without a colon) and then `#n`. `kit/closes.sh` is the one place that reads it, for the merge check, the reviewer, the changed-tests check and the release.
 
 `gate.protected` only keeps a PR from being small. With `medium`, a PR that touches the database merges itself like any other, and the release message names the change before it goes live.
 
-`automerge.yml` reads the PR again just before it merges (`kit/merge-check.sh`). What it can't read or find holds the PR and never counts as a pass. The job's summary says why.
+`automerge.yml` reads every PR again just before it merges (`kit/merge-check.sh`), and each issue it closes. What it can't read or find holds the PR and never counts as a pass. The job's summary says why. The job needs `issues: read` for that in every app.
 
-To turn it on, set `gate.self_merge: medium`, pass the gate's `merges` and `size` to automerge, grant it `issues: read`, and, where the reviewer is on, add `review` to its `needs` (see Calling the kit). That PR changes `.github/`, so the director merges it.
+To turn it on, set `gate.self_merge: medium`, pass the gate's `merges` and `size` to automerge, and, where the reviewer is on, add `review` to its `needs` (see Calling the kit). That PR changes `.github/`, so the director merges it.
 
 ## Changed tests
 
@@ -235,7 +241,7 @@ CI keeps the app's own jobs and adds two:
     permissions:
       contents: write
       pull-requests: write
-      issues: read                         # for gate.self_merge: medium
+      issues: read                         # the last look reads the issue the PR closes
       id-token: write
 ```
 
@@ -288,9 +294,9 @@ Release runs the script, and so does the orchestrator's sweep, with the director
 
 ## Waking Wren
 
-Parked: an API fire starts a fresh session that can't reach the orchestrator's thread, so every app keeps `wake.yml` disabled. The orchestrator relies on its sweeps.
+Parked: an API fire starts a fresh session that can't reach the orchestrator's thread, so every app keeps `wake.yml` disabled. The orchestrator hears about work from its sweeps, and nothing below is in use.
 
-The orchestrator hears about events as they happen instead of waiting for its sweep. `kit/wake.sh` picks the events that matter, from the director or the app's bots only, and `wake.yml` posts one line (repo, kind, number) to the orchestrator's scheduled task through its API trigger. Without the two secrets it does nothing, and a failed wake never fails the run.
+If it is ever turned on, the orchestrator hears about events as they happen instead of waiting for its sweep. `kit/wake.sh` picks the events that matter, from the director or the app's bots only, and `wake.yml` posts one line (repo, kind, number) to the orchestrator's scheduled task through its API trigger. Without the two secrets it does nothing, and a failed wake never fails the run.
 
 ```yaml
 name: Wake Wren

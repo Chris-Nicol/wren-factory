@@ -12,6 +12,8 @@
 # Always exits 0.
 set -euo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
+
 TRUSTED=${TRUSTED:-false}
 SERVE=${SERVE:-}
 SIZE=${SIZE:-}
@@ -28,7 +30,7 @@ if [ -n "$BASE_REF" ] && [ -n "$HEAD_SHA" ]; then
   base_sha=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA" 2>/dev/null || true)
 fi
 reason=""
-issue=$(grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' <<<"$BODY" | head -1 | grep -oE '[0-9]+' || true)
+issue=$("$HERE/closes.sh" <<<"$BODY" | head -1)
 
 if [ "$TRUSTED" != "true" ]; then
   reason="not a trusted PR"

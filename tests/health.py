@@ -49,7 +49,8 @@ def run(rows, events=None, prs=None, checks=None, compare=None, runs=(), medium=
         if url.endswith("/actions/runs"):
             return {"workflow_runs": list(runs)}
         if url.endswith("/factory.yml"):
-            text = "gate:\n  self_merge: medium\n" if medium else "gate:\n  # self_merge: medium\n"
+            text = "needs_label: needs-owner  # the app's own\n"
+            text += "gate:\n  self_merge: medium\n" if medium else "gate:\n  # self_merge: medium\n"
             if review is not None:
                 text += "\nreview:\n  # how to run it\n  serve: npm run preview\n"
             return {"content": base64.b64encode(text.encode()).decode()}
@@ -58,7 +59,7 @@ def run(rows, events=None, prs=None, checks=None, compare=None, runs=(), medium=
                 raise health.NotFound(url)
             return compare
         raise AssertionError(url)
-    return health.repo_rows(REPO, "Owner", "needs-owner", NOW, get)
+    return health.repo_rows(REPO, "Owner", "needs-fallback", NOW, get)
 
 
 def check(name="ci", id=1, conclusion="success", status="completed", at="2026-01-09T09:00:00Z"):
@@ -130,6 +131,30 @@ class Stuck(unittest.TestCase):
         self.assertEqual(whys("size: medium", checks=late), [["Ready to merge"], []])
         self.assertEqual(whys("size: big", checks=late, medium=True), [["Sign off and merge"], []])
         self.assertEqual(whys("size: medium", "settings changed", checks=late, medium=True), [["Ready to merge"], []])
+
+    def test_a_question_holds_a_pr_that_would_merge_itself(self):
+        late = [check(at="2026-01-10T11:00:00Z")]
+        whys = lambda rows, **kw: [[(x["number"], x["why"]) for x in r] for r in run(rows, checks=late, **kw)[1:]]
+        # On the PR itself: it waits for the answer, and is never called stuck.
+        self.assertEqual(whys([issue(2, "small", "needs-owner", pr=True)]), [[(2, "Needs your answer")], []])
+        # On the issue it closes, colon or not: the issue is the ask, the PR is neither stuck nor ready.
+        for body in ("Closes #5", "Fixes: #5"):
+            self.assertEqual(whys([issue(5, "stage: review", "needs-owner"), issue(2, "small", pr=True)],
+                                  prs={2: {"body": body}}), [[(5, "Needs your answer")], []])
+            self.assertEqual(whys([issue(5, "stage: review", "needs-owner"), issue(2, "size: medium", pr=True)],
+                                  prs={2: {"body": body}}, medium=True), [[(5, "Needs your answer")], []])
+        # A kit bump is held the same way.
+        self.assertEqual(whys([issue(2, "needs-owner", pr=True)], prs={2: {"head": {
+            "sha": "s", "ref": "chore/kit-v1.2.0", "repo": {"full_name": REPO}}}}), [[(2, "Needs your answer")], []])
+        # With no question, the small one that hasn't merged is stuck, as before.
+        self.assertEqual(whys([issue(5, "stage: review"), issue(2, "small", pr=True)], prs={2: {"body": "Closes #5"}}),
+                         [[], [(2, "Green, but it hasn't merged itself")]])
+
+    def test_the_question_label_comes_from_the_app(self):
+        self.assertEqual(health.app_settings(REPO, lambda url: {"content": base64.b64encode(
+            b"app: X\nneeds_label: 'needs-me'\n").decode()})[3], "needs-me")
+        self.assertEqual(health.app_settings(REPO, lambda url: {"content": base64.b64encode(b"app: X\n").decode()})[3],
+                         "needs-director")
 
     def test_a_pr_is_not_ready_until_the_reviewer_has_spoken(self):
         bot = "github-actions[bot]"

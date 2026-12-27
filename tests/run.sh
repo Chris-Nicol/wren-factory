@@ -212,6 +212,7 @@ check "tests the reviewer judges don't tell the director" $'comment=\n' "$out"$'
 out=$(rt "Refs #12")
 check "tests with no issue to check against go to the director" $'changed=true\njudge=director' "$out"
 check "tests with no issue still tell the director" "waits for boss" "$out"
+check "tests go to the reviewer with a colon too" "judge=reviewer" "$(rt "Fixes: #12")"
 check "tests unchanged need no judge" $'changed=false\njudge=\n' "$(rt "Closes #12" tests-new)"$'\n'
 
 # --- size.sh ---------------------------------------------------------------
@@ -279,6 +280,7 @@ check "verdict big with changed tests" "merges=false" "$(verdict SIZE=big SELF_M
 check "verdict changed rules" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium ASKS=true)"
 check "verdict untrusted" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium TRUSTED=false)"
 check "verdict new settings" "merges=false" "$(verdict SIZE=medium SELF_MERGE=medium NEW=true)"
+check "verdict small and labelled waits when it changes the rules" $'small=false\nmerges=false' "$(verdict MEASURED_SMALL=true SIZE=small LABELS=small ASKS=true ASKS_REASON=a)"
 check "verdict kit bump" $'small=true\nmerges=true' "$(verdict SIZE=medium KIT_BUMP=true KIT_REASON=k)"
 
 # --- review-read.sh and merge-check.sh -------------------------------------
@@ -308,8 +310,32 @@ pull "$sha1"; issue "stage: review"; comment "github-actions[bot]" "<!-- wren-re
 check "merge a reviewed medium" "ok=true" "$(mc A=1)"
 check "merge waits on the gate" "ok=false" "$(mc MERGES=false)"
 check "merge never by default" "ok=false" "$(mc SELF_MERGE=small)"
-check "merge small on the gate's word" $'ok=true\nreason=small' "$(mc SMALL=true LABELS=small SELF_MERGE=small MERGES='')"
 check "merge kit bump" "reason=kit bump" "$(mc KIT_BUMP=true MERGES='')"
+# The small path and a kit bump get the same last look as everything else.
+small() { mc SMALL=true SELF_MERGE=small MERGES='' REVIEW_ON=''; }
+check "merge small needs its label now" "ok=false" "$(small)"
+pull "$sha1" small
+check "merge small on the gate's word" $'ok=true\nreason=small' "$(small)"
+issue "needs-boss"
+check "merge small holds on its issue's question" "issue #3 has a question" "$(small)"
+check "merge kit bump holds on its issue's question" "issue #3 has a question" "$(mc KIT_BUMP=true MERGES='')"
+pull "$sha1" small "Fixes: #3"
+check "merge reads a closing keyword with a colon" "issue #3 has a question" "$(small)"
+pull "$sha1" small "Closes #3 and resolves #4"
+issue "stage: review"
+check "merge holds when an issue can't be read" "couldn't read issue #4" "$(small)"
+pull "$sha2" small
+check "merge small holds when the branch moved" "the branch moved to bbbbbbb" "$(small)"
+jq -n --arg sha "$sha1" '{draft:true, head:{sha:$sha}, body:"Closes #3", labels:[{name:"small"}]}' | gapi pulls_7
+check "merge small holds on a draft" "the PR is a draft" "$(small)"
+jq -n --arg sha "$sha1" '{draft:false, head:{sha:$sha}, body:"Closes #3", labels:[{name:"small"},{name:"needs-boss"}]}' | gapi pulls_7
+check "merge small holds on its own question" "the PR is labelled needs-boss" "$(small)"
+check "merge kit bump holds on a question" "the PR is labelled needs-boss" "$(mc KIT_BUMP=true MERGES='')"
+jq -n --arg sha "$sha1" '{draft:false, head:{sha:$sha}, body:"", labels:[{name:"small"},{name:"settings changed"}]}' | gapi pulls_7
+check "merge small holds on changed rules" "the PR is labelled settings changed" "$(small)"
+rm "$WORK/gapi/repos_me_app_pulls_7"
+check "merge small holds when the PR can't be read" "couldn't read the PR" "$(small)"
+pull "$sha1"; issue "stage: review"
 comment "github-actions[bot]" "<!-- wren-review-verdict: fixed $sha1 -->"
 check "merge after the reviewer's fixes" "ok=true" "$(mc A=1)"
 comment "github-actions[bot]" "<!-- wren-review-verdict: asks $sha1 -->"
@@ -322,6 +348,20 @@ check "merge without a reviewer" $'ok=true\nreason=checks passed' "$(mc REVIEW_O
 check "merge small needs no review" "ok=true" "$(mc SIZE=small)"
 check "merge unknown size needs a review" "ok=false" "$(mc SIZE='')"
 check "merge small with changed tests needs a review" "no finished review" "$(mc SIZE=small TESTS_CHANGED=true)"
+# The newest review is the one that counts, never an older pass.
+reviews() { jq -n --arg a "$1" --arg b "$2" '[{user:{login:"github-actions[bot]"},body:("<!-- wren-review -->\n" + $a + "\n**Review**")},{user:{login:"boss"},body:"hello"},{user:{login:"github-actions[bot]"},body:("<!-- wren-review -->\n" + $b + "\n**Review**")}]' | gapi issues_7_comments; }
+reviews "<!-- wren-review-verdict: ready $sha1 -->" "<!-- wren-review-verdict: asks $sha1 -->"
+check "merge goes by the newest review" "the reviewer has a question" "$(mc A=1)"
+reviews "<!-- wren-review-verdict: ready $sha1 -->" ""
+check "merge holds when the newest review didn't finish" "no finished review" "$(mc A=1)"
+reviews "<!-- wren-review-verdict: asks $sha1 -->" "<!-- wren-review-verdict: fixed $sha1 -->"
+check "merge after a newer pass" "ok=true" "$(mc A=1)"
+
+# --- closes.sh -------------------------------------------------------------
+check "closes plain" "12" "$("$KIT/closes.sh" <<<"Closes #12")"
+check "closes with a colon" "12" "$("$KIT/closes.sh" <<<"closes: #12")"
+check "closes every keyword, once each" $'3\n4\n5' "$(printf 'Fixed #3, resolves:  #4\nClose #5 and fixes #3' | "$KIT/closes.sh")"
+check "closes nothing" "[]" "[$("$KIT/closes.sh" <<<"Refs #12, see #13, discloses #14")]"
 check "merge changed tests never without a reviewer" "no reviewer checks them" "$(mc SIZE=small TESTS_CHANGED=true REVIEW_ON='')"
 comment "github-actions[bot]" "<!-- wren-review-verdict: ready $sha1 -->"
 check "merge small with changed tests once reviewed" "ok=true" "$(mc SIZE=small TESTS_CHANGED=true)"

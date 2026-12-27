@@ -128,17 +128,29 @@ def ci_of(runs):
 
 
 def app_settings(repo, get):
-    """(medium PRs merge themselves, the pre-ask reviewer is on, the app's name), from factory.yml on next."""
+    """(medium PRs merge themselves, the pre-ask reviewer is on, the app's name, its
+    question label or ""), from factory.yml on next."""
     try:
         f = get(f"repos/{repo}/contents/.github/factory.yml?ref=next")
     except NotFound:
-        return False, False, ""
+        return False, False, "", ""
     text = base64.b64decode(f["content"]).decode()
     review = re.search(r"^review:[^\n]*\n((?:[ #][^\n]*\n?|\n)*)", text, re.M)
     name = re.search(r"^app:\s*([^#\n]+)", text, re.M)
+    label = re.search(r"^needs_label:\s*([^#\n]+)", text, re.M)
     return (bool(re.search(r"^\s+self_merge:\s*medium\b", text, re.M)),
             bool(review and re.search(r"^\s+serve:\s*\S", review.group(1), re.M)),
-            name.group(1).strip().strip("'\"") if name else "")
+            name.group(1).strip().strip("'\"") if name else "",
+            label.group(1).strip().strip("'\"") if label else "needs-director")
+
+
+# The kit's one closing pattern, as in kit/closes.sh.
+CLOSES = r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#"
+
+
+def closed_by(text):
+    """The issues a PR's body closes."""
+    return {int(n) for n in re.findall(CLOSES + r"(\d+)", text or "", re.I)}
 
 
 def review_of(comments, sha):
@@ -176,16 +188,20 @@ def failed_runs(runs, open_titles, now):
 
 def repo_rows(repo, director, needs, now, get=gh, facts=None):
     """One repo's queue, and what in it is waiting or stuck. `facts`, a dict,
-    also collects what blockers.py needs to follow this repo's blockers."""
+    also collects what blockers.py needs to follow this repo's blockers.
+    `needs` is the question label for a repo with no factory.yml; an app's own
+    needs_label wins."""
     waiting, stuck, queue = [], [], []
     raw = pages(f"repos/{repo}/issues?state=open", get)
+    medium, reviewed, app_name, own_label = app_settings(repo, get)
+    needs = own_label or needs
+    asked = {x["number"] for x in raw if "pull_request" not in x and needs in label_names(x)}
 
     def row(x, why, since, **more):
         return {"repo": repo, "number": x["number"], "title": x["title"],
                 "url": x["html_url"], "why": why, "since": since, **more}
 
     pr_heads, open_prs, seen_prs = [], 0, []
-    medium, reviewed, app_name = app_settings(repo, get)
     for x in raw:
         if "pull_request" not in x:
             continue
@@ -200,9 +216,11 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
         ci, done = ci_of(get(f"repos/{repo}/commits/{pr['head']['sha']}/check-runs?per_page=100")["check_runs"])
         held = "tests changed" in labels or "settings changed" in labels
         bump = re.search(r"(^|/)kit-v\d", pr["head"]["ref"])
-        merges_itself = ((not held and ("small" in labels or medium and (
-                             "size: small" in labels or "size: medium" in labels)))
-                         or bump)
+        # The same holds as kit/merge-check.sh: a question on the PR or on an
+        # issue it closes stops a small PR and a kit bump too.
+        question = needs in labels or bool(closed_by(pr.get("body")) & asked)
+        merges_itself = not held and not question and (
+            "small" in labels or bool(bump) or medium and ("size: small" in labels or "size: medium" in labels))
         # A medium or big PR isn't the director's to look at until the reviewer has spoken on this head.
         review = "ready"
         if reviewed and not bump and "size: small" not in labels and ci == "green" and needs not in labels:
@@ -220,6 +238,8 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
                 stuck.append(row(x, "Nobody has reviewed it: no review has started on this commit", done))
         elif review == "asks":
             waiting.append(row(x, "Answer the reviewer's question on its issue", done, counts=False))
+        elif question:
+            pass  # Its issue's row is the ask.
         elif not merges_itself and ci != "running":
             why = ("No checks have run" if ci == "none" else
                    "Sign off and merge" if "size: big" in labels else "Ready to merge")
@@ -244,7 +264,7 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
             if needs in labels:
                 waiting.append(row(x, "Needs your answer", labelled_at(events, needs) or since, counts=True))
             elif parent and stage == "review" and not any(
-                    re.search(rf"\b(close[sd]?|fix(es|ed)?|resolve[sd]?) #{x['number']}\b", h, re.I) for h in pr_heads):
+                    x["number"] in closed_by(h) for h in pr_heads):
                 # With a PR open that closes it, the PR is the ask.
                 waiting.append(row(x, PARENT_REVIEW, since, counts=False))
         has_pr = any(re.search(rf"#{x['number']}\b", h) for h in pr_heads)
@@ -267,7 +287,7 @@ def repo_rows(repo, director, needs, now, get=gh, facts=None):
         except NotFound:
             closed = []
         facts[repo.lower()] = {
-            "name": repo, "prs": seen_prs,
+            "name": repo, "prs": seen_prs, "needs": needs,
             "issues": {x["number"]: x for x in raw if "pull_request" not in x},
             "merged": [(p.get("body") or "") + " " + p["title"] for p in closed if p.get("merged_at")],
             "releasing": any(workflow(r) == "Release" and r["status"] != "completed" for r in runs)}
@@ -431,7 +451,8 @@ def main():
     s = sub.add_parser("snapshot")
     s.add_argument("--state", required=True)
     s.add_argument("--director", required=True)
-    s.add_argument("--needs-label", default="needs-chris")
+    s.add_argument("--needs-label", default="needs-director",
+                   help="the question label where a repo has no factory.yml; an app's needs_label wins")
     s.add_argument("--out", required=True)
     w = sub.add_parser("wake")
     w.add_argument("--kind", required=True, choices=KINDS)
