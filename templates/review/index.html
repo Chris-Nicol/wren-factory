@@ -62,8 +62,12 @@ section{margin-top:20px}section:first-child{margin-top:0}
 .t[data-r=pass]{--band:var(--teal)}.t[data-r=fail]{--band:var(--pink)}
 .t .do{font-size:13.5px;line-height:20px;font-weight:500}
 .t .see{font-size:12px;line-height:16px;color:var(--ink-2);margin-top:2px}
-.t .chip{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:var(--pill);background:var(--teal-wash);color:var(--teal-text);font-size:11px;line-height:16px;font-weight:600}
-.t .was{margin-top:4px;font-size:12px;line-height:16px;color:var(--ink-2)}
+.fixed{display:flex;margin-top:8px}
+.t .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:0;border-radius:var(--pill);background:var(--teal-wash);color:var(--teal-text);font-size:13px;line-height:18px;font-weight:600}
+.info{position:relative;cursor:help}
+.info svg{width:16px;height:16px}
+.tip{position:absolute;left:0;top:calc(100% + 4px);z-index:5;width:max-content;max-width:min(320px,70vw);padding:8px 10px;border-radius:var(--r2);background:var(--ink);color:var(--sf);font-size:12px;line-height:16px;font-weight:400;text-align:left;box-shadow:var(--float);visibility:hidden;opacity:0;transition:opacity var(--duration-hover) var(--ease-out)}
+.info:hover .tip,.info:focus .tip{visibility:visible;opacity:1}
 .pf{display:flex;gap:6px}
 .pf button{min-width:56px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:12px;font-weight:600}
 .pf button[aria-pressed=true][data-set=pass]{border-color:transparent;background:var(--teal);color:var(--on-teal)}
@@ -141,7 +145,7 @@ const FOUND={planned:['Planned',''],building:['Building','go'],merged:['In the n
 function testRow(x){
   const r=x.result||'',fail=r==='fail';
   return `<div class="t" data-id="${esc(x.id)}" data-r="${esc(r)}">
-    <div><div class="do">${esc(x.do||'')}</div>${x.see?`<div class="see">${esc(x.see)}</div>`:''}${x.retest&&!r?'<span class="chip">Fixed: try it again</span>':''}${x.was&&!fail?`<div class="was">You said: ${esc(x.was)}</div>`:''}</div>
+    <div><div class="do">${esc(x.do||'')}</div>${x.see?`<div class="see">${esc(x.see)}</div>`:''}${x.retest&&!r?`<div class="fixed">${x.was?`<button type="button" class="chip info" aria-label="Fixed. What you said when it failed">Fixed<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg><span class="tip" role="tooltip">You said: ${esc(x.was)}</span></button>`:'<span class="chip">Fixed</span>'}</div>`:''}</div>
     <div class="pf" role="group" aria-label="Result"><button type="button" data-set="pass" aria-pressed="${r==='pass'}">Pass</button><button type="button" data-set="fail" aria-pressed="${fail}">Fail</button></div>
     ${fail?`<div class="note"><label for="n-${esc(x.id)}">What failed</label><textarea id="n-${esc(x.id)}" data-note placeholder="Say what you saw, as roughly as you like.">${esc(x.note||'')}</textarea></div>`:''}
   </div>`;
