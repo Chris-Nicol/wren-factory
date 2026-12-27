@@ -1,0 +1,54 @@
+# One thread per step, from roadmap to shipped (#102)
+
+A feature has no single home. Its idea, its build questions and its testing are spread across whichever chat the director happened to open, the orchestrator's weekly thread and its sweeps. A finished parent waits at `stage: review` with nowhere to test it. Each step of a roadmap item gets one thread, in the project where that step belongs, and the roadmap page starts them.
+
+## Shape
+
+| Step | Where | Starts when | Ends when |
+| --- | --- | --- | --- |
+| Idea | A thread in the app's project (`start-idea`) | The director presses Start on the item | The first build issue is readied or held. The item moves to Now |
+| Build | The Wren project. Silent, with a thread named after the feature only if it needs the director | The orchestrator picks up the ready issue | The parent reaches `stage: review` |
+| Release | The orchestrator's thread, as before | `next` is ahead of `main` | The director taps Release |
+| Test | A thread in the app's project (`test-feature`) | The director presses Test on an item that shows Ready to test | The director says done. The parent closes and the item joins Shipped |
+
+- The page can't open a thread, and a session in the Wren project can't open one in an app's project. Start and Test send a comment to Claude on the roadmap, which wakes the app's project. The session that answers opens the thread.
+- An item carries a `phase` (`shaping`, `building`, `testing`) beside the issue's mirrored stage. The page, the two skills and the sweep each set it at their own step (`templates/roadmap/SCHEMA.md`).
+- Every roadmap item is built under a `roadmap` parent, even with one build issue, because the parent is what comes back to be tested.
+- The test plan has three parts: what changed in one paragraph, things a machine couldn't test, and design watch-outs to sign off.
+- In the test thread, each thing the director says is challenged, then sorted: fix now (a build issue under the parent), new roadmap item, or leave. The build loop builds every fix.
+
+## Decisions
+
+| Question | Answer | From |
+| --- | --- | --- |
+| What starts an idea thread | A Start button on the item. Dragging only orders the roadmap | Agreed 27 Dec |
+| How a build shows in the Wren project | Silent. A thread opens only when it needs the director | Agreed 27 Dec |
+| When the director tests | After release, on the live app | Agreed 27 Dec |
+| What starts the test thread | A Test button on the item | Agreed 27 Dec |
+| Which work gets the threads | Roadmap items only. Fixes skip both and close on release | Agreed 27 Dec |
+| What happens to thoughts raised in testing | Sorted in the thread. Fixes go to the build loop under the parent | Agreed 27 Dec |
+| What the test plan holds | What changed, things a machine couldn't test, design watch-outs | Agreed 27 Dec |
+| Where the thoughts skill works | Inside test threads only | Agreed 27 Dec |
+| Whether the item moves itself | Yes: Shaping in Next, Now when the build starts, Ready to test after release, Shipped on the director's word | Agreed 27 Dec |
+
+## Acceptance criteria
+
+1. An item nobody has started shows a Start button. Pressing it sends one comment to Claude naming the item's id, marks the item Shaping, and moves an item in Later to Next.
+2. An item whose issue is at `stage: review` shows Ready to test and a Test button. Pressing it sends one comment to Claude naming the item's id and marks the item Testing.
+3. If the comment can't be sent, the item is left as it was and the page says why.
+4. `start-idea` opens one thread for an item, runs define-feature in it, files the `roadmap` parent if the item has none, and at hand-off moves the item to Now and resolves the thread.
+5. `test-feature` opens one thread for an item, posts the three-part plan, sorts each thought, files fixes under the parent through the build loop, and closes the parent only on the director's word once every fix is live.
+6. The orchestrator opens a feature thread the first time work under a parent needs the director, sends later asks about that parent to it, and answers "status of X" from GitHub.
+7. The sweep moves an item to Now, as Building, when a build issue under its parent is under way.
+
+## Out of scope
+
+- Waking an app's project from the Wren project with no tap from the director.
+- Test threads for fixes.
+- Using the thoughts skill outside a test thread.
+
+## Test plan
+
+- The page: load it with stand-in data and a stand-in for comments, press Start and Test, and read what was sent and what was saved (criteria 1 to 3).
+- The first real Start and the first real Test on an app's roadmap show whether the comment wakes a session that can open a thread. If it can't, the skills do the work in the session that was woken.
+- `start-idea` and `test-feature` have no eval cases yet.

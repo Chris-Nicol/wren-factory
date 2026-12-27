@@ -6,6 +6,7 @@ The standard roadmap artefact. Each app keeps one in its own Claude project; the
 - **Suggested.** New findings (from the signal agent or the weekly critic) land in an inbox with their evidence. The director adds them to a column or dismisses them.
 - **Tickets.** A name, a short description and the issue link, edited with the pencil in a panel that saves as you type. The panel also holds the context and evidence.
 - **Status.** A read-only mirror of the issue's stage label, with a Needs you flag for the repo's question label. Shipped tickets fold into a dated Shipped list.
+- **Start and Test.** A ticket moves itself as its work does. Start opens its idea thread in the app's project and marks it Shaping. It moves to Now when the build starts. Once it is released it shows Ready to test, and Test opens its test thread. It joins Shipped when the director says it's done there. Both buttons work by sending a comment to Claude, so they need the page open on claude.ai.
 - **Lessons.** What an app's agents learnt from its weekly signal run, with the evidence behind each and the last run's result. The director strikes a lesson to stop it being used. Shown only once signals have run.
 - **Look.** Daybreak: Plus Jakarta Sans, white cards, small-capital section titles with a quiet line icon, the sky gradient on the summary bar, teal for what is moving, in review or shipped, pink for what needs a person, and a glow only on Now. A ticket shows one pill at a time. It follows light and dark mode.
 

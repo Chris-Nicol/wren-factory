@@ -19,6 +19,8 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 | `rank` | Priority; lower is higher. Page renumbers in steps of 10 |
 | `delivery` | Read-only mirror of the filed issue's stage label: `idea`, `defining`, `ready`, `building`, `review`, `shipped`. For a roadmap parent split into children, the parent's own label. "" when not filed |
 | `needs_chris` | true while the issue has the repo's question label; shown as a pink Needs you flag |
+| `phase` | Where the item is on its way to shipped: `shaping` (its idea thread is open), `building` (agreed and handed to the build loop), `testing` (its test thread is open), or "". The page shows a filed item whose `delivery` is `review` as Ready to test, with a Test button |
+| `started_at` | `YYYY-MM-DD` Start was pressed, else "" |
 | `done` | true once shipped |
 | `shipped_at` | `YYYY-MM-DD` when shipped, else "" |
 | `context` | Longer background, shown in the details panel; editable on the page |
@@ -64,10 +66,15 @@ Every roadmap is a Claude artefact made from `index.html` in this folder, declar
 - Weekly critic (`skills/weekly-critic`): adds at most three items a week with `stage: "Suggested"`, `source: "critic"`, a `key` and a `cause`, and writes one `critic/` doc per run. It never changes another item.
 - The director (page, lessons): strikes or unstrikes a lesson (`struck`, `struck_at`). Where comments are available the page also asks Claude to apply it now.
 - Chris (page): promotes, dismisses, drags, edits text, links issues, adds. Status is never set on the page; change it on GitHub or by commenting to Claude.
+- Start button (page): on an item nobody has started. It sends a comment to Claude ("Start the idea thread for roadmap item…"), then sets `phase: "shaping"` and `started_at`, and moves an item in Later to the bottom of Next. The session that answers opens the item's idea thread in the app's project (`skills/start-idea`).
+- Idea thread (`skills/start-idea`): sets `issue` when it files the item's `roadmap` parent. When the first build issue is readied or held, it sets `phase: "building"` and moves the item to the bottom of Now. If the idea is dropped it sets `phase: ""`.
+- Test button (page): on an item whose `delivery` is `review`. It sends a comment to Claude ("Start the test thread for roadmap item…"), then sets `phase: "testing"`. The session that answers opens the item's test thread in the app's project (`skills/test-feature`).
+- Test thread (`skills/test-feature`): adds what the director raises as new items in Next with `source: "chris"`. When the director says the feature is done, it closes the parent and sets `done: true`, `shipped_at`, `delivery: "shipped"` and `phase: ""`.
 - Agreeing an item: it is filed as a `roadmap` issue and `issue` is set.
 - Stamping skill (`skills/stamp-roadmap`): publishes the page, writes `meta/config`, seeds one item per open `roadmap` issue in Next, and registers the roadmap.
 - Wren hourly sweep, for each registered roadmap:
   - For items with `issue`, set `delivery` and `needs_chris` from the issue's labels; when it ships also set `done: true` and `shipped_at`.
+  - An item whose parent has a build issue under way moves to Now with `phase: "building"`.
   - An open `roadmap` issue the director opened, with no item, gets one at the bottom of Next with `source: "github"`.
   - An issue closed without shipping moves its item to `Dismissed`.
   - An item the director moved to `Dismissed` whose issue is still open: the sweep closes the issue as not planned, with a one-line comment.
