@@ -31,13 +31,13 @@ In the thread:
 
 ## Choose the way in
 
-Not every idea wants a grill. There are three ways to open, and the director may want any of them on any day.
+Not every idea wants a grill. There are three ways to open, and the director may want any of them on any day. Each is a skill that already exists: this one only picks which goes first.
 
 | Way | What happens | Suits |
 | --- | --- | --- |
-| **Draft first** | You take the lead. Write your best-guess spec, and a mock if a screen changes, from the item, the code and the data. Mark every assumption. The director corrects what is wrong. Ask up front only what a wrong guess would waste a build on, three questions at most | An idea whose problem and outcome are plain, an extension of something that exists, anything with one obvious shape |
-| **Brainstorm** | Widen before narrowing. Offer different shapes of the idea for them to pick from, mix or reject: three takes (small, bold, sideways) for most ideas, eight quick sketches for a screen with many possible layouts (design-studio draws them), or a handful of open questions where even the problem is loose | A vague item, a new area of the app, an idea with several honest answers |
-| **Grill** | The **grill-me** rounds, as define-feature runs them | A decision with real consequences: data, money, something hard to undo, or an idea the director says they want tested |
+| **Draft first** (**define-feature**, with you in the lead) | Write your best-guess spec, and a mock if a screen changes, from the item, the code and the data. Mark every assumption. The director corrects what is wrong. Ask up front only what a wrong guess would waste a build on, three questions at most | An idea whose problem and outcome are plain, an extension of something that exists, anything with one obvious shape |
+| **Brainstorm** (**design-feature**, through **design-studio** for the sketches) | Widen before narrowing. Offer different shapes of the idea for them to pick from, mix or reject: three options for most ideas, eight quick sketches for a screen with many possible layouts, or a handful of open questions where even the problem is loose | A vague item, a new area of the app, an idea with several honest answers |
+| **Grill** (**grill-me**) | Rounds of questions, each with a recommended answer, until nothing is assumed | A decision with real consequences: data, money, something hard to undo, or an idea the director says they want tested |
 
 How to choose:
 

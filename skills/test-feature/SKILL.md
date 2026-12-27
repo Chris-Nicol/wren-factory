@@ -23,13 +23,13 @@ If a test thread for the item is already open, link it and open no second one.
 
 ## 2. Write the test plan
 
-Read the parent, each build issue under it, their specs, the merged PRs and each PR's pre-ask review comment (it starts `<!-- wren-review -->`). Then post the plan as the thread's first message. It has three parts and nothing else:
+Read the parent, each build issue under it, their specs, the merged PRs and each PR's pre-ask review comment (it starts `<!-- wren-review -->`). Then publish the plan as one page, titled "Test: {title}", and link it in the thread's first message with a line on what to try first. It has three parts and nothing else:
 
-1. **What changed.** One short, clear paragraph, as the director will notice it in the app. No file names, no PR numbers.
+1. **What changed.** One short, clear paragraph, as the director will notice it in the app. No file names, no PR numbers. Under it, this feature's part of the release tour (the **release-tour** skill, "One feature"): nothing more for a small change, screenshots or snippets for a medium or large one, the recorded walkthrough for a very large one.
 2. **Things to test: a machine couldn't.** What the reviewer and the tests had no way to see. It checked every acceptance criterion on the built app with made-up data, so don't repeat those. Look for: the director's real data, including the odd and the empty cases they really have; anything the review marked "Check on preview"; steps that cross into another app, an agent or a device; and how it holds up in the real flow of their day.
 3. **Things to test: design watch-outs.** The UX and design changes they should sign off: each screen or state that looks or behaves differently, anywhere the build departed from the mock, and each judgement call a design-challenge or the reviewer's design hat left for them.
 
-Each item is one line: where to go, what to do, what they should see. Five or so in each list, most likely to fail first. Say where to look (the live app's address, and the screen). If a list is honestly empty, say "Nothing here" under its heading. Don't pad it.
+Each item in the two lists is one line with a tick box: where to go, what to do, what they should see. Five or so in each list, most likely to fail first. Say where to look (the live app's address, and the screen). If a list is honestly empty, say "Nothing here" under its heading. Don't pad it.
 
 End with one line: "Tell me what you find, in any order and as roughly as you like."
 
@@ -48,7 +48,7 @@ Take several thoughts in one message together, and answer them as one short list
 
 **Fixes go through the build loop.** For each fix, run define-feature's fix lane if it fits (forecast small, no new table, no new screen), with `Part of #{parent}` and the native sub-issue link. A fix that doesn't fit is a feature-lane build issue under the parent: agree its spec in this thread, briefly. Never write the fix in this thread. Keep one running list in the thread of every fix, its issue and where it has got to.
 
-A ticked plan item needs no reply beyond noting it. When every plan item is ticked or sorted, say what is still open, in one line.
+Keep the page true as the thread goes: tick what they have tried, and add each fix and where it has got to under a fourth heading, "Found in testing". A ticked plan item needs no reply beyond noting it. When every plan item is ticked or sorted, say what is still open, in one line.
 
 ## 4. Close it
 
