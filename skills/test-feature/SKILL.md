@@ -44,7 +44,7 @@ The page's two buttons send their comments to whichever session published the pa
 
 The director tests in their own time, often over days. While they do, **act on nothing**:
 
-- A Fail and its note, on the page.
+- A Fail and its note, on the page, on a test or on a fix that is live.
 - A comment on a picture, on What changed, or anywhere else on the page. They make these with the page's ordinary comments, and one sent to Claude wakes this thread. Being woken is not being asked: read it, note it, and stay silent, in the comment thread and here.
 
 Don't answer them, don't file anything, don't reply to the comments. Half a round of testing is not a brief, and a fix planned from the first note is often wrong by the fifth.
@@ -58,7 +58,7 @@ Two things end the wait, and they mean the same:
 
 ## 4. Plan fixes
 
-Gather everything since the last plan: every test with `result: "fail"` and its note, every unresolved comment on the page (read them with the comments tool), and every thought noted in the thread. For each one:
+Gather everything since the last plan: every test with `result: "fail"` and its note, every live fix marked Fail and its note, every unresolved comment on the page (read them with the comments tool), and every thought noted in the thread. For each one:
 
 1. **Understand it.** Look at the code, the spec and the live data before you answer. Never ask them for a fact you can find.
 2. **Challenge it.** Say plainly when the app already does what they ask, when it contradicts the spec they agreed or something they said earlier, when it would undo another feature, or when it solves a problem nobody has had. Ask a question only when it can be read two ways and the readings lead to different work.
@@ -70,7 +70,8 @@ Gather everything since the last plan: every test with `result: "fail"` and its 
 Merge what is plainly the same thing said twice. Post the plan in the thread as one short list, then:
 
 - **Every fix is a build issue under this item's parent.** Never a loose issue, never under another parent, never a new parent. It carries `Part of #{parent}` in its body and the native sub-issue link, so the parent can't close without it and the roadmap item stays where it is. Run define-feature's fix lane if it fits (forecast small, no new table, no new screen). A fix that doesn't fit is a feature-lane build issue under the same parent: agree its spec in this thread, briefly. Never write the fix in this thread.
-- Write one `found` entry for each thing, with its `issue` and `state`, and set `found` on each test it came from.
+- Write one `found` entry for each thing, with its `issue` and `state`, and set `found` on each test it came from. That holds for a thought raised in the thread as much as for a failed test: once it is a fix it sits on the page with its stage, and gets Pass and Fail when it is live.
+- **Keep each fix's `state` in step with its issue's stage label**: `ready`, `building`, `review`, then `released`. The page shows it as a pill, `#85 · Review`, so check the issues whenever you are woken here and correct any that have moved.
 - Reply once on each comment with what it became, in a line. Leave it unresolved.
 - Leave failed tests failed. Set `meta/config.state` back to `open`. Reply in the button's comment thread in one line and resolve that thread.
 
@@ -78,17 +79,17 @@ The director's press or word is the go for the fix lane. Don't ask again before 
 
 ## 5. When a fix is live
 
-A fix is live once its issue is closed with `stage: shipped`: merged, and released. Merged into `next` is not live, so nothing reopens yet; show it as `merged` on the page.
+A fix is live once its issue is closed with `stage: shipped`: merged, and released. Merged into `next` is not live, so nothing reopens yet; it stays `review` on the page.
 
 Check whenever you are woken in this thread, and while fixes are on their way schedule yourself one check each morning. After five mornings with nothing released, say what it is waiting on and stop checking.
 
 For each fix that has gone live:
 
-1. Set its `found` entry to `released`.
+1. Set its `found` entry to `released`, with `result: ""`. The page then shows Pass and Fail on it, so the director can mark the fix itself, whether it began as a failed test, a comment or a thought in the thread.
 2. **Reopen the tests it answers**: `result: ""`, `retest: true`, the old note moved to `was`. The page shows them as "Fixed: try it again".
 3. **Resolve the comments it answers**, with a one-line reply saying it's live.
 
-Then tell them once in the thread, for the whole release: what is live and what to try again. A reopened test that fails again goes round the same way, on their next Plan fixes.
+Then tell them once in the thread, for the whole release: what is live and what to try again. A reopened test or a live fix that fails goes round the same way, on their next Plan fixes: a new build issue under the same parent, and a new `found` entry with `from` naming the one that failed.
 
 A release is still the director's tap, proposed by Wren at most once a day for each app. Fixes from testing wait for it like any other work, unless they call one urgent.
 

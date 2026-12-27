@@ -31,8 +31,15 @@ a{color:var(--teal-text)}
 .who .eyebrow{font-size:10px;line-height:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-text)}
 .who h1{margin-top:2px;font-size:18px;line-height:24px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who p{margin-top:4px;max-width:68ch;font-size:14px;line-height:20px;color:var(--ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.tally{align-self:center;font-size:12px;line-height:16px;color:var(--ink-2);white-space:nowrap}
-.tally b{font-weight:700;color:var(--ink)}.tally .bad{color:var(--pink-text);font-weight:600}
+/* the tally: one ring for the whole review with the total inside, sliced by state, and the states listed beside it */
+.tally{align-self:center;display:flex;align-items:center;gap:14px}
+.donut{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:50%}
+.donut div{display:grid;place-content:center;justify-items:center;width:48px;height:48px;border-radius:50%;background:var(--sf);font-size:10px;line-height:12px;color:var(--ink-2)}
+.donut b{font-size:18px;line-height:20px;font-weight:700;color:var(--ink)}
+.states{display:grid;gap:3px;font-size:12px;line-height:16px;color:var(--ink-2)}
+.states li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.states i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.states b{min-width:1.2em;font-weight:700;color:var(--ink)}
 .acts{display:flex;gap:8px;align-self:center}
 .btn{min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:13px;font-weight:600;white-space:nowrap;transition:transform var(--duration-hover) var(--ease-out),box-shadow var(--duration-hover) var(--ease-out)}
 .btn.primary{border-color:transparent;background:var(--teal);color:var(--on-teal)}
@@ -58,8 +65,10 @@ section{margin-top:20px}section:first-child{margin-top:0}
 
 /* a thing to test: what to do, then pass or fail */
 .tests{display:grid;gap:8px;margin-top:12px}
-.t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:start;padding:12px 14px;border-radius:var(--r2);background:var(--sub);box-shadow:inset 3px 0 0 var(--band,transparent)}
-.t[data-r=pass]{--band:var(--teal)}.t[data-r=fail]{--band:var(--pink)}
+.t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:start;padding:12px 14px;border-radius:var(--r2);background:var(--sub)}
+/* a failed item is tinted pink, a passed one teal: no edge stripe */
+.t[data-r=pass]{background:color-mix(in srgb,var(--teal-wash) 45%,var(--sf))}
+.t[data-r=fail]{background:color-mix(in srgb,var(--pink-wash) 55%,var(--sf));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pink) 35%,transparent)}
 .t .do{font-size:13.5px;line-height:20px;font-weight:500}
 .t .see{font-size:12px;line-height:16px;color:var(--ink-2);margin-top:2px}
 .fixed{display:flex;margin-top:8px}
@@ -76,16 +85,15 @@ section{margin-top:20px}section:first-child{margin-top:0}
 .note label{display:block;font-size:10px;line-height:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--pink-text)}
 .note textarea{display:block;width:100%;min-height:64px;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf);font-size:14px;line-height:20px;resize:vertical}
 
-/* found in testing */
-.found{margin-top:12px}
-.found li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.found li:first-child{border-top:0}
-.found .tx{flex:1;font-size:13.5px;line-height:20px}
-.found .st{flex:none;padding:2px 8px;border-radius:var(--pill);background:var(--sub-2);font-size:11px;line-height:16px;font-weight:600;color:var(--ink-2)}
-.found .st.go{background:var(--teal-wash);color:var(--teal-text)}.found .st.you{background:var(--pink-wash);color:var(--pink-text)}
+/* a fix's pill: its issue number and stage */
+.side{display:flex;align-items:center;gap:10px}
+.st{flex:none;padding:4px 12px;border-radius:var(--pill);background:var(--sub-2);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.st.go{background:var(--teal-wash);color:var(--teal-text)}
+.st.live{background:var(--teal);color:var(--on-teal)}
+a.st:hover{text-decoration:underline}
 .foot{margin-top:20px;font-size:12px;line-height:16px;color:var(--ink-2)}
 
-@media(max-width:600px){.topbar{padding-inline:16px}.topbar svg{display:none}.tally{order:3}.acts{order:4;margin-left:auto}.wrap{padding:12px 12px 56px}section{margin-top:12px}.btn,.pf button{min-height:44px}.t{grid-template-columns:minmax(0,1fr)}.note textarea{font-size:16px;line-height:24px}}
+@media(max-width:600px){.topbar{padding-inline:16px}.topbar svg{display:none}.tally{order:3}.acts{order:4;margin-left:auto}.wrap{padding:12px 12px 56px}section{margin-top:12px}.btn,.pf button{min-height:44px}.t{grid-template-columns:minmax(0,1fr)}.side{flex-wrap:wrap}.note textarea{font-size:16px;line-height:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -121,7 +129,7 @@ section{margin-top:20px}section:first-child{margin-top:0}
 
 <section class="card" id="foundWrap" hidden>
   <h2 class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM21 21l-5-5"/></svg><span>Found in testing</span><span class="n" id="nFound"></span></h2>
-  <ul class="found" id="found"></ul>
+  <div class="tests" id="found"></div>
 </section>
 
 <p class="foot">Nothing you mark or write here is acted on until you press Plan fixes, or say so in the review thread. To say something about a picture or the summary, comment on it as you would on any page.</p>
@@ -140,14 +148,36 @@ const say=t=>{const s=$('say');s.textContent=t||'';s.hidden=!t};
 const byRank=a=>[...a].sort((x,y)=>(x.rank??0)-(y.rank??0));
 
 /* What a found item's state reads as. */
-const FOUND={planned:['Planned',''],building:['Building','go'],merged:['In the next release','go'],released:['Live','go'],roadmap:['On the roadmap',''],left:['Left as it is','']};
-
+/* A fix follows its issue: Ready, Building, Review, then Live once it is released. The pill reads "#85 · Review". */
+const STAGE={planned:'Ready',ready:'Ready',building:'Building',review:'Review',merged:'Review',released:'Live'};
+const OTHER={roadmap:'On the roadmap',left:'Left as it is'};
+const issueNo=u=>(String(u||'').match(/\/issues\/(\d+)/)||[])[1]||'';
+function pill(f){
+  if(!f)return'';
+  const st=STAGE[f.state],u=safeUrl(f.issue),n=issueNo(u);
+  if(!st)return`<span class="st">${esc(OTHER[f.state]||'Noted')}</span>`;
+  const tx=(n?'#'+n+' · ':'')+st,c='st '+(f.state==='released'?'live':'go');
+  return u?`<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener">${esc(tx)}</a>`:`<span class="${c}">${esc(tx)}</span>`;
+}
+const fixed=x=>x.retest&&!x.result?`<div class="fixed">${x.was?`<button type="button" class="chip info" aria-label="Fixed. What you said when it failed">Fixed<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg><span class="tip" role="tooltip">You said: ${esc(x.was)}</span></button>`:'<span class="chip">Fixed</span>'}</div>`:'';
+const pf=r=>`<div class="pf" role="group" aria-label="Result"><button type="button" data-set="pass" aria-pressed="${r==='pass'}">Pass</button><button type="button" data-set="fail" aria-pressed="${r==='fail'}">Fail</button></div>`;
+const note=x=>x.result==='fail'?`<div class="note"><label for="n-${esc(x.id)}">What failed</label><textarea id="n-${esc(x.id)}" data-note placeholder="Say what you saw, as roughly as you like.">${esc(x.note||'')}</textarea></div>`:'';
+/* A thing to test. While a fix for its fail is on its way, the fix's pill sits beside it. */
 function testRow(x){
-  const r=x.result||'',fail=r==='fail';
-  return `<div class="t" data-id="${esc(x.id)}" data-r="${esc(r)}">
-    <div><div class="do">${esc(x.do||'')}</div>${x.see?`<div class="see">${esc(x.see)}</div>`:''}${x.retest&&!r?`<div class="fixed">${x.was?`<button type="button" class="chip info" aria-label="Fixed. What you said when it failed">Fixed<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg><span class="tip" role="tooltip">You said: ${esc(x.was)}</span></button>`:'<span class="chip">Fixed</span>'}</div>`:''}</div>
-    <div class="pf" role="group" aria-label="Result"><button type="button" data-set="pass" aria-pressed="${r==='pass'}">Pass</button><button type="button" data-set="fail" aria-pressed="${fail}">Fail</button></div>
-    ${fail?`<div class="note"><label for="n-${esc(x.id)}">What failed</label><textarea id="n-${esc(x.id)}" data-note placeholder="Say what you saw, as roughly as you like.">${esc(x.note||'')}</textarea></div>`:''}
+  const r=x.result||'',f=x.found&&found.find(y=>y.id===x.found),onWay=f&&STAGE[f.state]&&f.state!=='released';
+  return `<div class="t" data-c="tests" data-id="${esc(x.id)}" data-r="${esc(r)}">
+    <div><div class="do">${esc(x.do||'')}</div>${x.see?`<div class="see">${esc(x.see)}</div>`:''}${fixed(x)}</div>
+    <div class="side">${onWay?pill(f):''}${pf(r)}</div>
+    ${note(x)}
+  </div>`;
+}
+/* Something found in testing. A fix gets Pass and Fail once it is live; until then it shows where its issue is. */
+function foundRow(x){
+  const r=x.result||'',live=x.state==='released';
+  return `<div class="t" data-c="found" data-id="${esc(x.id)}" data-r="${live?esc(r):''}">
+    <div><div class="do">${esc(x.text||'')}</div></div>
+    <div class="side">${pill(x)}${live?pf(r):''}</div>
+    ${live?note(x):''}
   </div>`;
 }
 function render(){
@@ -162,13 +192,20 @@ function render(){
   }
   const f=byRank(found);
   $('foundWrap').hidden=!f.length;$('nFound').textContent=f.length||'';
-  $('found').innerHTML=f.map(x=>{const[s,c]=FOUND[x.state]||['Noted',''];const u=safeUrl(x.issue);
-    return `<li><span class="tx">${esc(x.text||'')}${u?` <a href="${esc(u)}" target="_blank" rel="noopener">issue</a>`:''}</span><span class="st ${c}">${esc(s)}</span></li>`}).join('');
+  $('found').innerHTML=f.map(foundRow).join('');
   head();
 }
 function head(){
-  const total=tests.length,tried=tests.filter(t=>t.result).length,fails=tests.filter(t=>t.result==='fail').length;
-  $('tally').innerHTML=total?`<b>${tried}</b> of ${total} tried${fails?` · <span class="bad">${fails} failed</span>`:''}`:'';
+  /* every test, plus every fix found in testing. Fixing is a fix on its way, or a failed test waiting on one. */
+  const onWay=f=>f&&STAGE[f.state]&&f.state!=='released';
+  const fixes=found.filter(f=>STAGE[f.state]),all=[...tests,...fixes],total=all.length;
+  const fixing=fixes.filter(onWay).length+tests.filter(t=>t.result==='fail'&&onWay(found.find(f=>f.id===t.found))).length;
+  const passed=all.filter(t=>t.result==='pass').length;
+  const failed=tests.filter(t=>t.result==='fail'&&!onWay(found.find(f=>f.id===t.found))).length+fixes.filter(f=>f.state==='released'&&f.result==='fail').length;
+  const C={p:'var(--teal)',f:'var(--pink)',x:'var(--ink-2)'},parts=[['p',passed,'Passed'],['f',failed,'Failed'],['x',fixing,'Fixing']];
+  let at=0;const stops=parts.map(([k,n])=>{const from=at;at+=total?n/total:0;return`${C[k]} ${from}turn ${at}turn`}).join(',');
+  $('tally').innerHTML=total?`<div class="donut" style="background:conic-gradient(${stops},var(--sub-2) ${at}turn)"><div><b>${total}</b>items</div></div><ul class="states">${parts.map(([k,n,l])=>`<li><i style="--c:${C[k]}"></i><b>${n}</b>${l}</li>`).join('')}</ul>`:'';
+  $('tally').setAttribute('aria-label',`${total} items: ${passed} passed, ${failed} failed, ${fixing} being fixed`);
   const st=cfg.state||'open',live=!!cm?.sendToClaude&&!!cfg.title;
   const p=$('planBtn'),d=$('doneBtn');
   p.textContent=st==='planning'?'Planning…':'Plan fixes';
@@ -193,28 +230,29 @@ function meta(){
 }
 
 /* Pass, fail and the note save straight to the database. Nobody acts on them until Plan fixes. */
-async function save(id,f){
-  const x=tests.find(t=>t.id===id);if(!x||!db)return;
+const pick=row=>(row.dataset.c==='found'?found:tests).find(t=>t.id===row.dataset.id);
+async function save(row,f){
+  const x=pick(row);if(!x||!db)return;
   Object.assign(x,f);
-  try{await db.doc('tests/'+id).update(f)}catch{say('Could not save. Check you are signed in.')}
+  try{await db.doc(row.dataset.c+'/'+x.id).update(f)}catch{say('Could not save. Check you are signed in.')}
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-set]');if(!b)return;
-  const row=b.closest('.t'),x=tests.find(t=>t.id===row.dataset.id);if(!x)return;
+  const row=b.closest('.t'),x=pick(row);if(!x)return;
   const v=x.result===b.dataset.set?'':b.dataset.set;
-  await save(x.id,{result:v,tried_at:v?now():'',retest:false});
+  await save(row,{result:v,tried_at:v?now():'',retest:false});
   render();
   if(v==='fail')row.ownerDocument.getElementById('n-'+x.id)?.focus();
 });
 document.addEventListener('input',e=>{
   const ta=e.target.closest('[data-note]');if(!ta)return;
-  const id=ta.closest('.t').dataset.id;clearTimeout(timers[id]);
-  timers[id]=setTimeout(()=>save(id,{note:ta.value}),500);
+  const row=ta.closest('.t'),id=row.dataset.id;clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>save(row,{note:ta.value}),500);
 });
 document.addEventListener('focusout',e=>{
   const ta=e.target.closest?.('[data-note]');if(!ta)return;
-  const id=ta.closest('.t').dataset.id;clearTimeout(timers[id]);
-  save(id,{note:ta.value}).then(()=>{if(dirty)render()});
+  const row=ta.closest('.t'),id=row.dataset.id;clearTimeout(timers[id]);
+  save(row,{note:ta.value}).then(()=>{if(dirty)render()});
 });
 
 /* Plan fixes and Reviewed: the page can't file issues or close one, so it sends a comment to Claude, and the review thread that answers does it. */
@@ -253,9 +291,12 @@ const to=setTimeout(()=>{if(!cfg.title)say('Still loading. If this stays, open t
   db.collection('tests').onSnapshot(snap=>{
     const inc=snap.docs.map(d=>({...d.data(),id:d.id}));
     /* keep the note being typed, so a snapshot never overwrites it */
-    const ta=document.activeElement?.matches?.('[data-note]')?document.activeElement:null,id=ta?.closest('.t')?.dataset.id;
+    const ta=document.activeElement?.matches?.('[data-c=tests] [data-note]')?document.activeElement:null,id=ta?.closest('.t')?.dataset.id;
     tests=inc.map(n=>n.id===id?{...n,note:ta.value}:n);render()},()=>{});
-  db.collection('found').onSnapshot(snap=>{found=snap.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
+  db.collection('found').onSnapshot(snap=>{
+    const inc=snap.docs.map(d=>({...d.data(),id:d.id}));
+    const ta=document.activeElement?.matches?.('[data-c=found] [data-note]')?document.activeElement:null,id=ta?.closest('.t')?.dataset.id;
+    found=inc.map(n=>n.id===id?{...n,note:ta.value}:n);render()},()=>{});
 })();
 }
 </script>
