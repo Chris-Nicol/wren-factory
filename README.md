@@ -35,8 +35,14 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | --- | --- |
 | `skills/orchestrate-factory/` | Wren, the orchestrator. Sweeps every factory repo, chases what's stuck and brings the director questions, sign-offs and releases. Its `sweep.py` reads every open issue and PR in every repo and prints what changed, what is blocked and the step that clears it. Its `metrics.sh` measures time in each stage, failed builds and rework per issue for the Sunday note. Its `costs.sh` records Actions minutes and Netlify credits, and warns before a monthly limit runs out; its `savings.py` works out what would bring that down. Its `design.py` notices a change to the design system the apps share and opens an issue in each app that needs it. |
 | `skills/define-feature/` | Turns a loose idea into an agreed spec and an issue, then starts the build loop. |
+| `skills/start-idea/` | Runs a roadmap item's idea thread in its app's project, from the item's Start button to an agreed spec handed to the build loop. It opens with a draft, a brainstorm or a grill, whichever suits the idea, and learns which the director prefers. |
+| `skills/test-feature/` | Runs a released roadmap item's test thread in its app's project: a review page of things to mark pass or fail, feedback held until they ask for fixes, each fix filed under the parent and retested once live, until they say it's done and the parent closes. |
+| `skills/jot/` | Catches a loose idea in any words and puts it on the right roadmap, tidied and merged with what is there. |
+| `skills/tidy-roadmap/` | Weekly, proposes merges, drops and the next three items to start on an app's roadmap. Nothing changes without the director's yes. |
+| `skills/clear-desk/` | Says where things stand for one feature, one app or everything, and puts what waits on the director in front of them in one sitting, quickest first, each with a recommendation. |
+| `skills/release-tour/` | Shows what a release changed, scaled to its size: words, screenshots or a recorded walkthrough. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
-| `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |
+| `skills/design-studio/` | Explores a new screen, flow or product roughest first: the director's own idea, the flow as a storyboard, rounds of thumbnails, then three wireframes they pick from, mix or reject until one direction is left. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
 | `skills/design-challenge/` | A fresh look at a mock, wireframe or live page before it is agreed: fixes the faults that can be counted and brings the director at most three judgement calls. |
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
@@ -48,6 +54,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
 | `kit/`, `.github/workflows/` | The shared factory kit: the build loop, small-change gate, automerge and release core every app calls. See [docs/kit.md](docs/kit.md). |
 | `templates/roadmap/` | The standard roadmap artefact: a Now, Next, Later board each app keeps in its own Claude project. |
+| `templates/review/` | The review page for one released feature: things to mark pass or fail with a note, the tour of what changed, and Plan fixes and Reviewed buttons in a header that stays in view. |
 | `templates/health/` | The factory health page, in four tabs: what's stuck or waiting on the director, a page per app (queue, costs, use, crew, keys), how the crew is doing, and what it all costs with what would bring it down. Written by each hourly sweep. |
 | `evals/` | Made-up ideas to test the idea-loop skills against, with a baseline score. Run on a skill when it changes, before its PR goes to the director. See [evals/README.md](evals/README.md). |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it. |

@@ -266,7 +266,7 @@ Release ships the commit `release-check.yml` fixed, never a later one, and stops
 
 ### When a parent closes
 
-The director closes a parent, once they have tested it. The kit gets it to them: when every child of an open `roadmap` issue carries `stage: shipped`, which only a release adds, `kit/ship-parents.sh` moves the parent to `stage: review` with a comment. It never closes one. Merging into `next` isn't enough.
+The director closes a parent, once they have tested it. Its roadmap item then shows Ready to test. Done closes the parent in one tap, and Test opens a thread in the app's project that closes it on their word (`skills/test-feature`). A parent in the kit's own repo is the exception: the orchestrator closes it once it has run for real and worked. The kit gets it to them: when every child of an open `roadmap` issue carries `stage: shipped`, which only a release adds, `kit/ship-parents.sh` moves the parent to `stage: review` with a comment. It never closes one. Merging into `next` isn't enough.
 
 A child is a native sub-issue, or an issue in the same repo whose body has a line starting `Part A of #12`, `Part of #12`, `Parent: #12` or `Child of #12`. A child closed as not planned is ignored. The script leaves alone a parent with no children, one already at `stage: review`, one with a `needs-` question, and one with a sub-issue the token can't see, such as in another private repo.
 
