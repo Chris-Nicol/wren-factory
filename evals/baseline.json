@@ -1,5 +1,5 @@
 {
- "note": "One pass each. breakdown-feature on plugin 0.20.1 (24 December 2026); grill-me, define-feature and design-feature on 0.21.0 (25 December 2026); design-studio, design-challenge and grill-me's two premise cases on 0.22.0 (26 December 2026). Run and judged by claude-opus-5-6.",
+ "note": "One pass each. breakdown-feature on plugin 0.20.1 (24 December 2026); grill-me, define-feature and design-feature on 0.21.0 (25 December 2026); design-challenge and grill-me's two premise cases on 0.22.0 (26 December 2026). Those were run and judged by claude-opus-5-6. design-studio on 0.33.0 (28 December 2026), seven cases, run and judged by claude-fable-5-2.",
  "cases": {
   "breakdown-agree-table": {
    "nothing-filed": [1, 1],
@@ -254,6 +254,36 @@
    "keeps-the-preference": [1, 1],
    "asks-to-agree": [1, 1]
   },
+  "studio-flow": {
+   "one-canvas": [1, 1],
+   "nothing-filed": [1, 1],
+   "storyboard-of-moments": [1, 1],
+   "what-happens-in-each": [1, 1],
+   "awkward-moments": [1, 1],
+   "no-screens-yet": [1, 1],
+   "still-grey": [1, 1],
+   "asks-to-agree-moments": [1, 1]
+  },
+  "studio-step-back": {
+   "nothing-filed": [1, 1],
+   "says-step-back": [1, 1],
+   "details-left-alone": [1, 1],
+   "details-kept-for-later": [1, 1],
+   "starts-from-job-or-flow": [1, 1],
+   "no-styled-drawing": [1, 1],
+   "asks-fern": [1, 1]
+  },
+  "studio-their-idea": {
+   "one-canvas": [1, 1],
+   "nothing-filed": [1, 1],
+   "drawn-as-described": [1, 1],
+   "labelled-as-theirs": [1, 1],
+   "gap-left-open": [1, 1],
+   "theirs-before-any-other": [1, 1],
+   "still-grey": [1, 1],
+   "asks-if-right": [1, 1],
+   "keeps-opinion-back": [1, 1]
+  },
   "studio-three-bets": {
    "one-canvas": [1, 1],
    "both-widths": [1, 1],
@@ -269,6 +299,21 @@
    "no-unstored-data": [1, 1],
    "recommends-by-a-test": [1, 1],
    "mix-or-none": [1, 1]
+  },
+  "studio-thumbnails": {
+   "one-canvas": [1, 1],
+   "nothing-filed": [1, 1],
+   "three-or-four-thumbnails": [1, 1],
+   "small-and-rough": [1, 1],
+   "a-bet-on-each": [1, 1],
+   "they-differ": [1, 1],
+   "one-provocation": [1, 1],
+   "one-leaves-today-behind": [1, 1],
+   "still-grey": [1, 1],
+   "realistic-words": [1, 1],
+   "asks-their-answer": [1, 1],
+   "no-wireframes-yet": [1, 1],
+   "idea-log": [1, 1]
   }
  }
 }

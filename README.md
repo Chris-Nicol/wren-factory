@@ -42,7 +42,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/clear-desk/` | Says where things stand for one feature, one app or everything, and puts what waits on the director in front of them in one sitting, quickest first, each with a recommendation. |
 | `skills/release-tour/` | Shows what a release changed, scaled to its size: words, screenshots or a recorded walkthrough. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
-| `skills/design-studio/` | Explores a new screen or layout as three rough wireframes, which the director picks from, mixes or rejects until one direction is left. |
+| `skills/design-studio/` | Explores a new screen, flow or product roughest first: the director's own idea, the flow as a storyboard, rounds of thumbnails, then three wireframes they pick from, mix or reject until one direction is left. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
 | `skills/design-challenge/` | A fresh look at a mock, wireframe or live page before it is agreed: fixes the faults that can be counted and brings the director at most three judgement calls. |
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
