@@ -25,7 +25,7 @@ An orchestrator (Wren) sweeps every factory repo hourly, and every few minutes w
 
 ## Joining the factory
 
-A repo joins by having the GitHub topic `wren-factory`, a `CLAUDE.md` that states its stage labels, size rules, spec path and how a release ships (and, if it sends usage data to PostHog, where its PostHog map is), and a `.github/factory.yml` for the kit's workflows. The skills read everything repo-specific from there; nothing here names an app.
+A repo joins by having the GitHub topic `wren-factory`, a `CLAUDE.md` that states its stage labels, size rules, spec path and how a release ships (and, if it sends usage data to PostHog, where its PostHog map is, and, once it has outside users, a Launch section), and a `.github/factory.yml` for the kit's workflows. The skills read everything repo-specific from there; nothing here names an app.
 
 ## What's here
 
@@ -48,6 +48,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/grill-me/` | Interviews the director in rounds, each question with a recommended answer, until nothing is assumed. |
 | `skills/learn-lesson/` | Turns a failed build, a reworked PR, a cap hit or a correction into one fix PR to a skill, the kit or a repo's CLAUDE.md, with a brake on repeats. |
 | `skills/read-signals/` | The weekly signal agent each app runs in its own Claude project: reads its PostHog data, files well-evidenced findings on its roadmap, runs the app's lenses (such as an agent learning from the director's edits) and records the run for Wren's Sunday note. |
+| `skills/launch-notes/` | Drafts release notes, and an announcement when one is earned, for an app with outside users, once a week in their words. Off unless the app's `CLAUDE.md` has a Launch section. It never posts. Its `release-notes.py` lists what went live. |
 | `skills/weekly-critic/` | The weekly critic each app runs in its own Claude project: looks across the whole app for drift from its signed product principles and patterns, and suggests at most three fixes on its roadmap. Its `critic.py` gathers the week's facts from git and refuses a finding whose evidence isn't in the code. |
 | `skills/stamp-roadmap/` | Starts a repo's roadmap from the template, seeded from its open `roadmap` issues, and registers it for the sweep. |
 | `skills/posthog-reports/` | Answers the director's plain question about how an app is used, from its PostHog project, and saves it as an insight or dashboard when asked. Reads the app's PostHog map, named in its `CLAUDE.md`. |
