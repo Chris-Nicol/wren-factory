@@ -1,6 +1,6 @@
 # A launch loop for public apps
 
-Issue: #31 · Size: medium · Status: defining
+Issue: #31 · Size: medium · Status: shipped
 
 ## Problem
 
