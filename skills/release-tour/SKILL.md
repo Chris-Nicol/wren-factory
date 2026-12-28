@@ -1,15 +1,15 @@
 ---
 name: release-tour
-description: Show the director what a release changed, scaled to its size: a few lines for something small, screenshots or snippets for a medium or large change, a recorded walkthrough for a very large one. Use after a release ships, or for "show me what changed", "give me the tour", "what's new in…".
+description: Show the director what a release changed, scaled to its size: a few lines for something small, screenshots or snippets for a medium or large change, a recorded walkthrough for a very large one. Use for the twice-weekly update, or for "show me what changed", "give me the tour", "what's new in…".
 ---
 
 # Release tour
 
-The director doesn't read code or diffs. After a release they need to see what is new and where it lives, quickly enough that they can press Done or Test on the roadmap with confidence. The tour is scaled: never a video for a fix, never one line for a new screen.
+The director doesn't read code or diffs. Once work is live they need to see what is new and where it lives, quickly enough that they can press Done or Test on the roadmap with confidence. The tour is scaled: never a video for a fix, never one line for a new screen.
 
 ## 1. What shipped
 
-Take the release (the latest, unless they name one): the PRs between the last two positions of `main`, the issues they close, their specs, each PR's measured `size:` label and its pre-ask review comment. Group the PRs by `roadmap` parent. Fixes with no parent go in one group at the end.
+For a named release, take the PRs between the two positions of `main` it moved. For the twice-weekly update, take everything since the last one (see Twice a week). `release-notes.py` in the **launch-notes** skill lists either. Then read the issues they close, their specs, each PR's measured `size:` label and its pre-ask review comment. Group the PRs by `roadmap` parent. Fixes with no parent go in one group at the end.
 
 ## 2. Pick the scale, per feature
 
@@ -30,6 +30,17 @@ The measured size is the starting point, not the rule: a big refactor nobody can
 
 If the app can't be served that way, fall back a scale (words in place of pictures), and say so in one line.
 
+## Twice a week
+
+Each factory app gets one page twice a week, covering everything that went live since its last page, however many releases that was. A page per release would be one a day.
+
+- **The range.** `tours.json`, beside the orchestrator's state file, holds for each repo the `head` its last page went up to, its `date` and its `url`. Pass that commit to `release-notes.py` as `--since`. Run it for each app listed there, and add one when the director asks.
+- **Nothing the director would notice.** Make no page for that app and say so in one line. Still move `head` on.
+- **Publish, then save.** Once the page is up, set `head` to the one the script printed, with the page's `date` and `url`. If a page fails, leave `head` alone, so the next one covers it.
+- **Hand over** with one message holding every link, and under each the one thing most worth trying.
+
+The task that runs this belongs to a thread of its own, not the orchestrator's, so the weekly handover leaves it alone.
+
 ## One feature
 
 The test thread shows the same material on the feature's review page (the **test-feature** skill), so the director sees what changed on the page they test from. Asked for one feature, return only that feature's part, at its scale, for the test plan to hold: reuse it from the release's tour if that exists, and make it if not. Don't publish a second page for it.
@@ -38,4 +49,4 @@ The test thread shows the same material on the feature's review page (the **test
 
 - Describe changes as the director will notice them. No file names, no PR numbers in the body; link them at the foot.
 - Show only what shipped. Nothing from `next` that isn't live.
-- One tour per release. Asked again, link the one that exists.
+- One page per app per update. Asked again, link the one that exists.

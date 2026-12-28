@@ -40,7 +40,7 @@ This repo is a Claude plugin, `wren-factory`, and its own marketplace.
 | `skills/jot/` | Catches a loose idea in any words and puts it on the right roadmap, tidied and merged with what is there. |
 | `skills/tidy-roadmap/` | Weekly, proposes merges, drops and the next three items to start on an app's roadmap. Nothing changes without the director's yes. |
 | `skills/clear-desk/` | Says where things stand for one feature, one app or everything, and puts what waits on the director in front of them in one sitting, quickest first, each with a recommendation. |
-| `skills/release-tour/` | Shows what a release changed, scaled to its size: words, screenshots or a recorded walkthrough. |
+| `skills/release-tour/` | Shows what went live, scaled to its size: words, screenshots or a recorded walkthrough. One page per app, twice a week. |
 | `skills/breakdown-feature/` | Splits work too big for one build into a parent and sized build issues with dependencies, their specs, and the ready pings. |
 | `skills/design-studio/` | Explores a new screen, flow or product roughest first: the director's own idea, the flow as a storyboard, rounds of thumbnails, then three wireframes they pick from, mix or reject until one direction is left. |
 | `skills/design-feature/` | Mocks a new or changed screen from the app's design system. |
