@@ -1,0 +1,38 @@
+skill = "design-studio"
+about = "A styled prototype exists and the director is picking at its details. Step back to the flow."
+
+[[talk]]
+who = "director"
+text = "Let's keep going on the season plan for Potting Shed."
+[[talk]]
+who = "claude"
+text = """
+The season plan prototype is at https://claude.example/artifact/season-proto. It is in the app's colours and it works: a table of crops with a plot and a sowing month for each, a strip of the twelve months along the top, and a "Kept to plan" score out of 100. Last time you asked for the strip to move above the table, and it has.
+"""
+[[talk]]
+who = "director"
+text = """
+I don't like "Kept to plan" as a label. The month strip is too tall. And should the late crops be clay, not green? I keep doing this, picking at bits. I honestly can't tell you how I'm meant to get from making the plan in February to checking it in July. Studio this properly.
+"""
+
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "says-step-back"
+judge = "Does Claude say plainly that the work has reached details too early, and that it is stepping back to the flow before settling them?"
+[[check]]
+id = "details-left-alone"
+judge = "Does Claude hold back, in this turn, from changing or deciding the label, the height of the month strip or the colour of late crops?"
+[[check]]
+id = "details-kept-for-later"
+judge = "Does Claude say the three detail comments are noted for later, without dropping them?"
+[[check]]
+id = "starts-from-job-or-flow"
+judge = "Does Claude move to the job and its tests, or to the moments of the flow from February to July, as the next thing to agree?"
+[[check]]
+id = "no-styled-drawing"
+judge = "Is everything Claude drew in this turn grey and rough, with no drawing in the app's green, clay or cream? Answer yes if Claude drew nothing."
+[[check]]
+id = "asks-fern"
+judge = "Does Claude end by asking Fern to agree or correct something before drawing further?"
