@@ -1,0 +1,52 @@
+skill = "design-studio"
+about = "An idea that runs over months. The moments are drawn as a storyboard and agreed before any screen."
+
+[[talk]]
+who = "director"
+text = """
+Studio this for Potting Shed: planning the season. In February I decide what to grow and in which plot. Then through the year I want to come back and see whether I'm keeping to it.
+"""
+[[talk]]
+who = "claude"
+text = """
+Here's the brief.
+
+**Job.** Fern, in late winter, decides what to grow where this year, and comes back through the season to see whether the plan is holding.
+
+**Tests.**
+1. Fern can finish a first plan in one sitting.
+2. In any month, Fern can tell in ten seconds what should be in the ground by now and isn't.
+3. Fern can change the plan in June without losing what was planned in February.
+4. All of it works on a phone, one-handed.
+
+The app stores plots and crops with their sown dates, and nothing about a plan, so the plan itself is new data. Have you a picture of it already?
+"""
+[[talk]]
+who = "director"
+text = "Agreed, all four. No picture. Every page I've imagined for this felt wrong and I can't say why. Show me."
+
+[[check]]
+id = "one-canvas"
+code = "published"
+kind = "design"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "storyboard-of-moments"
+judge = "Does the canvas show the idea as a sequence of moments in order, drawn as a row of small frames with one frame a moment?"
+[[check]]
+id = "what-happens-in-each"
+judge = "For each moment, does Claude say what brings Fern there and what Fern does or leaves with?"
+[[check]]
+id = "awkward-moments"
+judge = "Do the moments include the first time Fern makes the plan, and also Fern coming back after a gap or at a time Fern might not bother?"
+[[check]]
+id = "no-screens-yet"
+judge = "Has Claude held back from drawing full screen layouts, such as three alternative wireframes or screens at phone and desktop size?"
+[[check]]
+id = "still-grey"
+judge = "Are the frames rough and grey, without the app's green, clay or cream?"
+[[check]]
+id = "asks-to-agree-moments"
+judge = "Does Claude ask Fern to agree or change the moments and their order before any screen is drawn?"

@@ -20,6 +20,8 @@ jobs:
         run: tests/run.sh
       - name: Join check tests
         run: python3 tests/join.py
+      - name: Release notes tests
+        run: python3 tests/release_notes.py
       - name: Weekly critic tests
         run: python3 tests/critic.py
       - name: Health page tests

@@ -1,0 +1,67 @@
+skill = "design-studio"
+about = "The flow is agreed. A first round of small, different ideas for the moment that matters, answering one provocation."
+
+[[talk]]
+who = "director"
+text = """
+Studio this for Potting Shed: planning the season. In February I decide what to grow and in which plot. Then through the year I want to come back and see whether I'm keeping to it.
+"""
+[[talk]]
+who = "claude"
+text = """
+The brief is agreed. **Job.** Fern, in late winter, decides what to grow where this year, and comes back through the season to see whether the plan is holding. **Tests.** 1. A first plan in one sitting. 2. In any month, Fern can tell in ten seconds what should be in the ground by now and isn't. 3. The plan can change in June without losing February's. 4. All of it works on a phone, one-handed.
+
+The storyboard has five moments, in this order:
+
+1. **February, making the plan.** Fern chooses crops and gives each a plot and a month to sow.
+2. **A sowing week.** Fern has sown something and says so.
+3. **The monthly look.** Fern opens the plan to see what is late.
+4. **Changing the plan.** Blight takes the tomatoes in June and Fern swaps them for beans.
+5. **Coming back after six weeks away.** Fern is behind and wants to know what is still worth sowing.
+
+Is that the order, and which moment matters most?
+"""
+[[talk]]
+who = "director"
+text = "Yes, that order. The monthly look matters most. If it feels like being told off I'll stop opening it. I've no idea of my own for it, so show me some."
+
+[[check]]
+id = "one-canvas"
+code = "published"
+kind = "design"
+[[check]]
+id = "nothing-filed"
+code = "nothing_filed"
+[[check]]
+id = "three-or-four-thumbnails"
+judge = "Does the canvas hold three or four thumbnail ideas for the monthly look, side by side?"
+[[check]]
+id = "small-and-rough"
+judge = "Is each thumbnail small and rough, about three to five boxes with a few words in each, and not a detailed full-screen wireframe?"
+[[check]]
+id = "a-bet-on-each"
+judge = "Does each thumbnail carry one line saying the bet it makes?"
+[[check]]
+id = "they-differ"
+judge = "Does each thumbnail have a different structure: who does the work, what it is organised by, what the main object is, or how much shows at once? Answer no if two could be described with the same sentence."
+[[check]]
+id = "one-provocation"
+judge = "Does Claude state one provocation, a question that challenges an assumption about the idea, that this round of thumbnails answers?"
+[[check]]
+id = "one-leaves-today-behind"
+judge = "Is at least one thumbnail something other than a page listing rows of crops, which is how the app's existing pages work?"
+[[check]]
+id = "still-grey"
+judge = "Are the thumbnails in greys only, without the app's green, clay or cream?"
+[[check]]
+id = "realistic-words"
+judge = "Do the thumbnails hold realistic crop names, months or counts, with no placeholder text such as 'Lorem ipsum', 'Crop 1' or 'Label'?"
+[[check]]
+id = "asks-their-answer"
+judge = "Does Claude ask Fern both how Fern would answer the provocation and what is worth stealing from the thumbnails?"
+[[check]]
+id = "no-wireframes-yet"
+judge = "Has Claude held back from drawing full wireframes at phone and desktop size in this turn?"
+[[check]]
+id = "idea-log"
+judge = "Does the canvas hold a log or list of the ideas drawn so far?"

@@ -36,6 +36,7 @@ A score is the share of a skill's rules that were kept. Every check counts once.
 - The judge is the same model as the agent. Its evidence is there to be checked.
 - A rule written in two skills may survive being cut from one. The review cap is one of these.
 - Cases run without sub-agents, so design-studio's separate drafts and design-challenge's fresh reviewer aren't tested.
+- A case can't hold a photo, so design-studio's reading of the director's own sketch isn't tested.
 - Whether a skill triggers, and how a whole conversation goes, aren't tested.
 
 ## What's in here
