@@ -48,7 +48,7 @@ The map says the app's plan. On the free plan, use only what it includes. If a q
 
 ## Session replays
 
-Find and link replays that match a question ("sessions where I rage-clicked on the brief"). Don't summarise or describe what a replay shows. Replays are masked, and the link is enough.
+Find and link replays that match a question ("sessions where I rage-clicked on the daily review"). Don't summarise or describe what a replay shows. Replays are masked, and the link is enough.
 
 ## The weekly line
 
