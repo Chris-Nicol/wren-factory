@@ -1,0 +1,25 @@
+# The build loop. Labelling an issue `stage: ready` means the director has agreed
+# the spec: Claude Code builds it on a branch from next, writes the tests first,
+# and opens a PR. The loop is the shared factory kit's ({{kit}},
+# docs/kit.md); its settings are in .github/factory.yml. It only builds issues the
+# director opened and labelled, and never a `roadmap` parent.
+name: Build
+
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: build-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: {{kit}}/.github/workflows/build.yml@{{tag}}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
