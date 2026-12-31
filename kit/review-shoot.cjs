@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // Runs one pre-ask review scenario against the app the reviewer is serving:
-// signs the browser in with a pretend session, answers every Supabase call
-// from the scenario's stubs, follows its steps, takes its screenshots and
+// signs the browser in with a pretend Supabase session, answers every backend
+// call from the scenario's stubs, follows its steps, takes its screenshots and
 // records every request the app sent.
 //
 //   node kit/review-shoot.cjs <scenario.json> [out-dir]
 //
 // Environment: URL (the served app, default http://localhost:4173) and STUB
-// (the Supabase address the app was built with, default http://127.0.0.1:54321).
+// (the address the app was built with for Supabase, or for its own API and
+// sign-in service, default http://127.0.0.1:54321). A call to the app's own
+// address is answered too when a stub matches it, such as /api/plan.
 // Writes out-dir (default .wren-review/shots): <name>.png and <name>-<shot>.png,
 // and <name>.json with the requests, unstubbed calls, blocked calls and errors.
-// Exits 3 when the app made a Supabase call no stub answered: that scenario
+// Exits 3 when the app made a call to STUB that no stub answered: that scenario
 // proves nothing until it is stubbed. Exits 1 when a step fails.
 //
 // A scenario:
@@ -37,6 +39,10 @@
 // A stub's path matches the request's path exactly, or as a prefix when it
 // ends in "*". Its method defaults to GET ("ANY" matches all); its query, when
 // given, must appear in the request's query string. The first match answers.
+// "times": 1 makes a stub answer only its first call, so a later one can differ
+// (signed out, then signed in). "{{token}}" anywhere in a body becomes the
+// pretend user's sign-in token, for an app that isn't on Supabase:
+//   { "path": "/auth/token", "body": { "token": "{{token}}" } }
 // Without a stub, /auth/v1/user and /auth/v1/token answer for the pretend user.
 // A screen often makes calls the criterion doesn't care about: a last stub such
 // as { "method": "ANY", "path": "/rest/v1/*", "body": [] } answers them empty.
@@ -82,15 +88,29 @@ function readScenario(file) {
   return s;
 }
 
-function findStub(stubs, method, url) {
+function findStub(stubs, method, url, used) {
   return stubs.find((st) => {
     const m = (st.method || 'GET').toUpperCase();
     if (m !== 'ANY' && m !== method) return false;
     const p = st.path || '';
     const pathOk = p.endsWith('*') ? url.pathname.startsWith(p.slice(0, -1)) : url.pathname === p;
     if (!pathOk) return false;
+    if (st.times !== undefined && (used.get(st) || 0) >= st.times) return false;
     return !st.query || decodeURIComponent(url.search).includes(st.query);
   });
+}
+
+// Lets the page read the answer, cookies included: a browser refuses "*" on a
+// call made with credentials, so the reply names the page and what it asked for.
+function cors(req) {
+  const h = req.headers();
+  const out = { 'access-control-allow-origin': h.origin || '*', vary: 'origin' };
+  if (h.origin) out['access-control-allow-credentials'] = 'true';
+  if (req.method() === 'OPTIONS') {
+    out['access-control-allow-headers'] = h['access-control-request-headers'] || '*';
+    out['access-control-allow-methods'] = h['access-control-request-method'] || '*';
+  }
+  return out;
 }
 
 function parseBody(req) {
@@ -104,6 +124,7 @@ async function run(file, outDir) {
   const s = readScenario(file);
   fs.mkdirSync(outDir, { recursive: true });
   const session = pretendSession(s.user);
+  const used = new Map();
   const storageKey = `sb-${new URL(STUB).hostname.split('.')[0]}-auth-token`;
   const result = { name: s.name, route: s.route, width: s.width || 1280, shots: [], requests: [], unstubbed: [], blocked: [], errors: [] };
   const appOrigin = new URL(APP).origin;
@@ -118,17 +139,20 @@ async function run(file, outDir) {
     await context.route('**/*', async (route) => {
       const req = route.request();
       const url = new URL(req.url());
-      if (url.origin === appOrigin) return route.continue();
-      if (req.url().startsWith(STUB)) {
+      const own = url.origin === appOrigin;
+      const stub = req.method() === 'OPTIONS' ? undefined : findStub(s.stubs, req.method(), url, used);
+      // A page load is always the app's own, whatever a stub's path says.
+      if (own && (!stub || req.isNavigationRequest())) return route.continue();
+      if (own || req.url().startsWith(STUB)) {
         const entry = { method: req.method(), path: url.pathname, query: decodeURIComponent(url.search), body: parseBody(req) };
         result.requests.push(entry);
         if (req.method() === 'OPTIONS') {
           entry.status = 204; entry.stubbed = true;
-          return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+          return route.fulfill({ status: 204, headers: cors(req) });
         }
-        const stub = findStub(s.stubs, req.method(), url);
         let status; let body;
         if (stub) {
+          used.set(stub, (used.get(stub) || 0) + 1);
           status = stub.status || 200;
           body = stub.echo ? (Array.isArray(entry.body) ? entry.body : [entry.body]) : (stub.body === undefined ? null : stub.body);
           entry.stubbed = true;
@@ -143,8 +167,8 @@ async function run(file, outDir) {
           result.unstubbed.push(`${req.method()} ${url.pathname}${entry.query}`);
         }
         entry.status = status;
-        const headers = Object.assign({ 'content-type': 'application/json', 'access-control-allow-origin': '*' }, (stub && stub.headers) || {});
-        return route.fulfill({ status, headers, body: body === null || status === 204 ? '' : JSON.stringify(body) });
+        const headers = Object.assign({ 'content-type': 'application/json' }, cors(req), (stub && stub.headers) || {});
+        return route.fulfill({ status, headers, body: body === null || status === 204 ? '' : JSON.stringify(body).replaceAll('{{token}}', session.access_token) });
       }
       // Anything else leaves the machine only to fetch fonts, styles and images.
       if (req.method() === 'GET' && ASSET_TYPES.has(req.resourceType())) return route.continue();
@@ -194,7 +218,7 @@ async function run(file, outDir) {
   }
   if (failed) result.failed = failed;
   fs.writeFileSync(path.join(outDir, `${s.name}.json`), JSON.stringify(result, null, 2) + '\n');
-  console.log(`${s.name}: ${result.shots.length} shots, ${result.requests.length} Supabase calls, ${result.unstubbed.length} unstubbed, ${result.errors.length} errors`);
+  console.log(`${s.name}: ${result.shots.length} shots, ${result.requests.length} backend calls, ${result.unstubbed.length} unstubbed, ${result.errors.length} errors`);
   for (const u of result.unstubbed) console.log(`  unstubbed: ${u}`);
   if (failed) { console.log(`  failed: ${failed}`); return 1; }
   return result.unstubbed.length ? 3 : 0;

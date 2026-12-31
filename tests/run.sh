@@ -686,6 +686,28 @@ JSON
   check "review shoot signed in" '"shots": [' "$res"
   check "review shoot records the write" '"title": "New"' "$res"
   check "review shoot took the shot" "items-loaded.png" "$(ls "$WORK/rs/shots")"
+  # An app that isn't on Supabase: its own API, and a sign-in service that uses cookies.
+  cat > "$site/own.html" <<'HTML'
+<!doctype html><html><body><p id="out">waiting</p><script>
+const auth = () => fetch('http://127.0.0.1:54321/auth/token', { credentials: 'include' });
+(async () => {
+  const first = (await auth()).status;
+  const { token } = await (await auth()).json();
+  const plan = await (await fetch('/api/plan', { method: 'PUT', headers: { authorization: 'Bearer ' + token }, body: '{"goal":"walk"}' })).json();
+  document.getElementById('out').textContent = [first, token.split('.').length, plan.goal].join(' ');
+})();
+</script></body></html>
+HTML
+  cat > "$WORK/own.json" <<'JSON'
+{ "name": "own", "route": "/own.html",
+  "stubs": [ { "path": "/auth/token", "status": 401, "times": 1, "body": {} },
+             { "path": "/auth/token", "body": { "token": "{{token}}" } },
+             { "method": "PUT", "path": "/api/plan", "body": { "goal": "saved" } } ],
+  "steps": [ { "waitFor": "text=401 3 saved" }, { "shot": "loaded" } ] }
+JSON
+  out=$(URL=http://127.0.0.1:4191 node "$KIT/review-shoot.cjs" "$WORK/own.json" "$WORK/rs/shots" 2>&1); code=$?
+  check "review shoot answers an app's own API and sign-in service" "0" "$code"
+  check "review shoot records the app's own write" '"goal": "walk"' "$(cat "$WORK/rs/shots/own.json")"
   page=$(URL=http://127.0.0.1:4191 node -e "
     const { chromium } = require('playwright');
     (async () => { const b = await chromium.launch(); const p = await b.newPage();
