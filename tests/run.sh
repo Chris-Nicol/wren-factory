@@ -536,6 +536,27 @@ for bad in 's/self_merge: medium/self_merge: small/' 's/serve: x/url: x/' 's/: r
   check "config changed tests refuses $bad" refused "$got"
 done
 
+# The build and review jobs first decide whether there is anything to do. Every
+# step after that decision must wait for it, or an untrusted issue or PR would
+# reach the job's write token and secrets.
+unguarded() { # workflow, job, id of the last deciding step, guard (regex)
+  JOB=$2 yq e -o=json '.jobs[strenv(JOB)].steps' "$KIT/../.github/workflows/$1" |
+    jq -r --arg last "$3" --arg guard "$4" '
+      (map(.id) | index($last)) as $at
+      | if $at == null then "no step \($last)" else
+          [.[$at + 1:][] | select(.if // "" | test($guard) | not) | .name // .uses] | "open: [\(join(", "))]" end'
+}
+# finish only reports missing when it ran, so its own guard is enough.
+check "every build step waits for the trust check" "open: []" \
+  "$(unguarded build.yml build prompt "^(steps.verdict.outputs.ok == 'true'|steps.finish.outputs.missing == 'true')")"
+check "every review step waits for the trust check" "open: []" \
+  "$(unguarded review.yml review prompt "^(steps.find.outputs.run == 'true'|always\\(\\) && steps.prompt.outcome == 'success')")"
+for job in build review; do
+  check "$job keeps no credentials while deciding" "true" \
+    "$(JOB=$job yq e -o=json '.jobs[strenv(JOB)].steps' "$KIT/../.github/workflows/$job.yml" |
+      jq '(map(.id) | index("prompt")) as $at | [.[:$at][] | select(.uses // "" | startswith("actions/checkout")) | .with["persist-credentials"] == false] | length == 2 and all')"
+done
+
 mkdir -p "$app/docs/specs" && echo spec > "$app/docs/specs/12-week.md"
 rfind() { (cd "$app" && GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' "$KIT/review-find.sh"); }
 out=$(TRUSTED=true SERVE=x SIZE=medium LABELS='' BODY="Closes #12" rfind)
