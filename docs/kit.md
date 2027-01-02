@@ -146,7 +146,7 @@ Before a PR goes into `next`, one fresh agent checks it. It is never the builder
 
 **The report.** One comment on the PR (replaced on each review), headed passed, passed after fixes, or one question first, with Works, Looks right and Code sections. Screenshots are saved to the app repo's `wren-shots` branch, one folder per PR, and shown inline.
 
-**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs (unless they change existing tests it judges), PRs from anyone else and apps without `review.serve` skip it, and a commit it has given a verdict on is never reviewed twice, however many times CI reruns (a label added, say). A review that didn't finish has no verdict and runs again. One that couldn't start the app, or was refused a command, says so in its comment and never asks the director; the run's log lists the commands it was refused. Don't skip label events in the app: the build loop opens its PR and labels it at once, and the labelled run cancels the opened one. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The comment's second line names the verdict and the exact commit; automerge goes by that line, and only when the workflow's own account wrote it.
+**When it runs.** A trusted PR that closes an issue and that the gate measures medium or big. Small PRs (unless they change existing tests it judges), PRs from anyone else and apps without `review.serve` skip it, and a commit it has given a verdict on is never reviewed twice, however many times CI reruns (a label added, say). A review that didn't finish has no verdict and runs again. The gate answers the same question in its `review` output. Pass it to `review.yml` as `needed`, and a PR with nothing to review starts no job. One that couldn't start the app, or was refused a command, says so in its comment and never asks the director; the run's log lists the commands it was refused. Don't skip label events in the app: the build loop opens its PR and labels it at once, and the labelled run cancels the opened one. Because only trusted PRs reach it, the reviewer may run the app and its checks on a PR the build loop opened. The comment's second line names the verdict and the exact commit; automerge goes by that line, and only when the workflow's own account wrote it.
 
 ```yaml
   review:
@@ -156,9 +156,10 @@ Before a PR goes into `next`, one fresh agent checks it. It is never the builder
       && needs.gate.result == 'success'
       && needs.app.result == 'success'
       && needs.gate.result == 'success'
-    uses: Chris-Nicol/wren-factory/.github/workflows/review.yml@v1.7.2
+    uses: Chris-Nicol/wren-factory/.github/workflows/review.yml@v1.13.0
     with:
       size: ${{ needs.gate.outputs.size }}
+      needed: ${{ needs.gate.outputs.review }}   # from v1.13.0: no job, and no minute billed, when there is nothing to review
     permissions:
       contents: write
       pull-requests: write

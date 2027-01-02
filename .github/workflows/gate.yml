@@ -40,6 +40,9 @@ on:
       kit_bump:
         description: "true when the PR only moves the kit pins to a published release"
         value: ${{ jobs.gate.outputs.kit_bump }}
+      review:
+        description: "false when the pre-ask reviewer has nothing to check on this commit; pass it to review.yml as needed"
+        value: ${{ jobs.gate.outputs.review }}
 
 jobs:
   gate:
@@ -57,6 +60,7 @@ jobs:
       lines: ${{ steps.size.outputs.lines }}
       size: ${{ steps.size.outputs.size }}
       kit_bump: ${{ steps.pin.outputs.kit_bump }}
+      review: ${{ steps.review.outputs.run }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -225,3 +229,25 @@ jobs:
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$ASKS_COMMENT"
           fi
           echo "size: **${LABEL#size: }**" >> "$GITHUB_STEP_SUMMARY"
+      # Whether the reviewer has anything to do, so an app can skip its job. If
+      # either step fails the answer is empty, and the reviewer looks for itself.
+      - name: Find the commit the reviewer last checked
+        id: reviewed
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: .wren-kit/kit/review-read.sh "$PR"
+      - name: Check whether the reviewer is needed
+        id: review
+        continue-on-error: true
+        env:
+          TRUSTED: ${{ steps.trust.outputs.ok }}
+          SERVE: ${{ steps.config.outputs.review_serve }}
+          SIZE: ${{ steps.size.outputs.size }}
+          TESTS_CHANGED: ${{ steps.tests.outputs.judge == 'reviewer' }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BODY: ${{ github.event.pull_request.body }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEWED: ${{ steps.reviewed.outputs.sha }}
+        run: .wren-kit/kit/review-find.sh

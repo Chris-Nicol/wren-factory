@@ -21,6 +21,11 @@ on:
         description: "The gate's measured size (small, medium or big)"
         type: string
         required: true
+      needed:
+        description: "The gate's review output. false skips the job, so nothing is billed; left out, the job looks for itself"
+        type: string
+        required: false
+        default: ""
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: true
@@ -30,35 +35,24 @@ on:
         value: ${{ jobs.review.outputs.verdict }}
 
 jobs:
-  find:
-    if: github.event_name == 'pull_request'
+  review:
+    # One job, because GitHub bills each job as at least a full minute. The first
+    # steps only decide whether there is anything to review: they run the kit's
+    # scripts, never the PR's code, and keep no credentials. Every step after them
+    # waits for that answer.
+    if: github.event_name == 'pull_request' && inputs.needed != 'false'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: wren-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
-      contents: read
-      pull-requests: read
+      contents: write
+      pull-requests: write
+      issues: write
       id-token: write
     outputs:
-      run: ${{ steps.find.outputs.run }}
-      issue: ${{ steps.find.outputs.issue }}
-      spec: ${{ steps.find.outputs.spec }}
-      base_sha: ${{ steps.find.outputs.base_sha }}
-      changed_tests: ${{ steps.tests.outputs.judge == 'reviewer' && steps.tests.outputs.tests || '' }}
-      tests: ${{ steps.config.outputs.tests }}
-      director: ${{ steps.config.outputs.director }}
-      kit_repo: ${{ steps.kit.outputs.repo }}
-      kit_sha: ${{ steps.kit.outputs.sha }}
-      node: ${{ steps.config.outputs.node }}
-      node_dir: ${{ steps.config.outputs.node_dir }}
-      setup: ${{ steps.config.outputs.setup }}
-      serve: ${{ steps.config.outputs.review_serve }}
-      url: ${{ steps.config.outputs.review_url }}
-      wait: ${{ steps.config.outputs.review_wait }}
-      stub: ${{ steps.config.outputs.review_stub }}
-      env: ${{ steps.config.outputs.review_env }}
-      tools: ${{ steps.prompt.outputs.tools }}
-      prompt: ${{ steps.prompt.outputs.prompt }}
-      needs_label: ${{ steps.config.outputs.needs_label }}
-      bots: ${{ steps.config.outputs.bots }}
+      verdict: ${{ steps.post.outputs.verdict }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -143,55 +137,44 @@ jobs:
           TYPES: ${{ steps.config.outputs.review_types }}
           DESIGN: ${{ steps.config.outputs.review_design }}
         run: .wren-kit/kit/review-prompt.sh > /dev/null
-
-  review:
-    needs: find
-    if: needs.find.outputs.run == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    concurrency:
-      group: wren-review-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      id-token: write
-    outputs:
-      verdict: ${{ steps.post.outputs.verdict }}
-    steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        if: steps.find.outputs.run == 'true'
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        if: steps.find.outputs.run == 'true'
         with:
-          repository: ${{ needs.find.outputs.kit_repo }}
-          ref: ${{ needs.find.outputs.kit_sha }}
+          repository: ${{ steps.kit.outputs.repo }}
+          ref: ${{ steps.kit.outputs.sha }}
           path: .wren-kit
           persist-credentials: false
       - name: Keep the kit and the review out of commits
+        if: steps.find.outputs.run == 'true'
         run: printf '.wren-kit/\n.wren-review/\n' >> .git/info/exclude
       - name: Save the issue and the director's comments
+        if: steps.find.outputs.run == 'true'
         id: start
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE: ${{ needs.find.outputs.issue }}
-          DIRECTOR: ${{ needs.find.outputs.director }}
+          ISSUE: ${{ steps.find.outputs.issue }}
+          DIRECTOR: ${{ steps.config.outputs.director }}
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           .wren-kit/kit/review-issue.sh
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        if: steps.find.outputs.run == 'true'
         with:
-          node-version: ${{ needs.find.outputs.node || '22' }}
-          cache: ${{ needs.find.outputs.node != '' && 'npm' || '' }}
-          cache-dependency-path: ${{ needs.find.outputs.node_dir }}/package-lock.json
+          node-version: ${{ steps.config.outputs.node || '22' }}
+          cache: ${{ steps.config.outputs.node != '' && 'npm' || '' }}
+          cache-dependency-path: ${{ steps.config.outputs.node_dir }}/package-lock.json
       - name: Install dependencies
-        if: needs.find.outputs.setup != ''
+        if: steps.find.outputs.run == 'true' && steps.config.outputs.setup != ''
         env:
-          SETUP: ${{ needs.find.outputs.setup }}
+          SETUP: ${{ steps.config.outputs.setup }}
         run: bash -c "$SETUP"
       - name: Install the reviewer's browser
+        if: steps.find.outputs.run == 'true'
         env:
           PW: "1.49.1"
         run: |
@@ -200,26 +183,27 @@ jobs:
           (cd .wren-review/.pw && npx playwright install --with-deps chromium >/dev/null)
           echo "NODE_PATH=$PWD/.wren-review/.pw/node_modules" >> "$GITHUB_ENV"
       - name: Review
+        if: steps.find.outputs.run == 'true'
         id: claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         env:
-          SERVE: ${{ needs.find.outputs.serve }}
-          URL: ${{ needs.find.outputs.url }}
-          WAIT: ${{ needs.find.outputs.wait }}
-          STUB: ${{ needs.find.outputs.stub }}
-          REVIEW_ENV: ${{ needs.find.outputs.env }}
+          SERVE: ${{ steps.config.outputs.review_serve }}
+          URL: ${{ steps.config.outputs.review_url }}
+          WAIT: ${{ steps.config.outputs.review_wait }}
+          STUB: ${{ steps.config.outputs.review_stub }}
+          REVIEW_ENV: ${{ steps.config.outputs.review_env }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: ${{ needs.find.outputs.prompt }}
+          prompt: ${{ steps.prompt.outputs.prompt }}
           # The action refuses to run code from a PR whose author it can't
           # confirm has write access, and the build loop's PRs come from
-          # claude[bot]. This job only runs once the find job's trust check has
+          # claude[bot]. This job only runs once the trust check above has
           # passed (a branch in this repo, opened by the director or a listed
           # bot), so the reviewer may run the app and its checks.
           restrict_untrusted_prs: "false"
           # A PR the build loop opened starts this run as claude[bot], which the
           # action turns away unless it's named here.
-          allowed_bots: ${{ needs.find.outputs.bots }}
+          allowed_bots: ${{ steps.config.outputs.bots }}
           # The run's own token, not the Claude app's. The app's is refused while
           # the app repo's workflows differ from main (every kit bump, until its
           # release), and a fix pushed with it would start a CI run that cancels
@@ -228,31 +212,31 @@ jobs:
           github_token: ${{ github.token }}
           claude_args: |
             --max-turns 120
-            --allowedTools "${{ needs.find.outputs.tools }}"
+            --allowedTools "${{ steps.prompt.outputs.tools }}"
       - name: Say which commands the reviewer was refused
-        if: always()
+        if: always() && steps.prompt.outcome == 'success'
         env:
           LOG: ${{ steps.claude.outputs.execution_file }}
         run: .wren-kit/kit/review-refused.sh "$LOG" || true
       - name: Stop the app
-        if: always()
+        if: always() && steps.prompt.outcome == 'success'
         run: .wren-kit/kit/review-serve.sh stop || true
       - name: Post the report
         id: post
-        if: always()
+        if: always() && steps.prompt.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          ISSUE: ${{ needs.find.outputs.issue }}
-          NEEDS: ${{ needs.find.outputs.needs_label }}
-          CHANGED_TESTS: ${{ needs.find.outputs.changed_tests }}
+          ISSUE: ${{ steps.find.outputs.issue }}
+          NEEDS: ${{ steps.config.outputs.needs_label }}
+          CHANGED_TESTS: ${{ steps.tests.outputs.judge == 'reviewer' && steps.tests.outputs.tests || '' }}
           START_SHA: ${{ steps.start.outputs.sha }}
-          BASE_SHA: ${{ needs.find.outputs.base_sha }}
-          TESTS: ${{ needs.find.outputs.tests }}
+          BASE_SHA: ${{ steps.find.outputs.base_sha }}
+          TESTS: ${{ steps.config.outputs.tests }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: HEAD_SHA=$(git rev-parse HEAD) .wren-kit/kit/review-post.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
+        if: always() && steps.prompt.outcome == 'success'
         with:
           name: pre-ask-review
           path: |
